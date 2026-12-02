@@ -86,7 +86,7 @@ test("an owner's account security journey", async ({ browser }) => {
   await page.getByRole("checkbox", { name: "Proprietor" }).uncheck();
   await page.getByRole("button", { name: "Save policy" }).click();
   await expect(page.getByText("Security policy saved.")).toBeVisible();
-  await page.goto(`/s/${slug}/settings/audit`);
+  await page.goto(`/s/${slug}/audit`);
   await expect(page.getByRole("cell", { name: "Two-step verification policy changed" })).toBeVisible();
 });
 

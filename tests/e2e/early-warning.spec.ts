@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, signIn, openSidebar } from "./helpers";
 
 // The seed gives Esi Quaye (Basic 4A) two days absent with permission in her last ten registers: 80%, below the
 // suggested 85%. The class teacher reviews it; the Head teacher sees the rules and the Command Center count.
@@ -7,7 +7,7 @@ import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
 test("the class teacher reviews an indicator, with a reason that is kept", async ({ page }) => {
   await signIn(page, "teacher@example.test", SCHOOL.path);
   await page.goto(SCHOOL.path);
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Early warning" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Early warning" }).click();
   await expect(page.getByRole("heading", { name: "Early warning", level: 1 })).toBeVisible();
   const esi = page
     .getByRole("listitem")
@@ -50,9 +50,7 @@ test.describe("as the accountant", () => {
 
   test("has no early warning", async ({ page }) => {
     await page.goto(SCHOOL.path);
-    await expect(
-      page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Early warning" }),
-    ).toHaveCount(0);
+    await expect((await openSidebar(page)).getByRole("link", { name: "Early warning" })).toHaveCount(0);
     await page.goto(`${SCHOOL.path}/early-warning`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });

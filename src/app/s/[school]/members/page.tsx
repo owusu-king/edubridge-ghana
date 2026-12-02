@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
 import { Badge, StatusText } from "@/components/ui/badge";
 import { Avatar, EmptyState, PageHeader, Section } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed, isRole, ROLE_LABELS } from "@/server/authz/permissions";
 import { listCampuses } from "@/server/campuses/service";
 import { db } from "@/server/db/client";
@@ -139,25 +139,27 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                     </TD>
                     {canManage && (
                       <TD className="text-right whitespace-nowrap">
-                        <MemberActions
-                          name={member.name}
-                          status={member.status}
-                          roles={member.roles.filter((r) =>
-                            (ASSIGNABLE_ROLES as readonly string[]).includes(r),
-                          )}
-                          campusIds={member.campusIds}
-                          canEdit={editable && hasStaffRole}
-                          canChangeStatus={editable && member.userId !== ctx.userId}
-                          roleOptions={roleOptions}
-                          campusOptions={campusOptions}
-                          update={updateMemberAction.bind(null, slug, member.membershipId)}
-                          toggleStatus={setMemberStatusAction.bind(
-                            null,
-                            slug,
-                            member.membershipId,
-                            member.status === "active" ? "suspended" : "active",
-                          )}
-                        />
+                        <RowActions>
+                          <MemberActions
+                            name={member.name}
+                            status={member.status}
+                            roles={member.roles.filter((r) =>
+                              (ASSIGNABLE_ROLES as readonly string[]).includes(r),
+                            )}
+                            campusIds={member.campusIds}
+                            canEdit={editable && hasStaffRole}
+                            canChangeStatus={editable && member.userId !== ctx.userId}
+                            roleOptions={roleOptions}
+                            campusOptions={campusOptions}
+                            update={updateMemberAction.bind(null, slug, member.membershipId)}
+                            toggleStatus={setMemberStatusAction.bind(
+                              null,
+                              slug,
+                              member.membershipId,
+                              member.status === "active" ? "suspended" : "active",
+                            )}
+                          />
+                        </RowActions>
                       </TD>
                     )}
                   </TR>
@@ -206,11 +208,13 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                     {canManage && (
                       <TD className="text-right whitespace-nowrap">
                         {(!invite.roles.includes("owner") || isOwner) && (
-                          <InvitationActions
-                            email={invite.email}
-                            reissue={reissueInvitationAction.bind(null, slug, invite.id)}
-                            revoke={revokeInvitationAction.bind(null, slug, invite.id)}
-                          />
+                          <RowActions>
+                            <InvitationActions
+                              email={invite.email}
+                              reissue={reissueInvitationAction.bind(null, slug, invite.id)}
+                              revoke={revokeInvitationAction.bind(null, slug, invite.id)}
+                            />
+                          </RowActions>
                         )}
                       </TD>
                     )}

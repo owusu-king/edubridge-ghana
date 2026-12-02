@@ -16,6 +16,8 @@ export const metadata: Metadata = { title: "Admissions settings" };
 export default async function AdmissionsSettingsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "admissions.view")) notFound();
   const canManage = allowed(ctx, "admissions.manage");
   const canSetFees = allowed(ctx, "fees.manage");
   if (!canManage && !canSetFees) notFound();

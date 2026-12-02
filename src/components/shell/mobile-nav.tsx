@@ -3,11 +3,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import type { NavPrefs } from "@/lib/nav-prefs";
 import { ShellIdentity } from "./menus";
 import { areaTitle, type ShellArea } from "./navigation";
 import { SidebarNav } from "./sidebar-nav";
 
-export function MobileNav({ area }: { area: ShellArea }) {
+export function MobileNav({ area, prefs }: { area: ShellArea; prefs: NavPrefs }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -31,7 +32,7 @@ export function MobileNav({ area }: { area: ShellArea }) {
               <span className="sr-only">Close navigation</span>
             </Dialog.Close>
           </div>
-          <SidebarNav area={area} onNavigate={() => setOpen(false)} />
+          <SidebarNav area={area} prefs={prefs} onNavigate={() => setOpen(false)} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

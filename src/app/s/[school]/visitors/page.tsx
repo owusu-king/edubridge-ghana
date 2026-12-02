@@ -13,6 +13,8 @@ import { listOnSite, listVisitorOptions, listVisitsOn, type Visit } from "@/serv
 import { formatCalendarDate, formatDateTime, formatTime, todayIn } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { VISIT_PURPOSE_LABELS } from "@/lib/visitors";
+import { ViewSwitch } from "@/components/ui/sub-nav";
+import { groupedViews } from "@/components/shell/navigation";
 import { requireTenant } from "@/web/auth";
 import { signInVisitorAction, signOutVisitorAction } from "./actions";
 import { SignInDialog } from "./visitors-controls";
@@ -53,19 +55,22 @@ export default async function VisitorsPage({
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        title="Visitors"
-        description="Sign visitors in when they arrive and out when they leave, so the school always knows who is on site."
-        actions={
-          options && (
-            <SignInDialog
-              action={signInVisitorAction.bind(null, slug)}
-              hosts={options.hosts}
-              campuses={options.campuses}
-            />
-          )
-        }
-      />
+      <div className="space-y-4">
+        <ViewSwitch label="Gate" views={groupedViews("Gate", ctx.tenant.slug, ctx)} />
+        <PageHeader
+          title="Visitors"
+          description="Sign visitors in when they arrive and out when they leave, so the school always knows who is on site."
+          actions={
+            options && (
+              <SignInDialog
+                action={signInVisitorAction.bind(null, slug)}
+                hosts={options.hosts}
+                campuses={options.campuses}
+              />
+            )
+          }
+        />
+      </div>
       {ctx.modules.visitors_pickup?.state === "read_only" && (
         <Alert tone="info">
           Visitors and pickup has ended for this school. The records can be viewed and exported, but nobody

@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { ExpandingSearch } from "@/components/ui/expanding-search";
@@ -34,6 +35,8 @@ export default async function FamiliesPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const slug = ctx.tenant.slug;
   const canManage = allowed(ctx, "fees.manage") && ctx.campusIds === null;
   const q = search.q?.trim().slice(0, 60) || undefined;

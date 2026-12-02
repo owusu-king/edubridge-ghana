@@ -8,7 +8,14 @@ import { withTenant } from "@/server/db/context";
 import { campuses, ledgerEntries, membershipCampuses, payments } from "@/server/db/schema";
 import { pgErrorCode } from "@/server/errors";
 import { billTerm, getStudentAccount, reverseEntry } from "@/server/fees/ledger";
-import { getReceipt, listAccounts, listPaymentsOn, recordPayment, voidPayment } from "@/server/fees/payments";
+import {
+  findReceipts,
+  getReceipt,
+  listAccounts,
+  listPaymentsOn,
+  recordPayment,
+  voidPayment,
+} from "@/server/fees/payments";
 import { listFeeItems, saveLevelFees, setupFeeItems } from "@/server/fees/structure";
 import { createStudent, setStudentStatus } from "@/server/students/service";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
@@ -355,5 +362,37 @@ describe("payments by day and account balances", () => {
     ).toEqual(["Ama Mensah"]);
     expect((await listAccounts(conn.app, s.eastBursar, {})).rows.map((r) => r.name)).toEqual(["Efua Ofori"]);
     expect(await listAccounts(conn.app, s.bursar, { q: "%" })).toMatchObject({ total: 0 });
+  });
+});
+
+describe("receipt search (quick find, 2026-12-01)", () => {
+  it("finds receipts by number within the school and the person's campuses only", async () => {
+    const s = await school();
+    const ama = await s.add("Ama", "Mensah", s.classA);
+    const efua = await s.add("Efua", "Ofori", s.classB);
+    await billTerm(conn.app, s.bursar, s.term1);
+    await pay(s, ama.id, "100");
+    await pay(s, efua.id, "50");
+    // Another school's first receipt has the same number; it is never found here.
+    const other = await school();
+    const kofi = await other.add("Kofi", "Boateng", other.classA);
+    await billTerm(conn.app, other.bursar, other.term1);
+    await pay(other, kofi.id, "10");
+
+    const found = await findReceipts(conn.app, s.bursar, "r000001");
+    expect(found.map((r) => [r.receiptNumber, r.studentName, r.amountPesewas])).toEqual([
+      ["R000001", "Ama Mensah", 10000],
+    ]);
+    expect((await findReceipts(conn.app, s.bursar, "000")).map((r) => r.receiptNumber)).toEqual([
+      "R000002",
+      "R000001",
+    ]);
+    // A campus accountant finds only their campus's receipts.
+    expect((await findReceipts(conn.app, s.eastBursar, "000")).map((r) => r.studentName)).toEqual([
+      "Efua Ofori",
+    ]);
+    // Names are not receipt numbers, and people without fee access cannot search.
+    expect(await findReceipts(conn.app, s.bursar, "Ama")).toEqual([]);
+    await expect(findReceipts(conn.app, s.teacher, "R000001")).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

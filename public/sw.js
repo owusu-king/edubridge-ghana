@@ -3,8 +3,9 @@
  *
  * - Offline pages are fetched from the network first and kept, so a page opened (or saved for offline)
  *   while connected opens again offline: class registers (/s/{school}/attendance and
- *   /s/{school}/attendance/{class}), lesson registers (/s/{school}/attendance/{class}/lessons/{period}), score sheets (/s/{school}/assessment/{class}/subjects/{subject}) and
- *   student registration (/s/{school}/students/register).
+ *   /s/{school}/attendance/{class}), lesson registers (/s/{school}/attendance/{class}/lessons/{period}) and score sheets
+ *   (/s/{school}/assessment/{class}/subjects/{subject}). Students are registered offline from the Add student form
+ *   (2026-12-01), which keeps them on the device once the Students page is open; that page is not kept offline.
  * - The parent view (PRT-07, PRT-03): the family home, each child's page and school news, and receipts and
  *   statements once downloaded, are kept from the network so they open offline (the page shows the time
  *   they are from). Limited to the most recent copies, and deleted when the sign-in page opens (sign-out,
@@ -31,7 +32,6 @@ const OFFLINE_PAGES = [
   /^\/s\/[^/]+\/attendance(?:\/[0-9a-f-]{36})?\/?$/,
   /^\/s\/[^/]+\/attendance\/[0-9a-f-]{36}\/lessons\/[0-9a-f-]{36}\/?$/,
   /^\/s\/[^/]+\/assessment\/[0-9a-f-]{36}\/subjects\/[0-9a-f-]{36}\/?$/,
-  /^\/s\/[^/]+\/students\/register\/?$/,
   /^\/s\/[^/]+\/fees\/offline-payments\/?$/,
 ];
 const offlinePage = (pathname) => OFFLINE_PAGES.some((pattern) => pattern.test(pathname));

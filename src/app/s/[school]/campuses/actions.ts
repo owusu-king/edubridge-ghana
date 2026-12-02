@@ -8,7 +8,7 @@ import { requireTenant } from "@/web/auth";
 import { toFormError, type FormState } from "@/web/forms";
 
 const done = (slug: string, message: string): FormState => {
-  revalidatePath(schoolPath(slug, "settings/campuses"));
+  revalidatePath(schoolPath(slug, "campuses"));
   return { status: "success", message };
 };
 

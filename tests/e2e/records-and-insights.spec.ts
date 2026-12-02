@@ -5,26 +5,35 @@ test("a head teacher registers a student while offline; it is sent when the conn
   page,
   context,
 }) => {
-  await signIn(page, "head@example.test", `${SCHOOL.path}/students/register`);
-  await page.goto(`${SCHOOL.path}/students/register`);
-  await expect(page.getByRole("heading", { name: "Register students" })).toBeVisible();
+  // Offline registration is a choice on the Add student form (2026-12-01; it had its own page before).
+  const surname = `Offlineson${Date.now().toString(36)}`;
+  await signIn(page, "head@example.test", `${SCHOOL.path}/students`);
+  await page.goto(`${SCHOOL.path}/students`);
+  await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
   await context.setOffline(true);
-  await page.getByLabel("First name").fill("Esi");
-  await page.getByLabel("Surname").fill("Offlineson");
-  await page.getByLabel("Sex").selectOption("female");
-  await page.getByRole("button", { name: "Register student" }).click();
+  await page.getByRole("button", { name: "Add student" }).click();
+  const form = page.getByRole("dialog", { name: "Add a student" });
+  // With no connection, "Register offline" is already ticked.
+  await expect(form.getByRole("checkbox", { name: /Register offline/ })).toBeChecked();
+  await form.getByLabel("First name").fill("Esi");
+  await form.getByLabel("Surname").fill(surname);
+  await form.getByLabel("Sex").selectOption("female");
+  await form.getByRole("button", { name: "Add student" }).click();
+  await expect(form).toBeHidden();
   await expect(page.getByText(/kept on this device/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Waiting to send (1)" })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole("heading", { name: "Registered just now" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Esi Offlineson, \S+/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Waiting to send (0)" })).toBeVisible();
+  await expect(page.getByText(new RegExp(`Esi ${surname}, \\S+`))).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Waiting to send/ })).toHaveCount(0);
 
-  // Entered again (say, on another device): the school asks before adding a second Esi Offlineson.
-  await page.getByLabel("First name").fill("Esi");
-  await page.getByLabel("Surname").fill("Offlineson");
-  await page.getByLabel("Sex").selectOption("female");
-  await page.getByRole("button", { name: "Register student" }).click();
+  // Entered again offline (say, on another device): the school asks before adding a second child of that name.
+  await page.getByRole("button", { name: "Add student" }).click();
+  await form.getByRole("checkbox", { name: /Register offline/ }).check();
+  await form.getByLabel("First name").fill("Esi");
+  await form.getByLabel("Surname").fill(surname);
+  await form.getByLabel("Sex").selectOption("female");
+  await form.getByRole("button", { name: "Add student" }).click();
   await expect(page.getByRole("heading", { name: "Already on record?" })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Same child: discard" }).click();
   await expect(page.getByRole("heading", { name: "Already on record?" })).toHaveCount(0);
@@ -74,7 +83,8 @@ test("a head teacher asks another school for a child's records, sees insights an
 
   await page.goto(`${SCHOOL.path}/assistant`);
   // The assistant is a paid service: off in this environment.
-  await expect(page.getByText("The assistant is not switched on for EduBridge yet.")).toBeVisible();
+  await expect(page.getByText("The assistant is not on")).toBeVisible();
+  await expect(page.getByText(/AI is not switched on for EduBridge yet/)).toBeVisible();
 
   await page.goto("/account/devices");
   await expect(page.getByText("No apps or devices are signed in with your account.")).toBeVisible();

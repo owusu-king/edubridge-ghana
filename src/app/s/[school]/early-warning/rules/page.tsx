@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { DescriptionList, Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -14,6 +15,8 @@ export const metadata: Metadata = { title: "Early warning · Rules" };
 export default async function RulesPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "early_warning.view")) notFound();
   const slug = ctx.tenant.slug;
   const s = await getRules(db(), ctx);
   const off = "Off";

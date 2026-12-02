@@ -385,7 +385,7 @@ describe("paying EduBridge invoices online (SUB-04)", () => {
       lines: [{ description: "Standard plan", quantity: "1", unitPrice: amount }],
     });
   }
-  const callbackUrl = "https://edubridge.example/s/x/settings/plan/paid";
+  const callbackUrl = "https://edubridge.example/s/x/plan/paid";
 
   it("marks the invoice paid once the provider confirms the full amount, and extends the paid period", async () => {
     const s = await school();

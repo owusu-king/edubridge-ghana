@@ -531,6 +531,59 @@ export interface PaymentTotals {
 /** The longest period one report covers. */
 export const MAX_PERIOD_DAYS = 366;
 
+/** A receipt found by its number (quick find), newest first. */
+export interface ReceiptMatch {
+  id: string;
+  receiptNumber: string;
+  studentName: string;
+  paidOn: string;
+  amountPesewas: number;
+  voided: boolean;
+}
+
+/**
+ * Receipts whose number contains what was typed ("R000123", "123"), for quick find. Same access as the payments
+ * list: fees.view, and only students on the campuses the person may see.
+ */
+export async function findReceipts(
+  database: Database,
+  ctx: TenantContext,
+  query: string,
+  limit = 5,
+): Promise<ReceiptMatch[]> {
+  assertAllowed(ctx, "fees.view");
+  const q = query
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 20);
+  if (q.length < 2 || !/\d/.test(q)) return [];
+  return withTenant(database, scope(ctx), async (tx) => {
+    const rows = await tx
+      .select({
+        id: payments.id,
+        receiptNumber: payments.receiptNumber,
+        firstName: students.firstName,
+        lastName: students.lastName,
+        paidOn: payments.paidOn,
+        amountPesewas: payments.amountPesewas,
+        voided: sql<boolean>`${paymentVoids.paymentId} is not null`,
+      })
+      .from(payments)
+      .innerJoin(students, eq(students.id, payments.studentId))
+      .leftJoin(paymentVoids, eq(paymentVoids.paymentId, payments.id))
+      .where(
+        and(
+          eq(payments.tenantId, ctx.tenant.id),
+          ilike(payments.receiptNumber, `%${q}%`),
+          campusScopeFilter(ctx, payments.studentId),
+        ),
+      )
+      .orderBy(desc(payments.paidOn), desc(payments.receiptNumber))
+      .limit(Math.min(Math.max(1, limit), 20));
+    return rows.map(({ firstName, lastName, ...r }) => ({ ...r, studentName: `${firstName} ${lastName}` }));
+  });
+}
+
 /**
  * Payments received over a period (voided ones left out), per day and per method: the weekly or termly
  * view of the cash box, and the figures behind "collected" on the school overview.

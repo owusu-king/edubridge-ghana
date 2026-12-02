@@ -2,7 +2,8 @@
 
 export { ActionButton } from "@/components/ui/action-forms";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { RowButtons, RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -116,20 +117,27 @@ export function DecideRefundDialog({
   action,
   approve,
   label,
+  open,
+  onOpenChange,
 }: {
   action: Action;
   approve: boolean;
   label: string;
+  /** Opened from the refund's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <FormDialog
-      trigger={approve ? "Approve" : "Reject"}
+      trigger={open !== undefined ? null : approve ? "Approve" : "Reject"}
       triggerSize="sm"
       triggerLabel={label}
       title={approve ? "Approve this refund?" : "Reject this refund?"}
       submitLabel={approve ? "Approve" : "Reject"}
       danger={!approve}
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     >
       {(state) => (
         <Field label="Note" optional error={state.fieldErrors?.note}>
@@ -137,6 +145,73 @@ export function DecideRefundDialog({
         </Field>
       )}
     </FormDialog>
+  );
+}
+
+type Bare = (prev: FormState) => Promise<FormState>;
+
+/**
+ * A refund's actions (2026-12-01): the next step as one button (Approve, or Record payout once approved), and
+ * rejecting or cancelling in its "⋯" menu, each confirmed in a dialog. Two red buttons side by side, wrapping onto a
+ * second line, made the row hard to read and easy to misclick.
+ */
+export function RefundActions({
+  studentName,
+  decide,
+  pay,
+  cancel,
+}: {
+  studentName: string;
+  /** Present while the refund waits for a decision. */
+  decide?: { approve: Action; reject: Action };
+  /** Present once approved. */
+  pay?: { action: Action; today: string };
+  /** Present while it can still be cancelled. */
+  cancel?: Bare;
+}) {
+  const [dialog, setDialog] = useState<"reject" | "cancel" | null>(null);
+  const close = (open: boolean) => {
+    if (!open) setDialog(null);
+  };
+  const items: RowMenuItem[] = [
+    ...(decide ? [{ label: "Reject", danger: true, onSelect: () => setDialog("reject") }] : []),
+    ...(cancel ? [{ label: "Cancel the refund", danger: true, onSelect: () => setDialog("cancel") }] : []),
+  ];
+  return (
+    <RowButtons>
+      {decide && (
+        <DecideRefundDialog action={decide.approve} approve label={`Approve the refund for ${studentName}`} />
+      )}
+      {pay && (
+        <PayRefundDialog
+          action={pay.action}
+          today={pay.today}
+          label={`Record the refund paid to ${studentName}`}
+        />
+      )}
+      <RowMenu label={`More actions for the refund to ${studentName}`} items={items} />
+      {decide && (
+        <DecideRefundDialog
+          action={decide.reject}
+          approve={false}
+          label={`Reject the refund for ${studentName}`}
+          open={dialog === "reject"}
+          onOpenChange={close}
+        />
+      )}
+      {cancel && (
+        <FormDialog
+          trigger={null}
+          title="Cancel this refund?"
+          description="Nothing is paid out, and the family's credit stays on their account."
+          submitLabel="Cancel the refund"
+          danger
+          action={cancel}
+          open={dialog === "cancel"}
+          onOpenChange={close}
+        />
+      )}
+    </RowButtons>
   );
 }
 

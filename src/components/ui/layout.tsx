@@ -27,7 +27,7 @@ export function PageHeader({
         <h1 className="font-display text-xl font-medium tracking-tight text-ink sm:text-2xl">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-base text-ink-2">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
+      {actions && <div className="action-group flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
     </header>
   );
 }
@@ -47,12 +47,14 @@ export function Section({
 }) {
   return (
     <section className={cn("space-y-4", className)}>
-      <div className="flex items-baseline justify-between gap-4">
-        <div>
+      {/* The section's buttons keep their width and the description wraps beside them (2026-12-01: a long
+          description squeezed them onto two lines); on a phone they go under it. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0 flex-1">
           <h2 className="text-md font-semibold text-ink">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
         </div>
-        {aside}
+        {aside && <div className="action-group shrink-0">{aside}</div>}
       </div>
       {children}
     </section>

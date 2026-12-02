@@ -22,13 +22,16 @@ test("a Proprietor asks for another plan and EduBridge staff decide it", async (
   await add.getByLabel("Description (optional)").fill("For schools with two campuses");
   await add.getByLabel("Campus limit").fill("2");
   await add.getByLabel("Student limit").fill("600");
-  await add.getByLabel("Usual price (optional)").fill("2500");
+  await add.getByLabel("Up to 150").fill("1500");
+  await add.getByLabel("151 to 300").fill("2000");
+  await add.getByLabel("301 to 600").fill("2500");
+  await add.getByLabel("601 to 1,000").fill("3000");
   await add.getByRole("button", { name: "Add plan" }).click();
   await expect(add).toBeHidden();
   await expect(admin.getByRole("row").filter({ hasText: planName })).toContainText("GH₵2,500.00");
 
-  await signIn(page, "owner@example.test", "/s/adenta-hall/settings/plan");
-  await page.goto("/s/adenta-hall/settings/plan");
+  await signIn(page, "owner@example.test", "/s/adenta-hall/plan");
+  await page.goto("/s/adenta-hall/plan");
   await expect(page.getByRole("heading", { name: "Change your plan" })).toBeVisible();
   await page.getByRole("radio", { name: new RegExp(planName) }).check();
   await page
@@ -88,8 +91,8 @@ test("an invoice is emailed and downloaded as PDF by staff and the school", asyn
       .getAttribute("href"),
   );
 
-  await signIn(page, "owner@example.test", "/s/adenta-hall/settings/plan");
-  await page.goto("/s/adenta-hall/settings/plan");
+  await signIn(page, "owner@example.test", "/s/adenta-hall/plan");
+  await page.goto("/s/adenta-hall/plan");
   await pdf(
     page,
     await page

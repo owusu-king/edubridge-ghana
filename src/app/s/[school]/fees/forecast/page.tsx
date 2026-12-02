@@ -40,6 +40,8 @@ export default async function ForecastPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   if (!allowed(ctx, "forecasting.view")) notFound();
   const slug = ctx.tenant.slug;
   const money = moneyFormatter(ctx.tenant.currencyCode);

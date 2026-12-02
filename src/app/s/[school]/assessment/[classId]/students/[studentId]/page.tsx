@@ -9,6 +9,7 @@ import { getReportCard } from "@/server/assessment/report-cards";
 import { db } from "@/server/db/client";
 import { formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { publishAction, saveRemarksAction, withdrawAction } from "../../../actions";
 import { PublishDialog, RemarksForm, WithdrawDialog } from "../../../assessment-controls";
@@ -27,6 +28,8 @@ export default async function ReportCardPage({
 }) {
   const [{ school, classId, studentId }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "assessment.enter")) notFound();
   const slug = ctx.tenant.slug;
   const { term } = await chooseTerm(ctx, search.term);
   if (!term) notFound();

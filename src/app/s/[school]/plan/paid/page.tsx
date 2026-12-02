@@ -13,7 +13,7 @@ import { db } from "@/server/db/client";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 
-export const metadata: Metadata = { title: "Settings · Plan · Payment" };
+export const metadata: Metadata = { title: "Plan · Payment" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -58,10 +58,7 @@ export default async function InvoicePaidPage({
       ) : (
         <Alert tone="critical">{result.reason}</Alert>
       )}
-      <Link
-        href={schoolPath(ctx.tenant.slug, "settings/plan") as Route}
-        className={buttonStyles("secondary")}
-      >
+      <Link href={schoolPath(ctx.tenant.slug, "plan") as Route} className={buttonStyles("secondary")}>
         Back to your plan
       </Link>
     </div>

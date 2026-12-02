@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/layout";
@@ -45,6 +46,8 @@ export default async function AdmissionsPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "admissions.view")) notFound();
   const slug = ctx.tenant.slug;
   const status =
     search.status && (APPLICATION_STATUSES as readonly string[]).includes(search.status)

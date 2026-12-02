@@ -30,7 +30,7 @@ import { canPayOnline, invoicePaymentsFromEnv } from "@/server/billing/online-pa
 import { ModuleRequestDialog, PlanRequestForm } from "./plan-request";
 import { requireTenant } from "@/web/auth";
 
-export const metadata: Metadata = { title: "Settings · Plan" };
+export const metadata: Metadata = { title: "Plan" };
 
 const of = (used: number, max: number | null, unit: string) =>
   max === null
@@ -427,7 +427,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
                         </span>
                       )}
                       <a
-                        href={`${schoolPath(slug, "settings/plan/invoices")}/${invoice.id}`}
+                        href={`${schoolPath(slug, "plan/invoices")}/${invoice.id}`}
                         className="text-sm font-medium text-accent hover:underline"
                         aria-label={`Download ${invoice.invoiceNumber} as PDF`}
                       >

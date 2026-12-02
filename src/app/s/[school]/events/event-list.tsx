@@ -2,7 +2,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -14,9 +13,9 @@ import { formatDateTime } from "@/lib/format";
 import { formatEventWhen, monthOf } from "@/lib/events";
 import { schoolPath } from "@/lib/routes";
 import { cancelEventAction, createEventAction, updateEventAction } from "./actions";
-import { CancelEventDialog, EditEventDialog, NewEventDialog, type AudienceChoice } from "./event-controls";
+import { EventActions, NewEventDialog, type AudienceChoice } from "./event-controls";
 
-function reminderText(e: EventRow): string | null {
+export function reminderText(e: EventRow): string | null {
   if (e.reminder === "none") return null;
   if (e.remindedAt)
     return `Reminded ${e.reminderPushCount} by notification${e.reminder === "sms" ? `, ${e.reminderSmsCount} by SMS` : ""}`;
@@ -25,6 +24,12 @@ function reminderText(e: EventRow): string | null {
 }
 
 type Item = { kind: "event"; e: EventRow } | { kind: "calendar"; c: CalendarEntry };
+
+/**
+ * One grid for every row (2026-12-01): the date in its own column, then what happens, then the event's actions, so
+ * events line up with the term dates and holidays around them. On a phone the three stack.
+ */
+const ROW = "grid gap-x-6 gap-y-1.5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-start";
 
 /** The school's events (coming, or past) by month, with term dates and holidays among them. */
 export async function EventsView({ ctx, past }: { ctx: TenantContext; past: boolean }) {
@@ -87,9 +92,9 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
               item.kind === "calendar" ? (
                 <li
                   key={`${item.c.kind}-${item.c.startsOn}-${item.c.name}`}
-                  className="flex gap-4 py-3 text-sm text-ink-3"
+                  className={`${ROW} text-sm text-ink-3`}
                 >
-                  <span className="w-40 shrink-0">
+                  <span>
                     {formatEventWhen({
                       startsOn: item.c.startsOn,
                       endsOn: item.c.endsOn,
@@ -97,13 +102,11 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
                       endTime: null,
                     })}
                   </span>
-                  <span>{item.c.name}</span>
+                  <span className="sm:col-span-2">{item.c.name}</span>
                 </li>
               ) : (
-                <li
-                  key={item.e.id}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
-                >
+                <li key={item.e.id} className={ROW}>
+                  <span className="text-sm text-ink-2 sm:pt-0.5">{formatEventWhen(item.e)}</span>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3
@@ -113,10 +116,7 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
                       </h3>
                       {item.e.cancelled && <Badge tone="critical">Cancelled</Badge>}
                     </div>
-                    <p className="text-base text-ink-2">
-                      {formatEventWhen(item.e)}
-                      {item.e.location ? ` · ${item.e.location}` : ""}
-                    </p>
+                    {item.e.location && <p className="text-base text-ink-2">{item.e.location}</p>}
                     {item.e.details && (
                       <p className="text-sm whitespace-pre-line text-ink-2">{item.e.details}</p>
                     )}
@@ -139,43 +139,43 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
                       </Link>
                     )}
                   </div>
-                  {!item.e.cancelled && !past && (canManage || canAsk) && (
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      {canAsk && (
-                        <Link
-                          href={`${schoolPath(slug, "events/forms")}?event=${item.e.id}` as Route}
-                          className={buttonStyles("secondary", "sm")}
-                        >
-                          Ask for consent
-                        </Link>
-                      )}
-                      {canManage && (
-                        <>
-                          <EditEventDialog
-                            action={updateEventAction.bind(null, slug, item.e.id)}
-                            audiences={choices2}
-                            smsPaused={paused}
-                            values={{
-                              title: item.e.title,
-                              details: item.e.details,
-                              location: item.e.location,
-                              startsOn: item.e.startsOn,
-                              endsOn: item.e.endsOn,
-                              startTime: item.e.startTime,
-                              endTime: item.e.endTime,
-                              audience: `${item.e.audience}:${item.e.audienceId ?? ""}`,
-                              reminder: item.e.reminder,
-                              reminderDaysBefore: item.e.reminderDaysBefore,
-                            }}
-                          />
-                          <CancelEventDialog
-                            action={cancelEventAction.bind(null, slug, item.e.id)}
-                            title={item.e.title}
-                            forms={item.e.forms}
-                          />
-                        </>
-                      )}
-                    </div>
+                  {!item.e.cancelled && !past && (canManage || canAsk) ? (
+                    <EventActions
+                      title={item.e.title}
+                      consentHref={
+                        canAsk
+                          ? (`${schoolPath(slug, "events/forms")}?event=${item.e.id}` as Route)
+                          : undefined
+                      }
+                      edit={
+                        canManage
+                          ? {
+                              action: updateEventAction.bind(null, slug, item.e.id),
+                              audiences: choices2,
+                              smsPaused: paused,
+                              values: {
+                                title: item.e.title,
+                                details: item.e.details,
+                                location: item.e.location,
+                                startsOn: item.e.startsOn,
+                                endsOn: item.e.endsOn,
+                                startTime: item.e.startTime,
+                                endTime: item.e.endTime,
+                                audience: `${item.e.audience}:${item.e.audienceId ?? ""}`,
+                                reminder: item.e.reminder,
+                                reminderDaysBefore: item.e.reminderDaysBefore,
+                              },
+                            }
+                          : undefined
+                      }
+                      cancel={
+                        canManage
+                          ? { action: cancelEventAction.bind(null, slug, item.e.id), forms: item.e.forms }
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <span className="hidden sm:block" />
                   )}
                 </li>
               ),

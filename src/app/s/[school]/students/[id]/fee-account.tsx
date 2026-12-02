@@ -114,7 +114,7 @@ export function FeeAccount({
       <div className="space-y-3">
         {canRecordPayment && (
           // Ways to take money: the main actions, spaced so each is an easy target.
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="action-group flex flex-wrap items-center gap-3">
             <RecordPaymentDialog
               currency={currency}
               action={recordPaymentAction.bind(null, slug, account.student.id)}
@@ -139,7 +139,7 @@ export function FeeAccount({
           </div>
         )}
         {canManage && (
-          <div className="-ml-3.5 flex flex-wrap gap-x-2 gap-y-1">
+          <div className="action-group flex flex-wrap gap-x-2 gap-y-1 sm:-ml-3.5">
             <AdjustmentDialog
               currency={currency}
               action={recordAdjustmentAction.bind(null, slug, account.student.id)}

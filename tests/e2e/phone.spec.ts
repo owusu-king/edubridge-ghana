@@ -33,7 +33,7 @@ test("a member adds a phone number, signs in with it and recovers their password
   await member.goto("/account");
   await member.getByLabel("Phone number").fill("0341234567");
   await member.getByRole("button", { name: "Send code" }).click();
-  await expect(member.getByText("Enter a valid mobile number")).toBeVisible();
+  await expect(member.getByText("Enter a valid mobile number").first()).toBeVisible();
   await member.getByLabel("Phone number").fill(local);
   await member.getByRole("button", { name: "Send code" }).click();
   await expect(member.getByText(/We sent a 6-digit code to \+233/)).toBeVisible();

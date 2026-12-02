@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Smartphone } from "lucide-react";
 import { MobileMoneyStatus } from "@/components/fees/mobile-money-status";
 import { Alert } from "@/components/ui/alert";
@@ -53,6 +54,8 @@ export default async function MobileMoneyPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const showMoney = moneyFormatter(ctx.tenant.currencyCode);
   const slug = ctx.tenant.slug;
   const filter = (MOBILE_MONEY_FILTERS as readonly string[]).includes(search.show ?? "")

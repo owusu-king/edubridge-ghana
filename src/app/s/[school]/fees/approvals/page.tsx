@@ -1,14 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
 import { Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import {
-  ActionButton,
-  DecideRefundDialog,
-  DiscountApprovalForm,
-  PayRefundDialog,
-} from "@/components/fees/finance-forms";
+import { ActionButton, DiscountApprovalForm, RefundActions } from "@/components/fees/finance-forms";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { formatPercent, listPendingConcessions } from "@/server/fees/concessions";
@@ -43,6 +39,8 @@ const STATUS: Record<
 export default async function ApprovalsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const showMoney = moneyFormatter(ctx.tenant.currencyCode);
   const slug = ctx.tenant.slug;
   const [pending, refundRows, prefs] = await Promise.all([
@@ -73,9 +71,11 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ scho
               <THead>
                 <tr>
                   <TH>Student</TH>
-                  <TH numeric>Amount</TH>
-                  <TH>Reason</TH>
-                  <TH>Status</TH>
+                  <TH numeric className="hidden sm:table-cell">
+                    Amount
+                  </TH>
+                  <TH className="hidden lg:table-cell">Reason</TH>
+                  <TH className="hidden sm:table-cell">Status</TH>
                   <TH>
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -86,13 +86,21 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ scho
                   <TR key={r.id}>
                     <TD className="text-ink">
                       {student(r.studentId, r.studentName)}
+                      {/* On a phone the amount and status, and below a laptop the reason, sit under the name. */}
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 sm:hidden">
+                        <span className="tabular-nums">{showMoney(r.amountPesewas)}</span>
+                        <StatusText tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusText>
+                      </span>
+                      <span className="block text-sm text-ink-2 lg:hidden">{r.reason}</span>
                       <span className="block text-sm text-ink-3">
                         Requested by {r.requestedBy}, {formatDate(r.requestedAt, ctx.tenant.timezone)}
                       </span>
                     </TD>
-                    <TD numeric>{showMoney(r.amountPesewas)}</TD>
-                    <TD>{r.reason}</TD>
-                    <TD>
+                    <TD numeric className="hidden whitespace-nowrap sm:table-cell">
+                      {showMoney(r.amountPesewas)}
+                    </TD>
+                    <TD className="hidden lg:table-cell">{r.reason}</TD>
+                    <TD className="hidden sm:table-cell">
                       <StatusText tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusText>
                       {r.refundNumber && (
                         <span className="block text-sm text-ink-3">
@@ -100,39 +108,25 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ scho
                         </span>
                       )}
                     </TD>
-                    <TD className="text-right">
-                      {canRefund && (
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {r.status === "requested" && (
-                            <>
-                              <DecideRefundDialog
-                                action={decideRefundAction.bind(null, slug, r.id, false)}
-                                approve={false}
-                                label={`Reject the refund for ${r.studentName}`}
-                              />
-                              <DecideRefundDialog
-                                action={decideRefundAction.bind(null, slug, r.id, true)}
-                                approve
-                                label={`Approve the refund for ${r.studentName}`}
-                              />
-                            </>
-                          )}
-                          {r.status === "approved" && (
-                            <PayRefundDialog
-                              action={payRefundAction.bind(null, slug, r.id)}
-                              today={today}
-                              label={`Record the refund paid to ${r.studentName}`}
-                            />
-                          )}
-                          {(r.status === "requested" || r.status === "approved") && (
-                            <ActionButton
-                              action={cancelRefundAction.bind(null, slug, r.id)}
-                              label="Cancel"
-                              variant="danger-outline"
-                              ariaLabel={`Cancel the refund for ${r.studentName}`}
-                            />
-                          )}
-                        </div>
+                    <TD className="w-px align-top whitespace-nowrap">
+                      {canRefund && (r.status === "requested" || r.status === "approved") && (
+                        <RefundActions
+                          studentName={r.studentName}
+                          decide={
+                            r.status === "requested"
+                              ? {
+                                  approve: decideRefundAction.bind(null, slug, r.id, true),
+                                  reject: decideRefundAction.bind(null, slug, r.id, false),
+                                }
+                              : undefined
+                          }
+                          pay={
+                            r.status === "approved"
+                              ? { action: payRefundAction.bind(null, slug, r.id), today }
+                              : undefined
+                          }
+                          cancel={cancelRefundAction.bind(null, slug, r.id)}
+                        />
                       )}
                     </TD>
                   </TR>

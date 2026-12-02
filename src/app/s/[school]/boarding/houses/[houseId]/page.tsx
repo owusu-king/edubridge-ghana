@@ -69,7 +69,7 @@ export default async function HousePage({
           </p>
           {house.status === "archived" && <StatusText tone="neutral">Archived</StatusText>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="action-group flex flex-wrap items-center gap-2">
           {manage && freeBeds.length > 0 && (
             <PlaceDialog
               action={placeBoarderAction.bind(null, slug, house.id)}

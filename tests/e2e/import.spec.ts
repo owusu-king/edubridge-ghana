@@ -35,7 +35,7 @@ test("an administrator imports students from a spreadsheet", async ({ page }) =>
   await expect(problems.getByText("There is no class called “Basic 99”.", { exact: false })).toBeVisible();
 
   await page.getByRole("button", { name: "Import 2 students" }).click();
-  await expect(page.getByText("2 students were imported. 1 row was left out.")).toBeVisible();
+  await expect(page.getByText("2 students imported. 1 row was left out.")).toBeVisible();
   await page.getByRole("link", { name: "View students" }).click();
 
   await page.getByRole("searchbox", { name: "Search by name or admission number" }).fill(`Import${tag}`);

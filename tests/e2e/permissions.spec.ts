@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, openSidebar } from "./helpers";
 
 test("teachers see only what their role allows", async ({ page }) => {
   await signIn(page, "teacher@example.test");
   await page.goto(`${SCHOOL.path}`);
-  const nav = page.getByRole("navigation", { name: "School" });
+  const nav = await openSidebar(page);
   await expect(nav.getByRole("link", { name: "Command Center" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Members" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
@@ -47,7 +47,7 @@ test("administrators can update the school profile", async ({ page }) => {
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("School profile saved.")).toBeVisible();
 
-  await page.goto(`${SCHOOL.path}/settings/audit`);
+  await page.goto(`${SCHOOL.path}/audit`);
   await expect(
     page.getByRole("row", { name: /School profile updated.*timezone: Africa\/Accra → UTC/ }).first(),
   ).toBeVisible();
@@ -71,7 +71,7 @@ test("the school's two-step policy is enforced for required roles", async ({ pag
 test("head teachers see staff but cannot manage them or the school's settings", async ({ page }) => {
   await signIn(page, "head@example.test");
   await page.goto(SCHOOL.path);
-  const nav = page.getByRole("navigation", { name: "School" });
+  const nav = await openSidebar(page);
   await expect(nav.getByRole("link", { name: "Members" })).toBeVisible();
   // Settings opens on the calendar only; the school profile stays with proprietors and administrators.
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute(

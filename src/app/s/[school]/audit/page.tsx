@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScrollText } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 
-export const metadata: Metadata = { title: "Settings · Audit log" };
+export const metadata: Metadata = { title: "Audit log" };
 
 export default async function AuditPage({
   params,
@@ -26,13 +26,10 @@ export default async function AuditPage({
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "audit.view")) notFound();
   const { entries, nextCursor } = await listAuditEvents(db(), ctx, before);
-  const base = schoolPath(ctx.tenant.slug, "settings/audit");
+  const base = schoolPath(ctx.tenant.slug, "audit");
 
   return (
-    <Section
-      title="Audit log"
-      description="Sensitive changes at this school, newest first. Entries cannot be edited or deleted."
-    >
+    <div>
       {entries.length === 0 ? (
         <EmptyState
           icon={<ScrollText />}
@@ -92,6 +89,6 @@ export default async function AuditPage({
           </nav>
         </div>
       )}
-    </Section>
+    </div>
   );
 }

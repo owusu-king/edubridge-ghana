@@ -14,6 +14,8 @@ export const metadata: Metadata = { title: "Fees · Opening balances" };
 export default async function OpeningBalancesPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   if (!allowed(ctx, "fees.manage") || ctx.campusIds !== null) notFound();
   const slug = ctx.tenant.slug;
   return (

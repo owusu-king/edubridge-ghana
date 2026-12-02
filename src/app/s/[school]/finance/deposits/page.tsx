@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
 import { Section } from "@/components/ui/layout";
 import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -19,6 +20,8 @@ export const metadata: Metadata = { title: "Finances · Cash to bank" };
 export default async function DepositsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "finance.view")) notFound();
   const slug = ctx.tenant.slug;
   const show = moneyFormatter(ctx.tenant.currencyCode);
   const [receipts, deposits, accounts] = await Promise.all([

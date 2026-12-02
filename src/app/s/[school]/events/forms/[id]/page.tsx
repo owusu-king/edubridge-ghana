@@ -11,6 +11,7 @@ import { db } from "@/server/db/client";
 import { getConsentForm } from "@/server/events/consent";
 import { formatCalendarDate, formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import {
   cancelConsentAction,
@@ -32,6 +33,9 @@ export default async function ConsentFormPage({
 }) {
   const [{ school, id }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "events.view")) notFound();
+  if (!allowed(ctx, "consent.view")) notFound();
   const slug = ctx.tenant.slug;
   const form = await getConsentForm(db(), ctx, id, { classId: search.class });
   if (!form) notFound();

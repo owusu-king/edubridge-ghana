@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, openSidebar } from "./helpers";
 
 test("the current term shows on the Command Center", async ({ page }) => {
   await signIn(page, "teacher@example.test");
@@ -13,7 +13,7 @@ test("a head teacher manages the academic calendar", async ({ page }) => {
   const y = 2100 + randomInt(0, 7800);
   await signIn(page, "head@example.test");
   await page.goto(SCHOOL.path);
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Settings" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(`${SCHOOL.path}/settings/calendar`);
   await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link")).toHaveText([
     "Calendar",

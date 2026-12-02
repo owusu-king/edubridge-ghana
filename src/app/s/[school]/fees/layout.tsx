@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/layout";
-import { SubNav } from "@/components/ui/sub-nav";
+import { SectionNav } from "@/components/ui/sub-nav";
+import { feesGroups } from "@/components/shell/navigation";
 import { allowed } from "@/server/authz/permissions";
-import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 
 export default async function FeesLayout({
@@ -25,30 +25,8 @@ export default async function FeesLayout({
           description="Fee structures, billing, payments and balances."
           bordered={false}
         />
-        <SubNav
-          label="Fees"
-          items={[
-            { label: "Fee structure", href: schoolPath(slug, "fees") },
-            { label: "Accounts", href: schoolPath(slug, "fees/accounts") },
-            { label: "Owing", href: schoolPath(slug, "fees/owing") },
-            { label: "Payments", href: schoolPath(slug, "fees/payments") },
-            ...(allowed(ctx, "payments.record")
-              ? [{ label: "Take payments offline", href: schoolPath(slug, "fees/offline-payments") }]
-              : []),
-            { label: "Mobile Money", href: schoolPath(slug, "fees/mobile-money") },
-            { label: "Families", href: schoolPath(slug, "fees/families") },
-            { label: "Fee items", href: schoolPath(slug, "fees/items") },
-            { label: "Reports", href: schoolPath(slug, "fees/reports") },
-            ...(allowed(ctx, "forecasting.view")
-              ? [{ label: "Forecast", href: schoolPath(slug, "fees/forecast") }]
-              : []),
-            ...(allowed(ctx, "finance_checks.review")
-              ? [{ label: "Checks", href: schoolPath(slug, "fees/checks") }]
-              : []),
-            { label: "Refunds and approvals", href: schoolPath(slug, "fees/approvals") },
-            { label: "Closing", href: schoolPath(slug, "fees/closing") },
-          ]}
-        />
+        {/* Five tabs by what the accountant is doing (2026-12-01); every page keeps its address. */}
+        <SectionNav label="Fees" groups={feesGroups(slug, ctx)} />
       </div>
       {children}
     </div>

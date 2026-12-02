@@ -144,11 +144,11 @@ export async function getCollectionForecast(
       .limit(HISTORY_TERMS);
     const all = [term, ...past];
     const earliest = past.at(-1)?.startsOn ?? term.startsOn;
-    const [days, plans, ...billed] = await Promise.all([
-      paymentDays(tx, ctx, earliest, term.endsOn < today ? term.endsOn : today),
-      instalmentDays(tx, ctx, addDays(today, 1), term.endsOn),
-      ...all.map((t) => readBilled(tx, ctx, t.id)),
-    ]);
+    // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+    const days = await paymentDays(tx, ctx, earliest, term.endsOn < today ? term.endsOn : today);
+    const plans = await instalmentDays(tx, ctx, addDays(today, 1), term.endsOn);
+    const billed: Awaited<ReturnType<typeof readBilled>>[] = [];
+    for (const t of all) billed.push(await readBilled(tx, ctx, t.id));
     const history = (t: TermRow, i: number): TermHistory => ({
       termId: t.id,
       label: `${t.name}, ${t.yearName}`,

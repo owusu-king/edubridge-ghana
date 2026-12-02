@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { FileDown, Printer } from "lucide-react";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { Badge, StatusText } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { listReportCardBatches } from "@/server/assessment/batches";
 import { db } from "@/server/db/client";
 import { formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Print runs" };
@@ -27,6 +29,8 @@ function size(bytes: number): string {
 export default async function PrintRunsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "assessment.enter")) notFound();
   const slug = ctx.tenant.slug;
   const batches = await listReportCardBatches(db(), ctx);
   const working = batches.some((b) => b.status === "queued" || b.status === "running");

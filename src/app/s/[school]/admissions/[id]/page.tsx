@@ -12,6 +12,7 @@ import { formatCalendarDate, formatDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import {
   enrolAction,
@@ -53,6 +54,8 @@ export default async function ApplicationPage({
 }) {
   const { school, id } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "admissions.view")) notFound();
   const slug = ctx.tenant.slug;
   const [app, options] = await Promise.all([getApplication(db(), ctx, id), admissionOptions(db(), ctx)]);
   if (!app) notFound();

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
 import { OfflineStatus } from "@/components/attendance/offline-status";
 import { StatusText } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { db } from "@/server/db/client";
 import { isIsoDate, isWeekend } from "@/lib/attendance";
 import { formatCalendarDate, formatDateTime, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { syncRegisterAction } from "./actions";
 
@@ -26,6 +28,8 @@ export default async function AttendancePage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx, user } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "attendance.take")) notFound();
   const slug = ctx.tenant.slug;
   const today = todayIn(ctx.tenant.timezone);
   const date = isIsoDate(search.date) && search.date <= today ? search.date : today;

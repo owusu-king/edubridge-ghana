@@ -37,20 +37,12 @@ import {
   unlinkGuardianAction,
   updateGuardianAction,
 } from "./guardian-actions";
-import { ActionButton } from "@/components/ui/action-forms";
-import {
-  AddGuardianDialog,
-  EditGuardianDialog,
-  MakePrimaryButton,
-  ParentAccessButton,
-  RemoveGuardianButton,
-} from "./guardian-controls";
+import { AddGuardianDialog, GuardianActions } from "./guardian-controls";
 import { FeeAccount } from "./fee-account";
 
 import { FinanceExtras } from "./finance-extras";
 import { ProfileExtras } from "./profile-extras";
 import { saveGuardianFlagsAction } from "./profile-actions";
-import { GuardianFlagsDialog } from "./profile-controls";
 import { GUARDIAN_FLAG_LABELS } from "@/lib/guardians";
 import { LearnerRecords } from "./learner-records";
 
@@ -352,44 +344,56 @@ export default async function StudentPage({ params }: { params: Promise<{ school
                       </p>
                     )}
                     {(canManage || (canManageParentAccess && g.phone)) && (
-                      <div className="-ml-3 flex flex-wrap gap-1 pt-1">
-                        {canManage && (
-                          <>
-                            <EditGuardianDialog
-                              action={updateGuardianAction.bind(null, slug, g.guardianId)}
-                              guardian={g}
-                            />
-                            {!g.isPrimary && (
-                              <MakePrimaryButton
-                                action={makePrimaryAction.bind(null, slug, student.id, g.guardianId)}
-                                name={g.fullName}
-                              />
-                            )}
-                            <GuardianFlagsDialog
-                              action={saveGuardianFlagsAction.bind(null, slug, student.id, g.guardianId)}
-                              name={g.fullName}
-                              flags={g}
-                            />
-                            <RemoveGuardianButton
-                              action={unlinkGuardianAction.bind(null, slug, student.id, g.guardianId)}
-                              name={g.fullName}
-                            />
-                          </>
-                        )}
-                        {canManageParentAccess && g.phone && !g.portalBlockedAt && (
-                          <ActionButton
-                            action={inviteGuardianAction.bind(null, slug, student.id, g.guardianId)}
-                            label={g.portalInvitedAt ? "Invite again" : "Invite to parent view"}
-                            ariaLabel={`Invite ${g.fullName} to the parent view by SMS`}
-                          />
-                        )}
-                        {canManageParentAccess && g.phone && (
-                          <ParentAccessButton
-                            action={setParentAccessAction.bind(null, slug, g.guardianId, !g.portalBlockedAt)}
-                            name={g.fullName}
-                            blocked={g.portalBlockedAt !== null}
-                          />
-                        )}
+                      <div className="pt-1">
+                        <GuardianActions
+                          name={g.fullName}
+                          edit={
+                            canManage
+                              ? { action: updateGuardianAction.bind(null, slug, g.guardianId), guardian: g }
+                              : undefined
+                          }
+                          makePrimary={
+                            canManage && !g.isPrimary
+                              ? makePrimaryAction.bind(null, slug, student.id, g.guardianId)
+                              : undefined
+                          }
+                          roles={
+                            canManage
+                              ? {
+                                  action: saveGuardianFlagsAction.bind(null, slug, student.id, g.guardianId),
+                                  flags: g,
+                                }
+                              : undefined
+                          }
+                          remove={
+                            canManage
+                              ? unlinkGuardianAction.bind(null, slug, student.id, g.guardianId)
+                              : undefined
+                          }
+                          invite={
+                            canManageParentAccess && g.phone && !g.portalBlockedAt
+                              ? {
+                                  action: inviteGuardianAction.bind(null, slug, student.id, g.guardianId),
+                                  label: g.portalInvitedAt
+                                    ? "Invite to parent view again"
+                                    : "Invite to parent view",
+                                }
+                              : undefined
+                          }
+                          parentAccess={
+                            canManageParentAccess && g.phone
+                              ? {
+                                  action: setParentAccessAction.bind(
+                                    null,
+                                    slug,
+                                    g.guardianId,
+                                    !g.portalBlockedAt,
+                                  ),
+                                  blocked: g.portalBlockedAt !== null,
+                                }
+                              : undefined
+                          }
+                        />
                       </div>
                     )}
                   </li>

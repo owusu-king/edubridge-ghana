@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mailboxCount, SCHOOL, signIn, waitForMessage } from "./helpers";
+import { mailboxCount, SCHOOL, signIn, waitForMessage, chooseRowAction } from "./helpers";
 
 // Grace Mensah (+233 54 555 0122) is the seeded guardian of Kwame Mensah (receipt R000002) and Efua Ofori.
 // One code per run: codes are limited to 3 per number in 15 minutes.
@@ -76,10 +76,10 @@ test("the head teacher blocks a guardian from the parent view and allows them ag
   await signIn(page, "head@example.test");
   await page.goto(`${SCHOOL.path}/students?q=Kojo%20Addo`);
   await page.getByRole("link", { name: "Kojo Addo" }).click();
-  await page.getByRole("button", { name: "Block Adjoa Addo from the parent view" }).click();
+  await chooseRowAction(page, "Adjoa Addo", "Block parent view");
   await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
   await expect(page.getByText("Blocked from parent view")).toBeVisible();
-  await page.getByRole("button", { name: "Allow Adjoa Addo to use the parent view" }).click();
+  await chooseRowAction(page, "Adjoa Addo", "Allow parent view");
   await page.getByRole("dialog").getByRole("button", { name: "Allow" }).click();
   await expect(page.getByText("Blocked from parent view")).toHaveCount(0);
 });

@@ -40,6 +40,8 @@ export default async function AssessmentSetupPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "assessment.enter")) notFound();
   if (!allowed(ctx, "academics.manage")) notFound();
   const slug = ctx.tenant.slug;
   const { terms, term } = await chooseTerm(ctx, search.term);

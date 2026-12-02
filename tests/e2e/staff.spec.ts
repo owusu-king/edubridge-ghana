@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, openSidebar } from "./helpers";
 
 /** The latest weekday on or before today, as YYYY-MM-DD (leave counts working days only). */
 function lastWeekday(): string {
@@ -51,7 +51,7 @@ test("the head teacher keeps a staff record, records leave, and sees it on staff
 test("a teacher asks for leave from the Leave page, and cannot open staff records", async ({ page }) => {
   await signIn(page, "teacher@example.test", SCHOOL.path);
   await page.goto(SCHOOL.path);
-  const nav = page.getByRole("navigation", { name: "School" });
+  const nav = await openSidebar(page);
   await expect(nav.getByRole("link", { name: "Leave" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Staff" })).toHaveCount(0);
   await page.goto(`${SCHOOL.path}/staff`);

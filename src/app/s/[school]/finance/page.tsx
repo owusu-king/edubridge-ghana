@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { getIncomeAndSpending } from "@/server/finance/service";
 import { formatCalendarDate, todayIn } from "@/lib/format";
 import { moneyFormatter } from "@/lib/money";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Finances · Income and spending" };
@@ -64,6 +66,8 @@ export default async function IncomeAndSpendingPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "finance.view")) notFound();
   const slug = ctx.tenant.slug;
   const show = moneyFormatter(ctx.tenant.currencyCode);
   const today = todayIn(ctx.tenant.timezone);

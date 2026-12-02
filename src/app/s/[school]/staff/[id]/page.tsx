@@ -108,7 +108,7 @@ export default async function StaffMemberPage({
           </p>
         </div>
         {canManage && (
-          <div className="flex flex-wrap gap-2">
+          <div className="action-group flex flex-wrap gap-2">
             <EditDetailsDialog action={updateStaffDetailsAction.bind(null, slug, id)} values={r} />
             {r.status === "active" ? (
               <>

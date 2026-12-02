@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -44,6 +45,8 @@ export default async function BankStatementsPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "finance.view")) notFound();
   const slug = ctx.tenant.slug;
   const show = moneyFormatter(ctx.tenant.currencyCode);
   const banks = (await listFinanceAccounts(db(), ctx)).filter((a) => a.kind === "bank");

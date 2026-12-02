@@ -1,7 +1,5 @@
 "use client";
 
-import type { Route } from "next";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { STATUS_CHANGES, STUDENT_STATUS_LABELS, type StudentStatus } from "@/lib/students";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -10,6 +8,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import type { ReactNode } from "react";
 import type { FormState } from "@/web/forms";
 import type { RegisterState } from "./actions";
+import { useRegistrationQueue, type RegistrationPayload } from "./registration-queue";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 export interface ClassOption {
@@ -264,21 +263,78 @@ function guardianInUse(state: FormState<unknown>): boolean {
 
 /**
  * Adding one student from the students list: their details, a class and an optional first guardian. A
- * possible duplicate comes back to be confirmed; registering several children, or offline, has its own page.
+ * possible duplicate comes back to be confirmed. With "Register offline" ticked (ticked already when the device has no
+ * connection), the child is kept on this device and sent when there is a connection (registration-queue.tsx).
  */
 export function AddStudentDialog({
   action,
   classes,
   defaultClassId,
-  registerHref,
 }: {
   action: (prev: RegisterState, formData: FormData) => Promise<RegisterState>;
   classes: ClassOption[];
   /** Preselected when the list is showing one class. */
   defaultClassId?: string;
-  /** The registration page that also works offline. */
-  registerHref: string;
 }) {
+  const queue = useRegistrationQueue();
+  async function submit(prev: RegisterState, formData: FormData): Promise<RegisterState> {
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (!queue || formData.get("registerOffline") !== "on") {
+      if (offline)
+        return {
+          status: "error",
+          message: "There is no connection. Tick “Register offline” to keep this child on this device.",
+          values: typedValues(formData),
+        };
+      return action(prev, formData);
+    }
+    const text = (name: string) => String(formData.get(name) ?? "").trim();
+    const fieldErrors: Record<string, string> = {};
+    if (!text("firstName")) fieldErrors.firstName = "Enter the first name.";
+    if (!text("lastName")) fieldErrors.lastName = "Enter the surname.";
+    if (!text("sex")) fieldErrors.sex = "Choose female or male.";
+    const guardianName = text("guardianFullName");
+    const guardianPhone = text("guardianPhone");
+    if (guardianName && !guardianPhone)
+      fieldErrors.guardianPhone = "Enter the guardian's phone number, or leave the guardian empty.";
+    if (guardianPhone && !guardianName)
+      fieldErrors.guardianFullName = "Enter the guardian's name, or leave the guardian empty.";
+    if (Object.keys(fieldErrors).length)
+      return {
+        status: "error",
+        message: "Check the highlighted fields.",
+        fieldErrors,
+        values: typedValues(formData),
+      };
+    const payload: RegistrationPayload = {
+      firstName: text("firstName"),
+      otherNames: text("otherNames"),
+      lastName: text("lastName"),
+      preferredName: text("preferredName"),
+      sex: text("sex"),
+      dateOfBirth: text("dateOfBirth"),
+      classId: text("classId"),
+      ...(text("admissionNumber") ? { admissionNumber: text("admissionNumber") } : {}),
+      ...(guardianName
+        ? {
+            guardian: {
+              fullName: guardianName,
+              phone: guardianPhone,
+              relationship: text("guardianRelationship") || "guardian",
+            },
+          }
+        : {}),
+    };
+    const name = `${payload.firstName} ${payload.lastName}`;
+    await queue.add({ kind: "student.register", payload, label: name });
+    return {
+      status: "success",
+      message: navigator.onLine
+        ? `${name} is being registered.`
+        : `${name} is kept on this device and will be registered when you are back online.`,
+    };
+  }
+
   return (
     <FormDialog
       trigger={
@@ -291,7 +347,7 @@ export function AddStudentDialog({
       title="Add a student"
       submitLabel="Add student"
       size="lg"
-      action={action}
+      action={submit}
     >
       {(state) => (
         <>
@@ -326,17 +382,37 @@ export function AddStudentDialog({
           <Disclosure title="Add a guardian" open={guardianInUse(state)}>
             <GuardianFields state={state} prefix="guardian" />
           </Disclosure>
-          <p className="text-sm text-ink-3">
-            Several children, or a weak connection?{" "}
-            <Link href={registerHref as Route} className="font-medium text-accent hover:underline">
-              Use the registration page
-            </Link>
-            , which works offline.
-          </p>
+          {queue && (
+            <label className="flex items-start gap-2.5 rounded-lg border border-line px-3.5 py-3 text-base text-ink">
+              <input
+                type="checkbox"
+                name="registerOffline"
+                defaultChecked={
+                  state.values?.registerOffline === "on" ||
+                  (typeof navigator !== "undefined" && !navigator.onLine)
+                }
+                className="mt-1 size-4 shrink-0 accent-accent"
+              />
+              <span>
+                Register offline
+                <span className="block text-sm text-ink-3">
+                  Keep this child on this device and send them to the school when there is a connection, for a
+                  weak connection or an admissions day. The school gives the admission number.
+                </span>
+              </span>
+            </label>
+          )}
         </>
       )}
     </FormDialog>
   );
+}
+
+/** What was typed, so a form refused on the device keeps it (as the server's answers do). */
+function typedValues(formData: FormData): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) if (typeof value === "string") values[key] = value;
+  return values;
 }
 
 export function EditStudentDialog({ action, defaults }: { action: Action; defaults: StudentDefaults }) {

@@ -25,7 +25,7 @@ export async function requestPlanChangeAction(
       message: formData.get("message"),
     });
     dispatchAfterResponse();
-    revalidatePath(schoolPath(slug, "settings/plan"));
+    revalidatePath(schoolPath(slug, "plan"));
     return { status: "success", message: "Request sent. EduBridge will confirm the change and its price." };
   } catch (error) {
     return toFormError(error, formData);
@@ -44,7 +44,7 @@ export async function requestModuleAction(
   try {
     await requestPlanChange(db(), ctx, { kind, module, message: formData.get("message") });
     dispatchAfterResponse();
-    revalidatePath(schoolPath(slug, "settings/plan"));
+    revalidatePath(schoolPath(slug, "plan"));
     return { status: "success", message: "Request sent. EduBridge will confirm it with you." };
   } catch (error) {
     return toFormError(error, formData);
@@ -59,7 +59,7 @@ export async function withdrawPlanRequestAction(
   const { ctx } = await requireTenant(slug);
   try {
     await withdrawPlanRequest(db(), ctx, requestId);
-    revalidatePath(schoolPath(slug, "settings/plan"));
+    revalidatePath(schoolPath(slug, "plan"));
     return { status: "success", message: "Request withdrawn." };
   } catch (error) {
     return toFormError(error);
@@ -77,7 +77,7 @@ export async function payInvoiceAction(
   try {
     const started = await startInvoicePayment(db(), ctx, invoiceId, {
       provider: invoicePaymentsFromEnv(),
-      callbackUrl: `${await appOrigin()}${schoolPath(slug, "settings/plan/paid")}`,
+      callbackUrl: `${await appOrigin()}${schoolPath(slug, "plan/paid")}`,
     });
     url = started.authorizationUrl;
   } catch (error) {

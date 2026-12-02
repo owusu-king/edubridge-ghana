@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, signIn, openSidebar } from "./helpers";
 
 // Runs in order: the office names a collector, then the teacher on gate duty refuses a stranger and releases
 // the child to that collector. Names carry a marker so repeated runs on the same day do not collide.
@@ -99,5 +99,9 @@ test.describe("the accountant", () => {
       await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     }
     await expect(page.getByRole("link", { name: "Pickup" })).toHaveCount(0);
+    await page.goto(SCHOOL.path);
+    const nav = await openSidebar(page);
+    for (const name of ["Gate", "Visitors", "Pickup"])
+      await expect(nav.getByRole("link", { name })).toHaveCount(0);
   });
 });

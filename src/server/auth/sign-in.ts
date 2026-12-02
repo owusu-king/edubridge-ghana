@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalizePhone } from "@/lib/phone";
 import type { Database } from "../db/client";
@@ -41,6 +41,16 @@ export type SignInInput = z.input<typeof signInSchema>;
 export const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
 export const MAX_FAILURES_PER_EMAIL = 5;
 export const MAX_FAILURES_PER_IP = 50;
+
+/** Failed sign-in records older than this are removed by the worker; throttling only reads the last window. */
+export const LOGIN_ATTEMPT_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+/** Removes failed sign-in records no longer needed for throttling. Returns how many were removed. */
+export async function purgeOldLoginAttempts(database: Database, now = new Date()): Promise<number> {
+  const before = new Date(now.getTime() - LOGIN_ATTEMPT_RETENTION_MS);
+  const result = await database.delete(loginAttempts).where(lt(loginAttempts.attemptedAt, before));
+  return result.rowCount ?? 0;
+}
 
 /** What a successful sign-in issues: a web session by default, or a device token for the API. */
 export type CredentialIssuer = (

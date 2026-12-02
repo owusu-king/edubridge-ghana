@@ -5,7 +5,10 @@ import { cn } from "@/lib/cn";
 export function TableFrame({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("relative overflow-x-auto rounded-lg border border-line bg-surface", className)}
+      className={cn(
+        "table-frame relative overflow-x-auto rounded-lg border border-line bg-surface",
+        className,
+      )}
       {...props}
     />
   );
@@ -79,13 +82,19 @@ export function RowActions({ className, children }: { className?: string; childr
 export function TH({
   className,
   numeric,
+  wrap,
   ...props
-}: ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
+}: ThHTMLAttributes<HTMLTableCellElement> & {
+  numeric?: boolean;
+  /** Lets a long heading take two lines, for tables whose columns come from the school's data. */
+  wrap?: boolean;
+}) {
   return (
     <th
       scope="col"
       className={cn(
-        "h-9 px-4 text-sm font-medium whitespace-nowrap text-ink-3 first:pl-5 last:pr-5",
+        "h-9 px-4 text-sm font-medium text-ink-3 first:pl-5 last:pr-5",
+        wrap ? "py-2 align-bottom whitespace-normal" : "whitespace-nowrap",
         numeric && "text-right",
         className,
       )}

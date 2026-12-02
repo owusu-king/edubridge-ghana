@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { billedForTerm } from "@/server/dashboard/finance";
 import { getBillingStatus } from "@/server/fees/ledger";
 import { getFeeStructure, listFeeTerms, type FeeTerm } from "@/server/fees/structure";
-import { minorToInput, moneyFormatter } from "@/lib/money";
+import { formatAmount, minorToInput, moneyFormatter } from "@/lib/money";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { billTermAction, copyFeeStructureAction, saveLevelFeesAction } from "./actions";
@@ -143,15 +144,17 @@ export default async function FeeStructurePage({
           <caption className="sr-only">Fees per level for {termLabel(term)}</caption>
           <THead>
             <tr>
-              <TH>Level</TH>
+              <TH wrap>Level</TH>
               {structure.items.map((item) => (
-                <TH key={item.id} className="hidden text-right lg:table-cell">
+                <TH key={item.id} wrap className="hidden text-right lg:table-cell">
                   {item.name}
                 </TH>
               ))}
-              <TH className="text-right">Total per term</TH>
+              <TH wrap className="text-right">
+                Total per term
+              </TH>
               {canManage && (
-                <TH>
+                <TH wrap>
                   <span className="sr-only">Actions</span>
                 </TH>
               )}
@@ -170,9 +173,9 @@ export default async function FeeStructurePage({
               return (
                 <TR key={level.id}>
                   <TD>
-                    <span className="font-medium text-ink">{level.name}</span>
+                    <span className="font-medium whitespace-nowrap text-ink">{level.name}</span>
                     {overrides.map((c) => (
-                      <span key={c.id} className="block text-sm text-ink-3">
+                      <span key={c.id} className="block text-sm whitespace-nowrap text-ink-3">
                         {c.name}: {showMoney(c.total!)}
                       </span>
                     ))}
@@ -180,7 +183,7 @@ export default async function FeeStructurePage({
                   {structure.items.map((item) => (
                     <TD key={item.id} className="hidden text-right tabular-nums lg:table-cell">
                       {item.id in level.amounts ? (
-                        showMoney(level.amounts[item.id]!)
+                        formatAmount(level.amounts[item.id]!, ctx.tenant.currencyCode)
                       ) : (
                         <span className="text-ink-3">—</span>
                       )}
@@ -196,16 +199,18 @@ export default async function FeeStructurePage({
                   {canManage && (
                     <TD className="text-right whitespace-nowrap">
                       {activeItems.length > 0 && (
-                        <LevelFeesDialog
-                          currency={ctx.tenant.currencyCode}
-                          action={saveLevelFeesAction.bind(null, slug, term.id, level.id)}
-                          levelName={level.name}
-                          termLabel={termLabel(term)}
-                          items={activeItems.map((i) => ({ value: i.id, label: i.name }))}
-                          classes={level.classes.map((c) => ({ value: c.id, label: c.name }))}
-                          initial={initial}
-                          hasAmounts={hasAmounts}
-                        />
+                        <LevelActions show={!hasAmounts}>
+                          <LevelFeesDialog
+                            currency={ctx.tenant.currencyCode}
+                            action={saveLevelFeesAction.bind(null, slug, term.id, level.id)}
+                            levelName={level.name}
+                            termLabel={termLabel(term)}
+                            items={activeItems.map((i) => ({ value: i.id, label: i.name }))}
+                            classes={level.classes.map((c) => ({ value: c.id, label: c.name }))}
+                            initial={initial}
+                            hasAmounts={hasAmounts}
+                          />
+                        </LevelActions>
                       )}
                     </TD>
                   )}
@@ -313,4 +318,9 @@ export default async function FeeStructurePage({
       )}
     </div>
   );
+}
+
+/** "Edit" waits for the row to be hovered, like other tables' actions; "Set fees" is the next step, so it stays. */
+function LevelActions({ show, children }: { show: boolean; children: ReactNode }) {
+  return show ? <div className="flex justify-end">{children}</div> : <RowActions>{children}</RowActions>;
 }

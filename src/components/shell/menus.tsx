@@ -9,6 +9,8 @@ import {
   Monitor,
   MonitorDown,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sun,
   UserRound,
   type LucideIcon,
@@ -29,7 +31,16 @@ import { clearOfflineData } from "@/components/attendance/offline";
 import { toast } from "@/components/ui/toast";
 import { INSTALL_HELP, promptInstall, useInstall } from "./install";
 
-export function SchoolSwitcher({ current, schools }: { current: SchoolOption; schools: SchoolOption[] }) {
+export function SchoolSwitcher({
+  current,
+  schools,
+  compact = false,
+}: {
+  current: SchoolOption;
+  schools: SchoolOption[];
+  /** The narrowed sidebar: the logo or monogram alone. */
+  compact?: boolean;
+}) {
   const identity = (
     <>
       {current.logoUrl ? (
@@ -38,22 +49,40 @@ export function SchoolSwitcher({ current, schools }: { current: SchoolOption; sc
       ) : (
         <SchoolMonogram name={current.name} />
       )}
-      <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm leading-snug font-semibold text-ink">
-        {current.name}
-      </span>
+      {compact ? (
+        <span className="sr-only">{current.name}</span>
+      ) : (
+        <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm leading-snug font-semibold text-ink">
+          {current.name}
+        </span>
+      )}
     </>
   );
   const focus = useFocusReturn();
-  if (schools.length <= 1) return <div className="flex items-center gap-2.5 px-1.5 py-1">{identity}</div>;
+  if (schools.length <= 1)
+    return (
+      <div
+        title={compact ? current.name : undefined}
+        className={cn("flex items-center gap-2.5 py-1", compact ? "justify-center" : "px-1.5")}
+      >
+        {identity}
+      </div>
+    );
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         {...focus.trigger}
-        className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle"
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-md py-1 transition-colors hover:bg-subtle",
+          compact ? "justify-center" : "px-1.5",
+        )}
         aria-label={`Current school: ${current.name}. Switch school`}
+        title={compact ? current.name : undefined}
       >
         {identity}
-        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+        {!compact && (
+          <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content {...focus.content} align="start" sideOffset={6} className={menuContent}>
@@ -291,11 +320,43 @@ export function UserMenu({
   );
 }
 
-/** The bottom of the sidebar: the theme on the left, the profile menu and all schools on the right. */
-export function SidebarFooter(props: Omit<UserMenuProps, "compact">) {
+export type SidebarFooterProps = Omit<UserMenuProps, "compact">;
+
+/**
+ * The bottom of the sidebar: the theme and the button that narrows the sidebar to icons on the left, the profile menu
+ * and all schools on the right. Narrowed, they stand in a column.
+ */
+export function SidebarFooter({
+  rail = false,
+  onToggleRail,
+  ...props
+}: SidebarFooterProps & { rail?: boolean; onToggleRail?: () => void }) {
+  const railLabel = rail ? "Show the full sidebar" : "Narrow the sidebar to icons";
+  const RailIcon = rail ? PanelLeftOpen : PanelLeftClose;
+  const toggle = onToggleRail && (
+    <button
+      type="button"
+      onClick={onToggleRail}
+      aria-label={railLabel}
+      aria-pressed={rail}
+      title={railLabel}
+      className={iconButton}
+    >
+      <RailIcon aria-hidden="true" strokeWidth={1.75} />
+    </button>
+  );
+  // Narrowed: the profile menu (which then also holds All schools and the theme) and the button to widen again.
+  if (rail)
+    return (
+      <div className="flex flex-col items-center gap-2">
+        <UserMenu {...props} compact />
+        {toggle}
+      </div>
+    );
   return (
     <div className="flex items-center gap-1">
       <ThemeMenu theme={props.theme} />
+      {toggle}
       <span className="flex-1" />
       <UserMenu {...props} />
       <Link href="/schools" aria-label="All schools" title="All schools" className={iconButton}>
@@ -305,9 +366,15 @@ export function SidebarFooter(props: Omit<UserMenuProps, "compact">) {
   );
 }
 
-/** Top-left identity: the school (with switcher) or the platform. */
-export function ShellIdentity({ area }: { area: ShellArea }) {
+/** Top-left identity: the school (with switcher) or the platform; `compact` for the narrowed sidebar. */
+export function ShellIdentity({ area, compact = false }: { area: ShellArea; compact?: boolean }) {
   if (area.kind === "platform") {
+    if (compact)
+      return (
+        <div className="flex justify-center py-1" title="EduBridge Platform">
+          <Wordmark compact />
+        </div>
+      );
     return (
       <div className="flex items-center justify-between gap-2 px-1.5 py-1">
         <Wordmark />
@@ -315,5 +382,5 @@ export function ShellIdentity({ area }: { area: ShellArea }) {
       </div>
     );
   }
-  return <SchoolSwitcher current={area.school} schools={area.schools} />;
+  return <SchoolSwitcher current={area.school} schools={area.schools} compact={compact} />;
 }

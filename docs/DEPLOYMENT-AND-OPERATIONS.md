@@ -4,13 +4,14 @@ How to run EduBridge in production and keep it running. Written for the founder 
 whoever operates it. Hosting choices that `02-SOFTWARE-ARCHITECTURE.md` §13 leaves open (provider and region,
 D-12) are still the founder's: this guide works with any provider that offers the pieces below.
 **Nothing here should be bought, activated or deployed without the founder's approval** (CLAUDE.md §8–9).
+The step-by-step deployment procedure is `setup/deployment.md`; this guide explains it.
 
 ## 1. Hosting architecture
 
 | Piece | What it is | Notes |
 | --- | --- | --- |
-| Web | `npm run build`, then `npx next start -p $PORT` (Node 22) | Stateless; run 2 instances behind the load balancer for zero-downtime deploys |
-| Worker | `npm run worker` (same image, same environment) | Exactly **one** instance. Delivers SMS/email, settles Mobile Money prompts, reconciles daily after 02:00 school time, prints report cards, sends automatic reminders, purges expired sign-ins |
+| Web | The `Dockerfile` image's default command (`npx next start` on `$PORT`, Node 22) | Stateless; run 2 instances behind the load balancer for zero-downtime deploys |
+| Worker | The same image with command `npm run worker` (same environment) | Exactly **one** instance. Delivers SMS/email, settles Mobile Money prompts, reconciles daily after 02:00 school time, prints report cards, sends automatic reminders, purges expired sign-ins |
 | Database | PostgreSQL 16, managed, with point-in-time recovery | Holds everything, including uploaded files (logos, photos, documents, evidence) |
 | Edge | HTTPS load balancer or CDN in front of the web | Terminates TLS; appends to `X-Forwarded-For` (used for audit IPs and rate limits). Set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the web (§3) |
 
@@ -34,19 +35,27 @@ for the load balancer, the platform's restart policy and uptime monitoring.
 2. Generate long random passwords for both; store them only in the secrets manager.
 3. Run migrations from a one-off job or CI step: `MIGRATION_DATABASE_URL=… npm run db:migrate`. Migrations
    grant `edubridge_app` exactly what it needs (see the `*_rls.sql` and grant statements in `drizzle/`).
-4. Never run `npm run db:seed` or `npm run demo:school` against production (synthetic data only, for
-   development and demos).
+4. Never run `npm run db:seed` or `npm run perf:pilot` against production (test accounts with a known password).
+   A labelled demo school for the landing page is the exception: `npm run demo:school` generates a strong
+   password in production, and the school never sends messages (`setup/deployment.md` §8).
 5. Create the first platform administrator: the person signs up through an invitation or exists as a user,
    then `MIGRATION_DATABASE_URL=… npm run platform:admin -- grant them@yourdomain`. Platform access is never
    granted from inside the app. Platform administrators must set up two-step verification at first sign-in.
-6. Connection limits: the web uses a small pool per instance; size the database for
-   `(web instances × pool) + worker + migrations`. Use the provider's connection pooler in session mode if
+6. Connection limits: each web instance and the worker open up to 10 connections (10-second connect timeout);
+   size the database for `(web instances + 1) × 10 + migrations`. Use the provider's connection pooler in session mode if
    needed (transaction mode breaks `set_config` tenant context; do not use it).
 
 ## 3. Environment variables and secrets
 
 Keep every value in the platform's secrets manager, never in the repository or an image. `.env.example`
 lists them with explanations; production needs:
+
+Start-up checks (`src/server/config-check.ts`, since 2026-11-19): in production the web server and the worker
+refuse to start without `DATABASE_URL`, an `https://` `APP_URL` and a valid `MFA_ENCRYPTION_KEY`; when
+`DATABASE_URL` connects as a superuser or a `BYPASSRLS` role; and, on any address other than localhost, with a
+test-only switch (`NOTIFICATIONS_TRANSPORT=log`, `MOBILE_MONEY_PROVIDER=mock`, `EDUBRIDGE_PAYMENTS_PROVIDER=mock`,
+`PLATFORM_MFA_REQUIRED=false`, `PASSWORD_RESET_LIMIT_PER_IP_HOUR`) or a `MOBILE_MONEY_MOCK_SECRET` that is the
+development one or shorter than 32 characters. The reason is logged and the process exits.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -59,7 +68,7 @@ lists them with explanations; production needs:
 | `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Yes | Email (invitations, password resets). Missing in production = messages fail, never silently dropped |
 | `ARKESEL_API_KEY`, `SMS_SENDER_ID` | Yes | SMS (sign-in codes, receipts, reminders). Sender ID registered with Arkesel |
 | `MOBILE_MONEY_PROVIDER` | Yes | The default for schools: `paystack` (or `none`). Each school's provider can be changed, or turned off, on its admin page |
-| `MOBILE_MONEY_MOCK_SECRET` | For demo schools | Lets demo schools use the test provider in production (they never use a real one). Any long random string |
+| `MOBILE_MONEY_MOCK_SECRET` | For demo schools | Lets demo schools use the test provider in production (they never use a real one). A random string of 32 characters or more |
 | `PAYSTACK_SECRET_KEY` | For payments | Test key until live payments are approved (§8) |
 | `PAYSTACK_ALLOW_LIVE`, `PAYSTACK_CUSTOMER_EMAIL_DOMAIN` | Live only | Only after the founder approves live payments |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | For notifications | Web push to parents' phones (free; replaces announcement SMS for families who turn it on). Generate once with `node --input-type=module -e "import {generateVAPIDKeys} from 'web-push'; console.log(generateVAPIDKeys())"`; `VAPID_SUBJECT` is `mailto:` a support address (defaults to `APP_URL`). Keep the pair stable: changing it silently ends every phone's notifications. Without it the switch is hidden |
@@ -140,7 +149,7 @@ secrets (especially `MFA_ENCRYPTION_KEY`). There is no other state: web and work
 - Keep dependencies patched: run `npm audit` and update monthly; apply PostgreSQL minor versions promptly.
   `next build` refuses to build a Next.js release with a known advisory, so a deploy can be blocked by one.
 - Never set `NOTIFICATIONS_TRANSPORT=log` in production: it writes every message, sign-in codes included,
-  to a file instead of sending it. It is for end-to-end tests only.
+  to a file instead of sending it. It is for end-to-end tests only (the start-up checks in §3 refuse it).
 - The `Strict-Transport-Security` header includes `preload` and `includeSubDomains`. Submit the domain to the
   browsers' preload list only once every subdomain serves HTTPS; it is very slow to undo.
 - Personal data: students', guardians' and medical records are the most sensitive; never copy production data
@@ -181,11 +190,51 @@ button is hidden in production (development and end-to-end runs use a test mode 
 1. Verify EduBridge's own Paystack business account; use its test key first.
 2. On that account, set the webhook URL to `{APP_URL}/api/v1/billing/paystack`. The webhook is checked by its
    `x-paystack-signature`, and an invoice is marked paid only after Paystack's verify API confirms the full
-   amount in the invoice's currency; the redirect back (`/s/{school}/settings/plan/paid`) checks the same way.
+   amount in the invoice's currency; the redirect back (`/s/{school}/plan/paid`) checks the same way.
 3. Going live, after approval: `EDUBRIDGE_PAYSTACK_SECRET_KEY=sk_live_…` and `EDUBRIDGE_PAYSTACK_ALLOW_LIVE=true`.
    A live key without the second variable switches online payment off.
 4. A payment for an invoice already settled another way is kept and audited (`subscription_payment.duplicate`)
    for a refund or credit; it never pays the invoice twice.
+
+## 9. Recovery and maintenance
+
+**Deploying a new version**
+
+1. CI must be green (format, lint, type check, unit and integration tests, Playwright).
+2. Take a manual database snapshot.
+3. Install with `npm ci` (not `--omit=dev`: the build, migrations and the worker use `tsx` and other dev tools),
+   build, then run migrations (`npm run db:migrate`) as a release job, one at a time. Migrations only add or widen; they are written to work
+   with the previous app version still running. Never edit an applied migration.
+4. Roll out the web (one instance at a time), then restart the worker.
+5. Smoke test: `/api/health`, sign in, a school's Fees page, a receipt PDF, the parent sign-in page.
+
+**Rolling back:** redeploy the previous image. Do not reverse migrations by hand; if a migration itself is
+wrong, write a new one. Restore from backup only for data loss (§5).
+
+**Routine tasks**
+
+| When | Task |
+| --- | --- |
+| Daily | Check uptime alerts and the worker's error lines |
+| Weekly | Review held Mobile Money payments, reconciliation differences and failed messages; check backup jobs ran |
+| Monthly | Dependency updates; platform admin and database access review; SMS usage and invoices (Admin → Billing) |
+| Quarterly | Restore drill (§5); review signing keys under Admin → Integrations (rotate yearly) |
+| Yearly | Rotate `MFA_ENCRYPTION_KEY`, database passwords and provider keys |
+
+**When something breaks**
+
+| Symptom | First checks |
+| --- | --- |
+| `/api/health` returns 503 | Database reachable? Connection limit reached? Credentials rotated without updating the app? |
+| SMS not arriving | Worker running? `notifications: … failed` lines; Arkesel balance and sender ID; school SMS paused for an overdue EduBridge invoice or over its plan limit |
+| Mobile Money stuck on "waiting" | Worker running? Paystack status page; the prompt is re-checked automatically and expires after 30 minutes |
+| Two-step codes rejected for everyone | Server clock (codes are time-based); `MFA_ENCRYPTION_KEY` changed without `MFA_ENCRYPTION_KEY_PREVIOUS` |
+| A school sees another school's data | Treat as a security incident: take the app offline, preserve logs, inform the founder at once |
+
+**Go-live checklist (first paying school):** approvals recorded (hosting, region, paid services); secrets set and
+`MFA_ENCRYPTION_KEY` copied offline; migrations applied; first platform admin with two-step; backups on and one
+restore drill done; uptime alert working; email domain authenticated; SMS sender ID approved; Paystack in the
+mode the founder approved; the school's plan, campuses and Proprietor invitation created from Admin.
 
 ## 10. WhatsApp Business (WAB-01)
 
@@ -219,42 +268,3 @@ cannot deliver go by SMS, and are charged as SMS.
 
 5. Test with a pilot family who has opted in: each kind once, a STOP reply, and a number without WhatsApp
    (it must arrive by SMS).
-
-## 9. Recovery and maintenance
-
-**Deploying a new version**
-
-1. CI must be green (format, lint, type check, unit and integration tests, Playwright).
-2. Take a manual database snapshot.
-3. Run migrations (`npm run db:migrate`) as a release job. Migrations only add or widen; they are written to work
-   with the previous app version still running. Never edit an applied migration.
-4. Roll out the web (one instance at a time), then restart the worker.
-5. Smoke test: `/api/health`, sign in, a school's Fees page, a receipt PDF, the parent sign-in page.
-
-**Rolling back:** redeploy the previous image. Do not reverse migrations by hand; if a migration itself is
-wrong, write a new one. Restore from backup only for data loss (§5).
-
-**Routine tasks**
-
-| When | Task |
-| --- | --- |
-| Daily | Check uptime alerts and the worker's error lines |
-| Weekly | Review held Mobile Money payments, reconciliation differences and failed messages; check backup jobs ran |
-| Monthly | Dependency updates; platform admin and database access review; SMS usage and invoices (Admin → Billing) |
-| Quarterly | Restore drill (§5); review signing keys under Admin → Integrations (rotate yearly) |
-| Yearly | Rotate `MFA_ENCRYPTION_KEY`, database passwords and provider keys |
-
-**When something breaks**
-
-| Symptom | First checks |
-| --- | --- |
-| `/api/health` returns 503 | Database reachable? Connection limit reached? Credentials rotated without updating the app? |
-| SMS not arriving | Worker running? `notifications: … failed` lines; Arkesel balance and sender ID; school SMS paused for an overdue EduBridge invoice or over its plan limit |
-| Mobile Money stuck on "waiting" | Worker running? Paystack status page; the prompt is re-checked automatically and expires after 30 minutes |
-| Two-step codes rejected for everyone | Server clock (codes are time-based); `MFA_ENCRYPTION_KEY` changed without `MFA_ENCRYPTION_KEY_PREVIOUS` |
-| A school sees another school's data | Treat as a security incident: take the app offline, preserve logs, inform the founder at once |
-
-**Go-live checklist (first paying school):** approvals recorded (hosting, region, paid services); secrets set and
-`MFA_ENCRYPTION_KEY` copied offline; migrations applied; first platform admin with two-step; backups on and one
-restore drill done; uptime alert working; email domain authenticated; SMS sender ID approved; Paystack in the
-mode the founder approved; the school's plan, campuses and Proprietor invitation created from Admin.

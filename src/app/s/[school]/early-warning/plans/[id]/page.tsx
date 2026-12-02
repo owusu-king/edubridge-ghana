@@ -8,6 +8,7 @@ import { getSupportPlan } from "@/server/early-warning/plans";
 import { RULE_LABELS, type EarlyWarningRule } from "@/lib/early-warning";
 import { formatCalendarDate, formatDateTime, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { addPlanUpdateAction, closePlanAction } from "../../actions";
 import { ClosePlanDialog, PlanUpdateDialog } from "../../controls";
@@ -22,6 +23,8 @@ export default async function SupportPlanPage({
 }) {
   const { school, id } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "early_warning.view")) notFound();
   const slug = ctx.tenant.slug;
   const plan = await getSupportPlan(db(), ctx, id);
   if (!plan) notFound();

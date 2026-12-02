@@ -42,7 +42,7 @@ import { proprietorEmails } from "./contacts";
  * automatically) already covers part of the period, nothing is issued. Demo schools never are, nor a school whose
  * trial covers the whole period. The database function subscription_issue_automatic_invoice issues them.
  *
- * The same quote is shown to the school (Settings, Plan) and to EduBridge staff as the next invoice.
+ * The same quote is shown to the school (Plan) and to EduBridge staff as the next invoice.
  */
 
 export interface InvoicingSettings {

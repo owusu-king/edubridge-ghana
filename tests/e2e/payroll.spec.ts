@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, openSidebar } from "./helpers";
 
 const SCHOOL = "/s/adenta-hall";
 
@@ -61,7 +61,7 @@ test("the Proprietor sets a salary, prepares and approves the month, and downloa
 test("a teacher has Payslips, not Payroll, and cannot open the school's payroll", async ({ page }) => {
   await signIn(page, "teacher@example.test", SCHOOL);
   await page.goto(SCHOOL);
-  const nav = page.getByRole("navigation", { name: "School" });
+  const nav = await openSidebar(page);
   await expect(nav.getByRole("link", { name: "Payslips" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Payroll" })).toHaveCount(0);
   await page.goto(`${SCHOOL}/payroll/people`);

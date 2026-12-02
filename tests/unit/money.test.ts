@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatCedis, MAX_AMOUNT_PESEWAS, parseCedis, pesewasToInput, sumPesewas } from "@/lib/money";
+import {
+  formatAmount,
+  formatCedis,
+  formatMoney,
+  MAX_AMOUNT_PESEWAS,
+  parseCedis,
+  pesewasToInput,
+  sumPesewas,
+} from "@/lib/money";
 import { resolveFees, totalFees, type StructureLine } from "@/server/fees/resolve";
 
 describe("parseCedis", () => {
@@ -104,5 +112,19 @@ describe("resolveFees", () => {
   it("ignores other levels and returns nothing for a level without fees", () => {
     expect(resolveFees(lines, "kg1", "kg1", order)).toEqual([]);
     expect(totalFees(resolveFees(lines, "jhs1", "jhs1a", order))).toBe(110000);
+  });
+});
+
+describe("formatAmount", () => {
+  it("writes the amount as formatMoney does, without the symbol", () => {
+    expect(formatAmount(110_000)).toBe("1,100.00");
+    expect(formatMoney(110_000)).toBe(`GH₵${formatAmount(110_000)}`);
+    expect(formatAmount(5)).toBe("0.05");
+    expect(formatAmount(-123_456_789)).toBe("-1,234,567.89");
+  });
+
+  it("follows the currency's minor unit", () => {
+    expect(formatAmount(50_000, "UGX")).toBe("50,000");
+    expect(formatAmount(120_050, "KES")).toBe("1,200.50");
   });
 });

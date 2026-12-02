@@ -19,6 +19,8 @@ export const metadata: Metadata = { title: "Fees · Take payments offline" };
 export default async function OfflinePaymentsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx, user } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   if (!allowed(ctx, "payments.record")) notFound();
   const prefs = await getSchoolPreferences(db(), ctx);
   if (!prefs.offlineReceiptsEnabled)

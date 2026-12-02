@@ -20,7 +20,7 @@ import {
 import { notifyFamilies } from "../messages/families";
 import { schoolsForPhone } from "../parents/schools";
 import type { TenantContext } from "../tenancy/service";
-import { academicCalendar, schoolRoster, type CalendarEntry } from "./roster";
+import { academicCalendar, schoolRoster, termSpans, type CalendarEntry, type TermSpan } from "./roster";
 import {
   EVENT_LIMITS,
   EVENT_REMINDER_HOUR,
@@ -251,11 +251,15 @@ export interface EventList {
   events: EventRow[];
   /** Term dates and holidays in the same span. */
   calendar: CalendarEntry[];
+  /** For a span of dates (the month calendar): the terms it overlaps, so school days can be told from breaks. */
+  terms?: TermSpan[];
 }
 
 /** How far ahead the calendar reaches, and how far back "past events" go. */
 const AHEAD_DAYS = 370;
 const PAST_DAYS = 120;
+
+const isIsoDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 const addDays = (iso: string, days: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -263,17 +267,25 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** Coming events (or the last few months' when `past`), with the school calendar alongside. */
+/**
+ * Coming events (or the last few months' when `past`, or every event touching `range`, for the month calendar), with
+ * the school calendar alongside.
+ */
 export async function listEvents(
   database: Database,
   ctx: TenantContext,
-  options: { past?: boolean } = {},
+  options: { past?: boolean; range?: { from: string; to: string } } = {},
 ): Promise<EventList> {
   assertAllowed(ctx, "events.view");
   const today = todayIn(ctx.tenant.timezone);
-  const [from, to] = options.past
-    ? [addDays(today, -PAST_DAYS), addDays(today, -1)]
-    : [today, addDays(today, AHEAD_DAYS)];
+  const { range } = options;
+  if (range && !(isIsoDay(range.from) && isIsoDay(range.to) && range.from <= range.to))
+    throw new DomainError("invalid_range", "Choose a month.");
+  const [from, to] = range
+    ? [range.from, range.to]
+    : options.past
+      ? [addDays(today, -PAST_DAYS), addDays(today, -1)]
+      : [today, addDays(today, AHEAD_DAYS)];
   return withTenant(database, scope(ctx), async (tx) => {
     const rows = await tx
       .select({
@@ -286,9 +298,11 @@ export async function listEvents(
       .where(
         and(
           eq(schoolEvents.tenantId, ctx.tenant.id),
-          options.past
-            ? and(lt(schoolEvents.endsOn, today), gte(schoolEvents.endsOn, from))
-            : and(gte(schoolEvents.endsOn, today), sql`${schoolEvents.startsOn} <= ${to}`),
+          range
+            ? and(gte(schoolEvents.endsOn, from), sql`${schoolEvents.startsOn} <= ${to}`)
+            : options.past
+              ? and(lt(schoolEvents.endsOn, today), gte(schoolEvents.endsOn, from))
+              : and(gte(schoolEvents.endsOn, today), sql`${schoolEvents.startsOn} <= ${to}`),
         ),
       )
       .orderBy(
@@ -302,6 +316,7 @@ export async function listEvents(
       rows.map((r) => r.e),
     );
     const calendar = await academicCalendar(tx, ctx.tenant.id, from, to);
+    const spans = range ? await termSpans(tx, ctx.tenant.id, from, to) : undefined;
     return {
       today,
       events: rows.map(({ e, by, forms }) => ({
@@ -325,7 +340,8 @@ export async function listEvents(
         by,
         forms,
       })),
-      calendar: options.past ? calendar.reverse() : calendar,
+      calendar: options.past && !range ? calendar.reverse() : calendar,
+      ...(spans ? { terms: spans } : {}),
     };
   });
 }

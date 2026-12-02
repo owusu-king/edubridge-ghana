@@ -20,10 +20,12 @@ import {
   Landmark,
   Layers,
   LifeBuoy,
+  MapPin,
   Megaphone,
   MessageSquareText,
   Receipt,
   School,
+  ScrollText,
   Settings,
   ShieldCheck,
   UserCheck,
@@ -103,6 +105,9 @@ const MOTIONS = new Map<LucideIcon, IconMotion>([
   [Layers, "layers"],
   [Blocks, "block"],
   [Receipt, "receipt"],
+  // Campuses: the pin is drawn; Audit log: its first line is written.
+  [MapPin, "redraw"],
+  [ScrollText, "redraw"],
   [KeyRound, "redraw"],
   [Inbox, "inbox"],
 ]);

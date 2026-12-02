@@ -5,7 +5,7 @@ import { StatusText } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { FormState } from "@/web/forms";
 import { FormError, FormMessage } from "@/components/ui/toast";
 
@@ -164,22 +164,24 @@ export function CampusTable({ campuses }: { campuses: CampusRow[] }) {
               </TD>
               <TD className="hidden sm:table-cell">{campus.createdLabel}</TD>
               <TD className="text-right whitespace-nowrap">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRenaming(campus.id)}
-                  aria-label={`Rename ${campus.name}`}
-                >
-                  Rename
-                </Button>
-                <Button
-                  variant={campus.status === "active" ? "danger-outline" : "ghost"}
-                  size="sm"
-                  onClick={() => setToggling(campus.id)}
-                  aria-label={`${campus.status === "active" ? "Archive" : "Restore"} ${campus.name}`}
-                >
-                  {campus.status === "active" ? "Archive" : "Restore"}
-                </Button>
+                <RowActions>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRenaming(campus.id)}
+                    aria-label={`Rename ${campus.name}`}
+                  >
+                    Rename
+                  </Button>
+                  <Button
+                    variant={campus.status === "active" ? "danger-outline" : "ghost"}
+                    size="sm"
+                    onClick={() => setToggling(campus.id)}
+                    aria-label={`${campus.status === "active" ? "Archive" : "Restore"} ${campus.name}`}
+                  >
+                    {campus.status === "active" ? "Archive" : "Restore"}
+                  </Button>
+                </RowActions>
                 {renaming === campus.id && (
                   <RenameDialog campus={campus} open onOpenChange={(o) => !o && setRenaming(null)} />
                 )}

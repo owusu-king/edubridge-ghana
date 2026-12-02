@@ -1,10 +1,12 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Banknote } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listPaymentsOn, listPaymentTotals, METHOD_LABELS, type PaymentTotals } from "@/server/fees/payments";
 import { DomainError } from "@/server/errors";
@@ -27,6 +29,8 @@ export default async function PaymentsPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const showMoney = moneyFormatter(ctx.tenant.currencyCode);
   const slug = ctx.tenant.slug;
   const today = todayIn(ctx.tenant.timezone);
@@ -62,12 +66,19 @@ export default async function PaymentsPage({
             Show
           </Button>
         </form>
-        <Link
-          href={`${schoolPath(slug, "fees/payments")}?from=${weekStart(today)}&to=${today}` as Route}
-          className="text-sm font-medium text-accent hover:underline"
-        >
-          Totals for a period
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href={`${schoolPath(slug, "fees/payments")}?from=${weekStart(today)}&to=${today}` as Route}
+            className="text-sm font-medium text-accent hover:underline"
+          >
+            Totals for a period
+          </Link>
+          {allowed(ctx, "payments.record") && (
+            <Link href={schoolPath(slug, "fees/offline-payments")} className={buttonStyles("secondary")}>
+              Take payments offline
+            </Link>
+          )}
+        </div>
       </div>
 
       {day.payments.length === 0 ? (

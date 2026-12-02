@@ -1,6 +1,8 @@
 "use client";
 
+import type { Route } from "next";
 import { useState } from "react";
+import { RowButtons, RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -205,14 +207,19 @@ export function CancelEventDialog({
   action,
   title,
   forms,
+  open,
+  onOpenChange,
 }: {
   action: Action;
   title: string;
   forms: number;
+  /** Opened from the event's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <FormDialog
-      trigger="Cancel"
+      trigger={open === undefined ? "Cancel" : null}
       triggerSize="sm"
       triggerVariant="ghost"
       triggerLabel={`Cancel ${title}`}
@@ -225,7 +232,48 @@ export function CancelEventDialog({
       submitLabel="Cancel the event"
       danger
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     />
+  );
+}
+
+/**
+ * An event's actions (2026-12-01): Edit beside it, and asking for consent and cancelling in its "⋯" menu, so the
+ * row keeps one button and lines up with the term dates and holidays around it.
+ */
+export function EventActions({
+  title,
+  consentHref,
+  edit,
+  cancel,
+}: {
+  title: string;
+  /** Present when the person may ask families for consent. */
+  consentHref?: Route;
+  /** Present when the person may edit and cancel events. */
+  edit?: { action: Action; audiences: AudienceChoice[]; values: EventValues; smsPaused: boolean };
+  cancel?: { action: Action; forms: number };
+}) {
+  const [cancelling, setCancelling] = useState(false);
+  const items: RowMenuItem[] = [
+    ...(consentHref ? [{ label: "Ask for consent", href: consentHref }] : []),
+    ...(cancel ? [{ label: "Cancel the event", danger: true, onSelect: () => setCancelling(true) }] : []),
+  ];
+  return (
+    <RowButtons>
+      {edit && <EditEventDialog {...edit} />}
+      <RowMenu label={`More actions for ${title}`} items={items} />
+      {cancel && (
+        <CancelEventDialog
+          action={cancel.action}
+          title={title}
+          forms={cancel.forms}
+          open={cancelling}
+          onOpenChange={setCancelling}
+        />
+      )}
+    </RowButtons>
   );
 }
 

@@ -76,25 +76,24 @@ export interface VisitorOptions {
 export async function listVisitorOptions(database: Database, ctx: TenantContext): Promise<VisitorOptions> {
   assertAllowed(ctx, "visitors.manage");
   return withTenant(database, scopeOf(ctx), async (tx) => {
-    const [hosts, sites] = await Promise.all([
-      tx
-        .select({ id: memberships.id, name: users.name })
-        .from(memberships)
-        .innerJoin(users, eq(users.id, memberships.userId))
-        .where(
-          and(
-            eq(memberships.tenantId, ctx.tenant.id),
-            eq(memberships.status, "active"),
-            sql`${memberships.roles} && ARRAY['owner','headteacher','admin','bursar','teacher']::text[]`,
-          ),
-        )
-        .orderBy(asc(users.name)),
-      tx
-        .select({ id: campuses.id, name: campuses.name })
-        .from(campuses)
-        .where(eq(campuses.tenantId, ctx.tenant.id))
-        .orderBy(asc(campuses.name)),
-    ]);
+    // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+    const hosts = await tx
+      .select({ id: memberships.id, name: users.name })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(
+        and(
+          eq(memberships.tenantId, ctx.tenant.id),
+          eq(memberships.status, "active"),
+          sql`${memberships.roles} && ARRAY['owner','headteacher','admin','bursar','teacher']::text[]`,
+        ),
+      )
+      .orderBy(asc(users.name));
+    const sites = await tx
+      .select({ id: campuses.id, name: campuses.name })
+      .from(campuses)
+      .where(eq(campuses.tenantId, ctx.tenant.id))
+      .orderBy(asc(campuses.name));
     const visible = sites.filter((c) => ctx.campusIds === null || ctx.campusIds.includes(c.id));
     return { hosts, campuses: sites.length > 1 ? visible : [] };
   });

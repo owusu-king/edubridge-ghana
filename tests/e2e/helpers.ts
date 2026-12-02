@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { base32Decode, timeStep, totpAt } from "../../src/server/auth/totp";
 
 /** Matches scripts/seed.ts (synthetic accounts). */
@@ -118,4 +118,34 @@ export function linkPath(text: string): string {
   const url = text.match(/https?:\/\/\S+/)?.[0];
   if (!url) throw new Error("No link in message");
   return new URL(url).pathname;
+}
+
+/**
+ * The school's sidebar with every folded section opened (2026-12-01: sections start open or closed by role), so a
+ * test sees every link the person has, and a link that is not there is really not there.
+ */
+export async function openSidebar(page: Page): Promise<Locator> {
+  const nav = page.getByRole("navigation", { name: "School" });
+  await nav.waitFor();
+  const folded = nav.locator('button[aria-expanded="false"]');
+  while ((await folded.count()) > 0) await folded.first().click();
+  return nav;
+}
+
+/** Opens a Fees page from its tab's menu (2026-12-01: a tab's pages show when the pointer rests on it). */
+export async function openFeesView(page: Page, tab: string, view: string): Promise<void> {
+  const nav = page.getByRole("navigation", { name: "Fees" });
+  // Hover again if the first one landed while the page was still settling.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await nav.getByRole("link", { name: new RegExp(`^${tab}`) }).hover();
+    await expect(page.getByRole("menuitem", { name: view, exact: true })).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await page.getByRole("menuitem", { name: view, exact: true }).click();
+}
+
+/** Chooses an item from a row's "⋯" menu (2026-12-01: a row shows its main action, the rest are in this menu). */
+export async function chooseRowAction(page: Page, of: string, item: string): Promise<void> {
+  await page.getByRole("button", { name: `More actions for ${of}` }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
 }

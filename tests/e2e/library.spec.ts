@@ -46,8 +46,9 @@ test("the office adds a book, lends it, takes a reservation and returns it", asy
   const giveBack = page.getByRole("form", { name: "Return a book" });
   await giveBack.getByLabel("Copy number").fill(copy);
   await giveBack.getByRole("button", { name: "Return" }).click();
-  await expect(giveBack.getByText(`${copy} returned.`)).toBeVisible();
-  await expect(giveBack.getByText("it is held for Esi Quaye")).toBeVisible();
+  const returnedToast = page.getByRole("status").filter({ hasText: `${copy} returned.` });
+  await expect(returnedToast).toBeVisible();
+  await expect(returnedToast).toContainText("it is held for Esi Quaye");
 
   // Lent to Esi, which fulfils her reservation; then back again.
   await lend.getByLabel("Copy number").fill(copy);
@@ -62,7 +63,7 @@ test("a teacher finds the book in the catalogue but cannot lend", async ({ page 
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/library`);
   await page.goto(`${SCHOOL.path}/library`);
   await page.getByLabel("Title, author or ISBN").fill("Ama Ata Aidoo");
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(page.getByRole("link", { name: book })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a book" })).toHaveCount(0);
   await page.goto(`${SCHOOL.path}/library/loans`);

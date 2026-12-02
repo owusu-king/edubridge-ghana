@@ -9,6 +9,7 @@ Android and iOS apps later, sharing the same `/api/v1`.
 - [Database](docs/03-DATABASE-DESIGN.md) — implemented tables, tenant isolation, migration workflow
 - [Roadmap](docs/11-DEVELOPMENT-ROADMAP.md) — milestones and how the code differs from `02`
 - [Status and handoff](docs/HANDOFF.md) — where the project stands and what comes next
+- [Deploying to production](setup/deployment.md) — the step-by-step procedure
 
 ## Requirements
 
@@ -164,7 +165,7 @@ Each takes about five minutes on the demo school (`/s/demo-academy`) unless it s
    Open `/p/login` in a private window, enter `0245550101`, and take the code from `.dev-mailbox.jsonl`
    (written there a moment after the request). The parent sees balances, receipts, statements, report cards
    and attendance, and under School news the school's announcements and contact details. To post one, sign
-   in as `head@example.test` and open Announcements.
+   in as `head@example.test` and open Communication (Announcements).
 5. **Publish report cards.** As `head@`, open Assessment, Basic 4: every mark is in and the cards are
    published. Open Basic 6, which has every mark but is still in draft: review a card, add the head
    teacher's remark and publish the class, then print the class's report cards as one PDF.
@@ -180,7 +181,7 @@ Each takes about five minutes on the demo school (`/s/demo-academy`) unless it s
   stop seeing a module as soon as it is left out; its data is kept.
 - **Billing.** On the same page, issue an invoice (lines are suggested from the price and last month's SMS),
   then record its payment or void it. Admin, Billing shows every school for a month. The school sees its
-  plan, SMS usage and invoices under Settings, Plan.
+  plan, SMS usage and invoices under Plan.
 - **Support access.** As `owner@example.test`, open Adenta Hall, Settings, Support access and allow support
   for a few hours. As `platform@example.test`, open Adenta Hall under Admin, Schools and choose "Open the
   school as support". Back as the Proprietor, the same page lists what support opened and changed.
@@ -215,4 +216,6 @@ browser once with `npx playwright install chromium`. On Windows, clone with Git'
 R0 Foundation and R1 are complete and verified (see the [R1 completion report](docs/R1-COMPLETION-REPORT.md) and the
 one-page [traceability matrix](docs/RTM.md)), with Paystack in test mode: live payments wait for approval. Phases Q to U
 (API, sync, Transfer Passport, insights, assistant) are built early. See the [roadmap](docs/11-DEVELOPMENT-ROADMAP.md).
-Running it in production: [deployment and operations](docs/DEPLOYMENT-AND-OPERATIONS.md).
+Running it in production: the step-by-step [deployment guide](setup/deployment.md) (a `Dockerfile` builds the one
+image for web, worker and migrations) and the background in [deployment and operations](docs/DEPLOYMENT-AND-OPERATIONS.md).
+For school staff and parents: the [user manual](docs/USER-MANUAL.md).

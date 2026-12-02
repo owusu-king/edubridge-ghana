@@ -1,13 +1,17 @@
 /**
  * Background worker: delivers queued email/SMS with retries, settles Mobile Money prompts (stored
  * callbacks, then status checks of prompts still waiting) and reconciles them daily, prints report cards in bulk, sends schools'
- * automatic fee reminders, removes expired parent sign-ins and old print runs, and removes personal details
+ * automatic fee reminders, removes expired staff and parent sign-ins and old print runs, and removes personal details
  * from applications closed over 12 months ago (D-R3-2). Run alongside the web
  * process:
  *   npm run worker
  * Uses DATABASE_URL (the restricted application role).
  */
 import { purgeApplicationVerifications } from "../src/server/admissions/online";
+import { purgeExpiredSessions } from "../src/server/auth/sessions";
+import { purgeOldLoginAttempts } from "../src/server/auth/sign-in";
+import { assertProductionConfig } from "../src/server/config-check";
+import { databaseRoleProblem } from "../src/server/health/service";
 import { eraseExpiredApplications } from "../src/server/admissions/service";
 import { runEventReminders } from "../src/server/events/events";
 import { runScheduledAnnouncements } from "../src/server/messages/announcements";
@@ -45,9 +49,12 @@ const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 async function main() {
   loadLocalEnv();
+  assertProductionConfig(process.env, "worker");
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set.");
   const { db, pool } = createDatabase(url);
+  const roleProblem = await databaseRoleProblem(db);
+  if (roleProblem) throw new Error(`EduBridge worker refused to start: ${roleProblem}`);
   let running = true;
   const stop = () => {
     running = false;
@@ -64,10 +71,15 @@ async function main() {
   let lastSubscriptionRules = 0;
   let lastScheduled = 0;
   while (running) {
+    // Delivery has its own error handling, so a failure here never holds up the work below it.
     try {
       await releaseStuck(db);
       const { sent, failed } = await dispatchPending(db, { limit: 50 });
       if (sent || failed) console.log(`notifications: ${sent} sent, ${failed} failed`);
+    } catch (error) {
+      console.error("worker cycle failed: notifications", error instanceof Error ? error.message : error);
+    }
+    try {
       if (Date.now() - lastMobileMoney >= MOBILE_MONEY_INTERVAL_MS) {
         lastMobileMoney = Date.now();
         const work = await runMobileMoneyWork(db);
@@ -132,6 +144,12 @@ async function main() {
         const purged = await purgeParentSignIns(db);
         if (purged.sessions || purged.codes)
           console.log(`parent sign-ins: ${purged.sessions} sessions and ${purged.codes} codes removed`);
+        const staffSessions = await purgeExpiredSessions(db);
+        const attempts = await purgeOldLoginAttempts(db);
+        if (staffSessions || attempts)
+          console.log(
+            `staff sign-ins: ${staffSessions} expired sessions and ${attempts} old failed attempts removed`,
+          );
         const changes = await purgeSyncChanges(db);
         if (changes) console.log(`sync: ${changes} change entries older than 90 days removed`);
         const checks = await purgeApplicationVerifications(db);

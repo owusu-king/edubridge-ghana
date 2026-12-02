@@ -86,7 +86,7 @@ export type RegisterState = FormState<{ duplicates: PossibleDuplicate[] }>;
 /**
  * Registers one student from the Add student dialog, with an optional first guardian, then opens their
  * record. A child with the same name (and date of birth, when given) already on record comes back for the
- * person to confirm it is a different child, as on the offline registration page.
+ * person to confirm it is a different child, as for a child registered offline.
  */
 export async function registerStudentAction(
   slug: string,

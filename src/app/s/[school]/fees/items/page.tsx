@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ReceiptText } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { EmptyState, Section } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listFeeItems, SUGGESTED_FEE_ITEMS } from "@/server/fees/structure";
@@ -29,6 +30,8 @@ export const metadata: Metadata = { title: "Fees · Fee items" };
 export default async function FeeItemsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const slug = ctx.tenant.slug;
   const canManage = allowed(ctx, "fees.manage") && ctx.campusIds === null;
   const items = await listFeeItems(db(), ctx);
@@ -105,20 +108,22 @@ export default async function FeeItemsPage({ params }: { params: Promise<{ schoo
                   </TD>
                   {canManage && (
                     <TD className="text-right whitespace-nowrap">
-                      <RenameFeeItemDialog
-                        action={renameFeeItemAction.bind(null, slug, item.id)}
-                        name={item.name}
-                      />
-                      <FeeItemStatusDialog
-                        action={setFeeItemStatusAction.bind(
-                          null,
-                          slug,
-                          item.id,
-                          item.status === "active" ? "archived" : "active",
-                        )}
-                        name={item.name}
-                        archived={item.status === "archived"}
-                      />
+                      <RowActions>
+                        <RenameFeeItemDialog
+                          action={renameFeeItemAction.bind(null, slug, item.id)}
+                          name={item.name}
+                        />
+                        <FeeItemStatusDialog
+                          action={setFeeItemStatusAction.bind(
+                            null,
+                            slug,
+                            item.id,
+                            item.status === "active" ? "archived" : "active",
+                          )}
+                          name={item.name}
+                          archived={item.status === "archived"}
+                        />
+                      </RowActions>
                     </TD>
                   )}
                 </TR>

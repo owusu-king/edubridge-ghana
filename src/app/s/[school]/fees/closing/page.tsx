@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Section } from "@/components/ui/layout";
 import { DateForm } from "@/components/fees/finance-forms";
 import { allowed } from "@/server/authz/permissions";
@@ -15,6 +16,8 @@ export const metadata: Metadata = { title: "Fees · Closing" };
 export default async function ClosingPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const lock = await getPeriodLock(db(), ctx);
   const today = todayIn(ctx.tenant.timezone);
   const when = (d: Date) => formatDateTime(d, ctx.tenant.timezone);

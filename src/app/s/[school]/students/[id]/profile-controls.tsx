@@ -15,6 +15,8 @@ type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 const FLAGS = GUARDIAN_FLAG_LABELS;
 
 export function GuardianFlagsDialog({
+  open,
+  onOpenChange,
   action,
   name,
   flags,
@@ -22,10 +24,13 @@ export function GuardianFlagsDialog({
   action: Action;
   name: string;
   flags: Record<(typeof FLAGS)[number][0], boolean>;
+  /** Opened from a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <FormDialog
-      trigger="Roles"
+      trigger={open === undefined ? "Roles" : null}
       triggerSize="sm"
       triggerVariant="ghost"
       triggerLabel={`Roles of ${name}`}
@@ -33,6 +38,8 @@ export function GuardianFlagsDialog({
       description="Receipts and sign-in codes always go to the number on file; announcements only when ticked."
       submitLabel="Save"
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     >
       {() => (
         <div className="space-y-3">

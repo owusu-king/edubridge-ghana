@@ -716,7 +716,7 @@ export interface SchoolBilling {
   invoices: SubscriptionInvoice[];
 }
 
-/** A school's plan, usage and invoices, for its Proprietor and Administrator (Settings, Plan). */
+/** A school's plan, usage and invoices, for its Proprietor and Administrator (Plan). */
 export async function getSchoolBilling(database: Database, ctx: TenantContext): Promise<SchoolBilling> {
   assertAllowed(ctx, "plan.view");
   return withTenant(

@@ -61,7 +61,7 @@ test("an admin invites, scopes, edits and suspends a member", async ({ page, bro
   await context.close();
 
   // Every change is in the audit log.
-  await page.goto(`${SCHOOL.path}/settings/audit`);
+  await page.goto(`${SCHOOL.path}/audit`);
   await expect(page.getByRole("cell", { name: "Member reactivated" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "Member access changed" }).first()).toBeVisible();
 });

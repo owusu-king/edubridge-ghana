@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { getPlanUsage, listCampuses } from "@/server/campuses/service";
 import { db } from "@/server/db/client";
@@ -9,7 +8,7 @@ import { requireTenant } from "@/web/auth";
 import { addCampusAction, renameCampusAction, setCampusStatusAction } from "./actions";
 import { AddCampusForm, CampusTable } from "./campus-manager";
 
-export const metadata: Metadata = { title: "Settings · Campuses" };
+export const metadata: Metadata = { title: "Campuses" };
 
 export default async function CampusesPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
@@ -22,10 +21,12 @@ export default async function CampusesPage({ params }: { params: Promise<{ schoo
 
   return (
     <div className="space-y-8">
-      <Section
-        title="Campuses"
-        description={`${usage.activeCampuses} of ${usage.maxCampuses} active ${usage.maxCampuses === 1 ? "campus" : "campuses"} on your ${usage.planName} plan.`}
-      >
+      {/* The page header names the page; this says how many the plan allows. */}
+      <div className="space-y-3">
+        <p className="text-sm text-ink-3">
+          {usage.activeCampuses} of {usage.maxCampuses} active{" "}
+          {usage.maxCampuses === 1 ? "campus" : "campuses"} on your {usage.planName} plan.
+        </p>
         <CampusTable
           campuses={campuses.map((c) => ({
             id: c.id,
@@ -41,7 +42,7 @@ export default async function CampusesPage({ params }: { params: Promise<{ schoo
             ),
           }))}
         />
-      </Section>
+      </div>
       {canManage && (
         <div className="max-w-xl">
           <AddCampusForm

@@ -197,12 +197,11 @@ export async function getMovePreview(
     }
     const { from, to } = chosen;
     const newYear = from.yearId !== to.yearId;
-    const [allClasses, activeLevels, enrolled, placed] = await Promise.all([
-      readClasses(tx, ctx.tenant.id),
-      readActiveLevels(tx, ctx.tenant.id),
-      readStudents(tx, ctx.tenant.id, from.id),
-      placedIn(tx, ctx.tenant.id, to.id),
-    ]);
+    // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+    const allClasses = await readClasses(tx, ctx.tenant.id);
+    const activeLevels = await readActiveLevels(tx, ctx.tenant.id);
+    const enrolled = await readStudents(tx, ctx.tenant.id, from.id);
+    const placed = await placedIn(tx, ctx.tenant.id, to.id);
     const active = enrolled.filter((s) => s.status === "active");
     return {
       terms: all,

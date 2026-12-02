@@ -13,6 +13,8 @@ import { db } from "@/server/db/client";
 import { getPickupDay, listPickupClasses, listRefusalsToday } from "@/server/visitors/pickup";
 import { formatCalendarDate, formatTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { ViewSwitch } from "@/components/ui/sub-nav";
+import { groupedViews } from "@/components/shell/navigation";
 import { requireTenant } from "@/web/auth";
 import { refuseAction, releaseAction } from "./actions";
 import { RefuseDialog, ReleaseDialog } from "./pickup-controls";
@@ -45,10 +47,13 @@ export default async function PickupPage({
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        title="Pickup"
-        description="Release each child only to someone on their list. If anyone else comes, keep the child at school and record a refusal."
-      />
+      <div className="space-y-4">
+        <ViewSwitch label="Gate" views={groupedViews("Gate", ctx.tenant.slug, ctx)} />
+        <PageHeader
+          title="Pickup"
+          description="Release each child only to someone on their list. If anyone else comes, keep the child at school and record a refusal."
+        />
+      </div>
       {ctx.modules.visitors_pickup?.state === "read_only" && (
         <Alert tone="info">
           Visitors and pickup has ended for this school. The records can be viewed and exported, but nothing

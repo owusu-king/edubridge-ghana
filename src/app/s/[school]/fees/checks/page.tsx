@@ -19,6 +19,12 @@ import { CheckReviewDialog } from "./check-review-dialog";
 export const metadata: Metadata = { title: "Fees · Checks" };
 
 /**
+ * Flags listed per rule, those waiting for a review first. A school that records receipts after hours can have
+ * thousands of flags in a term; listing them all made a page of 10 MB at 2,000 students (audit, 2026-11-19).
+ */
+const FLAGS_SHOWN = 50;
+
+/**
  * Finance checks (R5-2, FCT-02): every rule, run over the chosen term's dates, with what it found and links to the
  * records. The Proprietor or Accountant reviews each flag once with a note, which is kept.
  */
@@ -31,6 +37,8 @@ export default async function FinanceChecksPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   if (!allowed(ctx, "finance_checks.review")) notFound();
   const slug = ctx.tenant.slug;
   const { terms, term } = await chooseTerm(ctx, search.term);
@@ -68,6 +76,10 @@ export default async function FinanceChecksPage({
               const flags = checks.flags.filter((f) => f.rule === rule);
               const label = FINANCE_CHECK_LABELS[rule];
               const open = flags.filter((f) => !f.review).length;
+              const shown = [...flags.filter((f) => !f.review), ...flags.filter((f) => f.review)].slice(
+                0,
+                FLAGS_SHOWN,
+              );
               return (
                 <section key={rule} aria-labelledby={`rule-${rule}`} className="space-y-3 px-4 py-5 sm:px-6">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -89,7 +101,7 @@ export default async function FinanceChecksPage({
                     </p>
                   ) : (
                     <ul className="divide-y divide-line border-y border-line">
-                      {flags.map((flag) => (
+                      {shown.map((flag) => (
                         <FlagRow
                           key={flag.key}
                           flag={flag}
@@ -99,6 +111,12 @@ export default async function FinanceChecksPage({
                         />
                       ))}
                     </ul>
+                  )}
+                  {flags.length > shown.length && (
+                    <p className="text-sm text-ink-3">
+                      The first {shown.length} of {flags.length.toLocaleString("en-GB")} are shown, those
+                      waiting for a review first; the rest appear here as these are reviewed.
+                    </p>
                   )}
                 </section>
               );

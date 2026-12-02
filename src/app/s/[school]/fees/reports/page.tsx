@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { FileDown } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { Section } from "@/components/ui/layout";
@@ -21,6 +22,7 @@ import { AGE_BUCKETS } from "@/lib/dashboard";
 import { todayIn } from "@/lib/format";
 import { moneyFormatter } from "@/lib/money";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Fees · Reports" };
@@ -41,6 +43,8 @@ export default async function FeeReportsPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx: full } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(full, "fees.view")) notFound();
   const showMoney = moneyFormatter(full.tenant.currencyCode);
   const slug = full.tenant.slug;
   const campuses = (await listCampuses(db(), full)).filter((c) => c.status === "active");

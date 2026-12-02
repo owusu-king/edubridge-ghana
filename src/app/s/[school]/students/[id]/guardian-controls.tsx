@@ -1,6 +1,9 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { useState } from "react";
+import { RowButtons, RowMenu, useRowAction, type RowMenuItem } from "@/components/ui/row-menu";
+import { GuardianFlagsDialog } from "./profile-controls";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
 import { GuardianFields } from "../student-forms";
@@ -64,10 +67,20 @@ export function EditGuardianDialog({
   );
 }
 
-export function MakePrimaryButton({ action, name }: { action: Action; name: string }) {
+export function MakePrimaryButton({
+  open,
+  onOpenChange,
+  action,
+  name,
+}: {
+  action: Action;
+  name: string; /** Opened from a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   return (
     <FormDialog
-      trigger="Make primary"
+      trigger={open === undefined ? "Make primary" : null}
       triggerVariant="ghost"
       triggerSize="sm"
       triggerLabel={`Make ${name} the primary contact`}
@@ -75,14 +88,26 @@ export function MakePrimaryButton({ action, name }: { action: Action; name: stri
       description="Fee reminders and messages about this student will go to them."
       submitLabel="Make primary"
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     />
   );
 }
 
-export function RemoveGuardianButton({ action, name }: { action: Action; name: string }) {
+export function RemoveGuardianButton({
+  open,
+  onOpenChange,
+  action,
+  name,
+}: {
+  action: Action;
+  name: string; /** Opened from a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   return (
     <FormDialog
-      trigger="Remove"
+      trigger={open === undefined ? "Remove" : null}
       triggerVariant="ghost"
       triggerSize="sm"
       triggerLabel={`Remove ${name}`}
@@ -91,11 +116,15 @@ export function RemoveGuardianButton({ action, name }: { action: Action; name: s
       submitLabel="Remove"
       danger
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     />
   );
 }
 
 export function ParentAccessButton({
+  open,
+  onOpenChange,
   action,
   name,
   blocked,
@@ -103,10 +132,13 @@ export function ParentAccessButton({
   action: Action;
   name: string;
   blocked: boolean;
+  /** Opened from a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return blocked ? (
     <FormDialog
-      trigger="Allow parent view"
+      trigger={open === undefined ? "Allow parent view" : null}
       triggerVariant="ghost"
       triggerSize="sm"
       triggerLabel={`Allow ${name} to use the parent view`}
@@ -114,10 +146,12 @@ export function ParentAccessButton({
       description="They can sign in with a code sent to their phone and see the fees of every child they are linked to."
       submitLabel="Allow"
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     />
   ) : (
     <FormDialog
-      trigger="Block parent view"
+      trigger={open === undefined ? "Block parent view" : null}
       triggerVariant="ghost"
       triggerSize="sm"
       triggerLabel={`Block ${name} from the parent view`}
@@ -126,6 +160,92 @@ export function ParentAccessButton({
       submitLabel="Block"
       danger
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     />
+  );
+}
+
+type Bare = (prev: FormState) => Promise<FormState>;
+
+/**
+ * A guardian's actions on the student's page (2026-12-01): Edit beside them, and the rest in a "⋯" menu. Six
+ * buttons wrapped over several lines in the narrow column.
+ */
+export function GuardianActions({
+  name,
+  edit,
+  makePrimary,
+  roles,
+  remove,
+  invite,
+  parentAccess,
+}: {
+  name: string;
+  edit?: { action: Action; guardian: { fullName: string; phone: string | null; email: string | null } };
+  makePrimary?: Action;
+  roles?: { action: Action; flags: Parameters<typeof GuardianFlagsDialog>[0]["flags"] };
+  remove?: Action;
+  invite?: { action: Bare; label: string };
+  parentAccess?: { action: Action; blocked: boolean };
+}) {
+  const [dialog, setDialog] = useState<"primary" | "roles" | "remove" | "access" | null>(null);
+  const close = (open: boolean) => {
+    if (!open) setDialog(null);
+  };
+  const noop: Bare = async (prev) => prev;
+  const inviting = useRowAction(invite?.action ?? noop);
+  const items: RowMenuItem[] = [
+    ...(makePrimary ? [{ label: "Make primary contact", onSelect: () => setDialog("primary") }] : []),
+    ...(roles ? [{ label: "Roles for this child", onSelect: () => setDialog("roles") }] : []),
+    ...(invite ? [{ label: invite.label, onSelect: inviting.run }] : []),
+    ...(parentAccess
+      ? [
+          {
+            label: parentAccess.blocked ? "Allow parent view" : "Block parent view",
+            danger: !parentAccess.blocked,
+            onSelect: () => setDialog("access"),
+          },
+        ]
+      : []),
+    ...(remove
+      ? [{ label: "Remove from this student", danger: true, onSelect: () => setDialog("remove") }]
+      : []),
+  ];
+  return (
+    <RowButtons className="justify-start">
+      {edit && <EditGuardianDialog action={edit.action} guardian={edit.guardian} />}
+      <RowMenu label={`More actions for ${name}`} items={items} />
+      {inviting.feedback}
+      {makePrimary && (
+        <MakePrimaryButton
+          action={makePrimary}
+          name={name}
+          open={dialog === "primary"}
+          onOpenChange={close}
+        />
+      )}
+      {roles && (
+        <GuardianFlagsDialog
+          action={roles.action}
+          name={name}
+          flags={roles.flags}
+          open={dialog === "roles"}
+          onOpenChange={close}
+        />
+      )}
+      {remove && (
+        <RemoveGuardianButton action={remove} name={name} open={dialog === "remove"} onOpenChange={close} />
+      )}
+      {parentAccess && (
+        <ParentAccessButton
+          action={parentAccess.action}
+          name={name}
+          blocked={parentAccess.blocked}
+          open={dialog === "access"}
+          onOpenChange={close}
+        />
+      )}
+    </RowButtons>
   );
 }

@@ -26,8 +26,11 @@ export function FormDialog<T = undefined>({
   size,
   action,
   defaultOpen = false,
+  open: openProp,
+  onOpenChange,
   children,
 }: {
+  /** The button's text; null for a dialog opened from elsewhere (a row's "⋯" menu), with `open`. */
   trigger: ReactNode;
   triggerVariant?: ButtonVariant;
   triggerSize?: ButtonSize;
@@ -41,25 +44,35 @@ export function FormDialog<T = undefined>({
   action: Action<T>;
   /** Open on arrival (e.g. a link that asks for this form). */
   defaultOpen?: boolean;
+  /** Opened and closed from outside (with `onOpenChange`), e.g. by a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children?: (state: FormState<T>) => ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
   return (
     <>
-      <Button
-        // A dialog that ends in a red confirmation is opened by a red-outlined button, unless it is already red
-        // (or the page's main action).
-        variant={
-          danger && (triggerVariant === "secondary" || triggerVariant === "ghost")
-            ? "danger-outline"
-            : triggerVariant
-        }
-        size={triggerSize}
-        onClick={() => setOpen(true)}
-        aria-label={triggerLabel}
-      >
-        {trigger}
-      </Button>
+      {trigger !== null && (
+        <Button
+          // A dialog that ends in a red confirmation is opened by a red-outlined button, unless it is already red
+          // (or the page's main action).
+          variant={
+            danger && (triggerVariant === "secondary" || triggerVariant === "ghost")
+              ? "danger-outline"
+              : triggerVariant
+          }
+          size={triggerSize}
+          onClick={() => setOpen(true)}
+          aria-label={triggerLabel}
+        >
+          {trigger}
+        </Button>
+      )}
       {open && (
         <DialogForm
           title={title}

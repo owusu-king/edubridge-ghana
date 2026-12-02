@@ -29,6 +29,8 @@ export default async function ConsentFormsPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "events.view")) notFound();
   if (!allowed(ctx, "consent.view")) notFound();
   const slug = ctx.tenant.slug;
   const canManage = allowed(ctx, "consent.manage");

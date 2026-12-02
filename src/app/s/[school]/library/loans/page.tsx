@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
 import { Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -10,7 +9,7 @@ import { listBorrowerOptions, listOpenLoans } from "@/server/library/loans";
 import { formatCalendarDate } from "@/lib/format";
 import { requireTenant } from "@/web/auth";
 import { lendAction, lostAction, renewAction, returnAction, returnByNumberAction } from "../actions";
-import { DeskForms, ReasonDialog, ReturnButton } from "../library-controls";
+import { DeskForms, LoanActions } from "../library-controls";
 
 export const metadata: Metadata = { title: "Library · Loans" };
 
@@ -90,29 +89,12 @@ export default async function LoansPage({ params }: { params: Promise<{ school: 
                     </TD>
                     {manage && (
                       <TD className="text-right">
-                        <div className="inline-flex flex-wrap items-start justify-end gap-2">
-                          <ReturnButton
-                            action={returnAction.bind(null, slug, l.id)}
-                            label={`Return ${l.copy}`}
-                          />
-                          {l.daysLate === 0 && (
-                            <ActionButton
-                              action={renewAction.bind(null, slug, l.id)}
-                              label="Renew"
-                              ariaLabel={`Renew ${l.copy}`}
-                            />
-                          )}
-                          <ReasonDialog
-                            action={lostAction.bind(null, slug, l.id)}
-                            trigger="Lost"
-                            triggerLabel={`${l.copy} is lost`}
-                            title={`${l.copy} is lost`}
-                            description="Closes the loan and withdraws the copy. To charge for the book, the Accountant adds a charge to the student's fee account."
-                            label="Note"
-                            required={false}
-                            submitLabel="Mark lost"
-                          />
-                        </div>
+                        <LoanActions
+                          copy={l.copy}
+                          returnAction={returnAction.bind(null, slug, l.id)}
+                          renew={l.daysLate === 0 ? renewAction.bind(null, slug, l.id) : undefined}
+                          lost={lostAction.bind(null, slug, l.id)}
+                        />
                       </TD>
                     )}
                   </TR>

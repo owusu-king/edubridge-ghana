@@ -5,7 +5,7 @@ import type { InvoiceQuote } from "@/server/billing/auto-invoices";
 
 /**
  * A school's next EduBridge invoice, worked out the way it will be issued: the period, the students it is priced
- * on, its lines and when it is issued and due. Shown to the school (Settings, Plan) and to EduBridge staff.
+ * on, its lines and when it is issued and due. Shown to the school (Plan) and to EduBridge staff.
  */
 export function NextInvoice({ quote, audience }: { quote: InvoiceQuote; audience: "school" | "staff" }) {
   if (quote.status === "none" || quote.status === "invoiced")

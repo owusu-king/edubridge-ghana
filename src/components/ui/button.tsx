@@ -4,8 +4,9 @@ import { cn } from "@/lib/cn";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-outline";
 export type ButtonSize = "sm" | "md";
 
+// `eb-button` marks every button-styled element, so table rules can find a row's actions (globals.css).
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap select-none " +
+  "eb-button inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap select-none " +
   "transition-[background-color,border-color,color,outline-color,scale] active:scale-[0.98] " +
   "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
-import { ACCOUNTANT_AUTH, PLATFORM_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, PLATFORM_AUTH, SCHOOL, signIn, openSidebar } from "./helpers";
 
 // Runs in order: the plan change on Adenta Hall is undone at the end of the same test.
 test.describe.configure({ mode: "serial" });
@@ -45,9 +45,9 @@ test("EduBridge staff issue an invoice, record its payment, and the school sees 
   await expect(paid).toBeHidden();
   await expect(invoices.getByRole("row").filter({ hasText: number })).toContainText("Paid");
 
-  // The school's administrator sees the invoice under Settings, Plan.
-  await signIn(page, "admin@example.test", `${SCHOOL.path}/settings/plan`);
-  await page.goto(`${SCHOOL.path}/settings/plan`);
+  // The school's administrator sees the invoice under Plan (Administration).
+  await signIn(page, "admin@example.test", `${SCHOOL.path}/plan`);
+  await page.goto(`${SCHOOL.path}/plan`);
   await expect(page.getByRole("heading", { name: "Modules" })).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Invoices from EduBridge" }).getByRole("row").filter({ hasText: number }),
@@ -77,7 +77,7 @@ test("a module left out of a school's plan disappears for its staff, and comes b
   try {
     await signIn(page, "owner@example.test", "/s/adenta-hall");
     await page.goto("/s/adenta-hall");
-    const nav = page.getByRole("navigation", { name: "School" });
+    const nav = await openSidebar(page);
     await expect(nav.getByRole("link", { name: "Assessment" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Attendance" })).toHaveCount(0);
     // Typing the address is refused too, for the module's every page (ENT-03).
@@ -85,7 +85,7 @@ test("a module left out of a school's plan disappears for its staff, and comes b
       await page.goto(path);
       await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     }
-    await page.goto("/s/adenta-hall/settings/plan");
+    await page.goto("/s/adenta-hall/plan");
     const attendance = page
       .getByRole("listitem")
       .filter({ has: page.getByText("Attendance", { exact: true }) });
@@ -94,9 +94,7 @@ test("a module left out of a school's plan disappears for its staff, and comes b
     await setAttendance(true);
   }
   await page.goto("/s/adenta-hall");
-  await expect(
-    page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Attendance" }),
-  ).toBeVisible();
+  await expect((await openSidebar(page)).getByRole("link", { name: "Attendance" })).toBeVisible();
 });
 
 test("the proprietor downloads the school's records as CSV", async ({ page }) => {

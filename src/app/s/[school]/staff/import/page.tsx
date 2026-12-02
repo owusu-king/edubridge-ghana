@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ImportWizard } from "@/components/imports/import-wizard";
-import { PageHeader } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { STAFF_FIELDS } from "@/server/imports/staff";
 import { schoolPath } from "@/lib/routes";
@@ -28,10 +27,14 @@ export default async function ImportStaffPage({ params }: { params: Promise<{ sc
           <ArrowLeft aria-hidden="true" className="size-4" />
           Staff
         </Link>
-        <PageHeader
-          title="Import staff"
-          description="Bring in your staff list from a spreadsheet: names, contacts, positions, departments and when each person started. This adds staff records; invite the people who will sign in from Members."
-        />
+        {/* Under the Staff page's own title (layout), so a section heading, not a second page title (2026-12-02 QA). */}
+        <div>
+          <h2 className="text-lg font-semibold text-ink">Import staff</h2>
+          <p className="mt-1 max-w-2xl text-base text-ink-2">
+            Bring in your staff list from a spreadsheet: names, contacts, positions, departments and when each
+            person started. This adds staff records; invite the people who will sign in from Members.
+          </p>
+        </div>
       </div>
       <ImportWizard
         fields={STAFF_FIELDS.map(({ key, label, required }) => ({ key, label, required }))}

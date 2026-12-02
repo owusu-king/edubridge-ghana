@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, Section } from "@/components/ui/layout";
@@ -8,6 +9,7 @@ import { db } from "@/server/db/client";
 import { listSupportPlans } from "@/server/early-warning/plans";
 import { formatCalendarDate } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Early warning · Support plans" };
@@ -16,6 +18,8 @@ export const metadata: Metadata = { title: "Early warning · Support plans" };
 export default async function SupportPlansPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "early_warning.view")) notFound();
   const slug = ctx.tenant.slug;
   const plans = await listSupportPlans(db(), ctx);
   const open = plans.filter((p) => !p.closed);

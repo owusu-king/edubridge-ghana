@@ -12,6 +12,8 @@ async function createSchool(
   await page.getByLabel("School name").fill(opts.name);
   await expect(page.getByLabel("Address")).toHaveValue(/^[a-z0-9-]+$/);
   await page.getByLabel("Address").fill(opts.slug);
+  const startOn = page.getByLabel("Start on");
+  if (await startOn.count()) await startOn.selectOption({ label: "A plan set by hand" });
   await page.getByLabel("Campus limit").fill(String(opts.maxCampuses));
   await page.getByLabel("Proprietor's email").fill(opts.ownerEmail);
   await page.getByRole("button", { name: "Create school" }).click();
@@ -63,7 +65,7 @@ test("a platform admin onboards a school and its owner sets it up", async ({ bro
   await expect(owner.getByRole("heading", { name: "Invitation unavailable" })).toBeVisible();
 
   // Campuses: one is created with the school; the plan allows two.
-  await owner.goto(`/s/${slug}/settings/campuses`);
+  await owner.goto(`/s/${slug}/campuses`);
   await expect(owner.getByText("1 of 2 active campuses")).toBeVisible();
   await owner.getByLabel("New campus name").fill("East Legon");
   await owner.getByRole("button", { name: "Add campus" }).click();

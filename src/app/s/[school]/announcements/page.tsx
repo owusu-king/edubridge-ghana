@@ -13,6 +13,8 @@ import {
 import { ActionButton } from "@/components/ui/action-forms";
 import { Section } from "@/components/ui/layout";
 import { formatDateTime } from "@/lib/format";
+import { ViewSwitch } from "@/components/ui/sub-nav";
+import { groupedViews } from "@/components/shell/navigation";
 import { requireTenant } from "@/web/auth";
 import { cancelScheduledAction, postAnnouncementAction } from "./actions";
 import { NewAnnouncementDialog } from "./announcement-dialog";
@@ -52,11 +54,14 @@ export default async function AnnouncementsPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Announcements"
-        description="News for families: the whole school, a campus, a level or a class. Families read them in the parent view."
-        actions={(list.length > 0 || scheduled.length > 0) && dialog}
-      />
+      <div className="space-y-4">
+        <ViewSwitch label="Communication" views={groupedViews("Communication", ctx.tenant.slug, ctx)} />
+        <PageHeader
+          title="Announcements"
+          description="News for families: the whole school, a campus, a level or a class. Families read them in the parent view."
+          actions={(list.length > 0 || scheduled.length > 0) && dialog}
+        />
+      </div>
       {scheduled.length > 0 && (
         <Section
           title="Scheduled"

@@ -350,7 +350,8 @@ export function ScaleForm({
     <div className="space-y-3">
       <form onSubmit={onSubmit} className="space-y-3" noValidate aria-label={`${stageLabel} grades`}>
         <FormMessage state={state} />
-        <div className="grid grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] gap-3 text-sm font-medium text-ink-3">
+        {/* Narrower columns on a phone, where the five fixed widths overflowed (2026-12-02 QA). */}
+        <div className="grid grid-cols-[3rem_4rem_minmax(0,1fr)_3.5rem_2.25rem] gap-2 text-sm font-medium text-ink-3 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3">
           <span>Grade</span>
           <span>From mark</span>
           <span>Remark</span>
@@ -358,7 +359,10 @@ export function ScaleForm({
           <span className="sr-only">Remove</span>
         </div>
         {rows.map((row, i) => (
-          <div key={row.id} className="grid grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] items-center gap-3">
+          <div
+            key={row.id}
+            className="grid grid-cols-[3rem_4rem_minmax(0,1fr)_3.5rem_2.25rem] items-center gap-2 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3"
+          >
             <Input
               name="grade"
               aria-label={`Grade ${i + 1}`}

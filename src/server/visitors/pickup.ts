@@ -115,36 +115,35 @@ async function allowedCollectors(
 ): Promise<Map<string, Collector[]>> {
   const result = new Map<string, Collector[]>(studentIds.map((id) => [id, []]));
   if (!studentIds.length) return result;
-  const [links, named] = await Promise.all([
-    tx
-      .select({
-        studentId: studentGuardians.studentId,
-        id: guardians.id,
-        name: guardians.fullName,
-        relationship: studentGuardians.relationship,
-      })
-      .from(studentGuardians)
-      .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
-      .where(
-        and(
-          eq(studentGuardians.tenantId, ctx.tenant.id),
-          inArray(studentGuardians.studentId, studentIds),
-          eq(studentGuardians.canPickUp, true),
-        ),
-      )
-      .orderBy(asc(guardians.fullName)),
-    tx
-      .select()
-      .from(pickupCollectors)
-      .where(
-        and(
-          eq(pickupCollectors.tenantId, ctx.tenant.id),
-          inArray(pickupCollectors.studentId, studentIds),
-          isNull(pickupCollectors.endedAt),
-        ),
-      )
-      .orderBy(asc(pickupCollectors.fullName)),
-  ]);
+  // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+  const links = await tx
+    .select({
+      studentId: studentGuardians.studentId,
+      id: guardians.id,
+      name: guardians.fullName,
+      relationship: studentGuardians.relationship,
+    })
+    .from(studentGuardians)
+    .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
+    .where(
+      and(
+        eq(studentGuardians.tenantId, ctx.tenant.id),
+        inArray(studentGuardians.studentId, studentIds),
+        eq(studentGuardians.canPickUp, true),
+      ),
+    )
+    .orderBy(asc(guardians.fullName));
+  const named = await tx
+    .select()
+    .from(pickupCollectors)
+    .where(
+      and(
+        eq(pickupCollectors.tenantId, ctx.tenant.id),
+        inArray(pickupCollectors.studentId, studentIds),
+        isNull(pickupCollectors.endedAt),
+      ),
+    )
+    .orderBy(asc(pickupCollectors.fullName));
   for (const g of links)
     result.get(g.studentId)!.push({
       key: `guardian:${g.id}`,
@@ -295,12 +294,11 @@ export async function getPickupDay(
       .orderBy(asc(students.firstName), asc(students.lastName));
     const ids = rows.map((r) => r.s.id);
     const date = today(ctx);
-    const [records, collectors] = await Promise.all([
-      ids.length
-        ? readRecords(tx, ctx, and(eq(pickups.onDate, date), inArray(pickups.studentId, ids)))
-        : Promise.resolve([]),
-      allowedCollectors(tx, ctx, ids),
-    ]);
+    // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+    const records = ids.length
+      ? await readRecords(tx, ctx, and(eq(pickups.onDate, date), inArray(pickups.studentId, ids)))
+      : [];
+    const collectors = await allowedCollectors(tx, ctx, ids);
     const latest = latestByStudent(records);
     return {
       date,
@@ -567,27 +565,26 @@ export async function getStudentPickup(
   const addedBy = alias(users, "added_by");
   return withTenant(database, scopeOf(ctx), async (tx) => {
     const student = await readStudent(tx, ctx, studentId);
-    const [links, named, history] = await Promise.all([
-      tx
-        .select({
-          id: guardians.id,
-          name: guardians.fullName,
-          phone: guardians.phone,
-          relationship: studentGuardians.relationship,
-          allowed: studentGuardians.canPickUp,
-        })
-        .from(studentGuardians)
-        .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
-        .where(and(eq(studentGuardians.tenantId, ctx.tenant.id), eq(studentGuardians.studentId, student.id)))
-        .orderBy(desc(studentGuardians.canPickUp), asc(guardians.fullName)),
-      tx
-        .select({ c: pickupCollectors, by: addedBy.name })
-        .from(pickupCollectors)
-        .innerJoin(addedBy, eq(addedBy.id, pickupCollectors.addedByUserId))
-        .where(and(eq(pickupCollectors.tenantId, ctx.tenant.id), eq(pickupCollectors.studentId, student.id)))
-        .orderBy(sql`${pickupCollectors.endedAt} is not null`, asc(pickupCollectors.fullName)),
-      readRecords(tx, ctx, eq(pickups.studentId, student.id), 60),
-    ]);
+    // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
+    const links = await tx
+      .select({
+        id: guardians.id,
+        name: guardians.fullName,
+        phone: guardians.phone,
+        relationship: studentGuardians.relationship,
+        allowed: studentGuardians.canPickUp,
+      })
+      .from(studentGuardians)
+      .innerJoin(guardians, eq(guardians.id, studentGuardians.guardianId))
+      .where(and(eq(studentGuardians.tenantId, ctx.tenant.id), eq(studentGuardians.studentId, student.id)))
+      .orderBy(desc(studentGuardians.canPickUp), asc(guardians.fullName));
+    const named = await tx
+      .select({ c: pickupCollectors, by: addedBy.name })
+      .from(pickupCollectors)
+      .innerJoin(addedBy, eq(addedBy.id, pickupCollectors.addedByUserId))
+      .where(and(eq(pickupCollectors.tenantId, ctx.tenant.id), eq(pickupCollectors.studentId, student.id)))
+      .orderBy(sql`${pickupCollectors.endedAt} is not null`, asc(pickupCollectors.fullName));
+    const history = await readRecords(tx, ctx, eq(pickups.studentId, student.id), 60);
     const day = today(ctx);
     return {
       student,

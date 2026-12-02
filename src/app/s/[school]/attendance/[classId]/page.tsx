@@ -8,6 +8,7 @@ import { db } from "@/server/db/client";
 import { attendanceRate, isIsoDate, nearestWeekday } from "@/lib/attendance";
 import { formatCalendarDate, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { syncRegisterAction } from "../actions";
 
@@ -24,6 +25,8 @@ export default async function RegisterPage({
 }) {
   const [{ school, classId }, search] = await Promise.all([params, searchParams]);
   const { ctx, user } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "attendance.take")) notFound();
   const slug = ctx.tenant.slug;
   const today = todayIn(ctx.tenant.timezone);
   const date = isIsoDate(search.date) && search.date <= today ? search.date : today;

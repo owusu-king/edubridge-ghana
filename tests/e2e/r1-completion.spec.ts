@@ -80,7 +80,7 @@ test("the head teacher sees the starting template behind subjects and grades", a
   await signIn(page, "head@example.test", `${SCHOOL.path}/assessment/setup`);
   await page.goto(`${SCHOOL.path}/assessment/setup`);
   await expect(page.getByRole("heading", { name: "Starting point" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Ghana \(GES basic school\)/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Ghana \(GES\)/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /Kenya \(Competency-Based Education\)/ })).toBeVisible();
 });
 

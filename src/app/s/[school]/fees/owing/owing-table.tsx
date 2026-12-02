@@ -211,7 +211,7 @@ export function OwingTable({
                         rel="noopener noreferrer"
                         aria-label={`Message ${r.contactName ?? "the guardian"} about ${r.name} on WhatsApp`}
                         title="WhatsApp"
-                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                        className="eb-button inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
                       >
                         <MessageCircle aria-hidden="true" className="size-4" />
                       </a>
@@ -220,7 +220,7 @@ export function OwingTable({
                       href={r.statementHref}
                       aria-label={`Download ${r.name}'s statement`}
                       title="Statement (PDF)"
-                      className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                      className="eb-button inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
                     >
                       <FileDown aria-hidden="true" className="size-4" />
                     </a>

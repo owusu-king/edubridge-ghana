@@ -12,7 +12,11 @@ export type Queryable = Database | Transaction;
 const globalForDb = globalThis as unknown as { edubridgeDb?: { pool: Pool; db: Database } };
 
 export function createDatabase(connectionString: string): { pool: Pool; db: Database } {
-  const pool = new Pool({ connectionString, max: 10 });
+  // Without a connection timeout a request (and /api/health) waits forever while the database is unreachable.
+  const pool = new Pool({ connectionString, max: 10, connectionTimeoutMillis: 10_000 });
+  // An idle connection dropped by the server (restart, failover) emits "error" on the pool; unhandled, it
+  // would crash the process. The pool discards that connection and opens a new one when next needed.
+  pool.on("error", (error) => console.error("database connection lost", error.message));
   return { pool, db: drizzle(pool, { schema }) };
 }
 

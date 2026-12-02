@@ -15,6 +15,8 @@ import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { registerStudentAction } from "./actions";
 import { AddStudentDialog } from "./student-forms";
+import { DeviceRegistrations, RegistrationQueueProvider } from "./registration-queue";
+import { syncOperationsAction } from "../sync-actions";
 import { ExpandingSearch } from "@/components/ui/expanding-search";
 
 export const metadata: Metadata = { title: "Students" };
@@ -51,7 +53,7 @@ export default async function StudentsPage({
     return `${schoolPath(slug, "students")}?${qs}` as Route;
   };
 
-  return (
+  const content = (
     <div className="space-y-6">
       <PageHeader
         title="Students"
@@ -83,13 +85,13 @@ export default async function StudentsPage({
                   action={registerStudentAction.bind(null, slug)}
                   classes={classOptions.map((c) => ({ id: c.id, name: c.name }))}
                   defaultClassId={classOptions.some((c) => c.id === search.class) ? search.class : undefined}
-                  registerHref={`${schoolPath(slug, "students/register")}${search.class ? `?class=${encodeURIComponent(search.class)}` : ""}`}
                 />
               </>
             )}
           </>
         }
       />
+      {canManage && <DeviceRegistrations />}
 
       <form
         id="student-filters"
@@ -196,5 +198,13 @@ export default async function StudentsPage({
         </>
       )}
     </div>
+  );
+  // People who add students get the offline registration queue (registration-queue.tsx).
+  return canManage ? (
+    <RegistrationQueueProvider school={slug} userId={ctx.userId} action={syncOperationsAction}>
+      {content}
+    </RegistrationQueueProvider>
+  ) : (
+    content
   );
 }

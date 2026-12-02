@@ -77,6 +77,59 @@ export function monthOf(iso: string): { key: string; label: string } {
   return { key: iso.slice(0, 7), label: day(iso, { month: "long", year: "numeric" }) };
 }
 
+const shift = (iso: string, days: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/** The month an address asks for ("2026-12"), or the month of `today` when it is missing or not a month. */
+export function parseMonth(value: string | undefined, today: string): string {
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value >= "2000-01" && value <= "2100-12"
+    ? value
+    : today.slice(0, 7);
+}
+
+export interface MonthGrid {
+  /** "2026-12" */
+  month: string;
+  /** "December 2026" */
+  label: string;
+  previous: string;
+  next: string;
+  /** Monday-first weeks of ISO days, including the days of the months either side that complete them. */
+  weeks: string[][];
+  /** The first and last day shown. */
+  from: string;
+  to: string;
+}
+
+/** A month laid out as a calendar (2026-12-01): whole weeks from Monday, as schools in Ghana count them. */
+export function monthGrid(month: string): MonthGrid {
+  const first = `${month}-01`;
+  const start = new Date(`${first}T00:00:00Z`);
+  const offset = (start.getUTCDay() + 6) % 7; // Monday 0 ... Sunday 6
+  const from = shift(first, -offset);
+  const nextFirst = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1))
+    .toISOString()
+    .slice(0, 10);
+  const last = shift(nextFirst, -1);
+  const lastOffset = (new Date(`${last}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const to = shift(last, 6 - lastOffset);
+  const weeks: string[][] = [];
+  for (let d = from; d <= to; d = shift(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => shift(d, i)));
+  const prevFirst = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1)).toISOString();
+  return {
+    month,
+    label: day(first, { month: "long", year: "numeric" }),
+    previous: prevFirst.slice(0, 7),
+    next: nextFirst.slice(0, 7),
+    weeks,
+    from,
+    to,
+  };
+}
+
 /** Answers are accepted until the end of the deadline day, school time. */
 export function consentOpen(deadline: string, today: string, cancelled: boolean): boolean {
   return !cancelled && today <= deadline;

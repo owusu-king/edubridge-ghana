@@ -757,8 +757,9 @@ export async function generateModuleData(
   if (exeats.out[0]) await signInBoarder(app, head, exeats.out[0].id);
   log(`Boarding: ${placed.length} boarders in 2 houses.`);
 
-  // Transport fares and boarding fees go through the term's billing, as when the accountant bills again.
-  await billTerm(app, bursar, term.id);
+  // Transport fares and boarding fees go through the term's billing, as when the accountant bills again. A small demo
+  // can have no riders and no boarders (the draw depends on the days so far), and billing then has nothing to add.
+  if (riders.length > 0 || placed.length > 0) await billTerm(app, bursar, term.id);
 
   // ---- Timetable: the school day and every class's week, taught by the class teacher.
   const periods: { id: string }[] = [];

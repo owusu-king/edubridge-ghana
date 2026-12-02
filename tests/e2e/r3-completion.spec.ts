@@ -53,10 +53,10 @@ test("a Proprietor pays an EduBridge invoice online", async ({ browser, page }) 
     .nth(1);
   const number = (await newest.locator(".font-mono").innerText()).trim();
 
-  await signIn(page, "owner@example.test", "/s/adenta-hall/settings/plan");
-  await page.goto("/s/adenta-hall/settings/plan");
+  await signIn(page, "owner@example.test", "/s/adenta-hall/plan");
+  await page.goto("/s/adenta-hall/plan");
   await page.getByRole("button", { name: `Pay ${number} online` }).click();
-  await expect(page).toHaveURL(/\/settings\/plan\/paid\?reference=EBI\./);
+  await expect(page).toHaveURL(/\/s\/adenta-hall\/plan\/paid\?reference=EBI\./);
   await expect(page.getByText(`Invoice ${number} is paid`)).toBeVisible();
   await page.getByRole("link", { name: "Back to your plan" }).click();
   await expect(

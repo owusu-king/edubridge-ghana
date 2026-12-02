@@ -72,7 +72,8 @@
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 240ms var(--ease-out);
   --animate-fade-out: fade-out 160ms var(--ease-out);
-  --animate-dialog-in: dialog-in 240ms var(--ease-out);
+  --animate-dialog-in: dialog-in 260ms var(--ease-out);
+  --animate-dialog-out: dialog-out 170ms var(--ease-out);
   --animate-menu-in: menu-in 160ms var(--ease-out);
   --animate-drawer-in: drawer-in 240ms var(--ease-out);
   --animate-drawer-out: drawer-out 160ms var(--ease-out);
@@ -114,7 +115,13 @@
   @keyframes dialog-in {
     from {
       opacity: 0;
-      transform: translateY(6px) scale(0.96);
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
     }
   }
   @keyframes menu-in {
@@ -519,5 +526,52 @@
 @keyframes icon-nudge {
   40% {
     transform: translateX(2px);
+  }
+}
+
+/*
+ * Tables (TableFrame, 2026-12-01): a row's last cell holding its buttons stays at the right edge while a narrow
+ * screen scrolls the table sideways, so a row's actions are never out of sight, and its buttons stay on one line.
+ * A soft edge shows only while more of the table is hidden under it (a scroll-driven fade; none where unsupported).
+ */
+.table-frame td:last-child:has(button, .eb-button) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background-color: var(--color-surface);
+  white-space: nowrap;
+  animation: pinned-edge linear both;
+  animation-timeline: scroll(nearest inline);
+}
+.table-frame td:last-child:has(button, .eb-button) :is(div, span):has(> button, > form, > .eb-button) {
+  flex-wrap: nowrap;
+}
+.table-frame tr:hover > td:last-child:has(button, .eb-button) {
+  background-color: color-mix(in oklab, var(--color-subtle) 50%, var(--color-surface));
+}
+@keyframes pinned-edge {
+  from {
+    box-shadow: -12px 0 12px -12px rgb(0 0 0 / 0.45);
+  }
+  to {
+    box-shadow: none;
+  }
+}
+
+/*
+ * A page's or a section's buttons (PageHeader actions, Section aside), 2026-12-01: on a phone, two or more stand one
+ * under another at full width instead of wrapping raggedly (long labels always fit); a single button keeps its size.
+ */
+@media (max-width: 639px) {
+  .action-group:has(> :nth-child(2)),
+  .action-group > :is(div, span):only-child:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  :is(.action-group:has(> :nth-child(2)), .action-group > :is(div, span):only-child:has(> :nth-child(2))) > *,
+  :is(.action-group:has(> :nth-child(2)), .action-group > :is(div, span):only-child:has(> :nth-child(2)))
+    .eb-button {
+    width: 100%;
   }
 }

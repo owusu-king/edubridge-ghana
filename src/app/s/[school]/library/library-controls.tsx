@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { RowButtons, RowMenu, useRowAction, type RowMenuItem } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -165,6 +166,8 @@ export function AddCopiesDialog({ action }: { action: Action }) {
 
 /** One question with a written answer: withdrawing a copy, marking a book lost. */
 export function ReasonDialog({
+  open,
+  onOpenChange,
   action,
   trigger,
   triggerLabel,
@@ -182,10 +185,13 @@ export function ReasonDialog({
   label: string;
   required: boolean;
   submitLabel: string;
+  /** Opened from a row's "⋯" menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
     <FormDialog
-      trigger={trigger}
+      trigger={open === undefined ? trigger : null}
       triggerSize="sm"
       triggerLabel={triggerLabel}
       title={title}
@@ -193,6 +199,8 @@ export function ReasonDialog({
       submitLabel={submitLabel}
       danger
       action={action}
+      open={open}
+      onOpenChange={onOpenChange}
     >
       {(state) => (
         <Field label={label} optional={!required} error={err(state).reason}>
@@ -398,5 +406,49 @@ export function FineRulesForm({
         Save fines
       </Button>
     </form>
+  );
+}
+
+/**
+ * A loan's actions (2026-12-01): Return beside it, and renewing or marking it lost in its "⋯" menu, so the row keeps
+ * one button instead of three wrapping in a narrow column.
+ */
+export function LoanActions({
+  copy,
+  returnAction,
+  renew,
+  lost,
+}: {
+  copy: string;
+  returnAction: (prev: FormState) => Promise<FormState>;
+  /** Present while the loan is not overdue. */
+  renew?: (prev: FormState) => Promise<FormState>;
+  lost: Action;
+}) {
+  const [losing, setLosing] = useState(false);
+  const noop = async (prev: FormState) => prev;
+  const renewing = useRowAction(renew ?? noop);
+  const items: RowMenuItem[] = [
+    ...(renew ? [{ label: "Renew", onSelect: renewing.run }] : []),
+    { label: "Mark lost", danger: true, onSelect: () => setLosing(true) },
+  ];
+  return (
+    <RowButtons>
+      <ReturnButton action={returnAction} label={`Return ${copy}`} />
+      <RowMenu label={`More actions for ${copy}`} items={items} />
+      {renewing.feedback}
+      <ReasonDialog
+        action={lost}
+        trigger="Lost"
+        triggerLabel={`${copy} is lost`}
+        title={`${copy} is lost`}
+        description="Closes the loan and withdraws the copy. To charge for the book, the Accountant adds a charge to the student's fee account."
+        label="Note"
+        required={false}
+        submitLabel="Mark lost"
+        open={losing}
+        onOpenChange={setLosing}
+      />
+    </RowButtons>
   );
 }

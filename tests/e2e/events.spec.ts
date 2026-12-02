@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { mailboxCount, SCHOOL, signIn, waitForMessage } from "./helpers";
+import { mailboxCount, SCHOOL, signIn, waitForMessage, chooseRowAction } from "./helpers";
 
 /**
  * Events and consent forms (R3-3): the head teacher adds an event for KG 1 and asks for consent; Nana
@@ -16,7 +16,8 @@ test("an event with a consent form, answered by a parent", async ({ page, browse
   const event = `Science fair ${tag}`;
   const form = `Science fair trip ${tag}`;
   await signIn(page, "head@example.test", `${SCHOOL.path}/events`);
-  await page.goto(`${SCHOOL.path}/events`);
+  // The list view (the calendar is checked below).
+  await page.goto(`${SCHOOL.path}/events?view=list`);
   await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
 
   await page.getByRole("button", { name: "New event" }).first().click();
@@ -31,7 +32,20 @@ test("an event with a consent form, answered by a parent", async ({ page, browse
   const row = page.getByRole("listitem").filter({ hasText: event });
   await expect(row).toContainText("Accra International Conference Centre");
 
-  await row.getByRole("link", { name: "Ask for consent" }).click();
+  // The month calendar (2026-12-01): the event is on its day, and opens its details.
+  await page.goto(`${SCHOOL.path}/events?month=${inDays(7).slice(0, 7)}`);
+  await page
+    .getByRole("button", { name: new RegExp(`^${event},`) })
+    .first()
+    .click();
+  const details = page.getByRole("dialog", { name: event });
+  await expect(details).toContainText("Accra International Conference Centre");
+  await expect(details.getByRole("button", { name: `Edit ${event}` })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await page.goto(`${SCHOOL.path}/events?view=list`);
+
+  await chooseRowAction(page, event, "Ask for consent");
   const ask = page.getByRole("dialog", { name: "New consent form" });
   await ask.getByLabel("Title", { exact: true }).fill(form);
   await ask

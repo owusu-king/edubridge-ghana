@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, openSidebar } from "./helpers";
 
 test("teachers see classes and class teachers, without management controls", async ({ page }) => {
   await signIn(page, "teacher@example.test");
   await page.goto(SCHOOL.path);
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Classes" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Classes" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Classes" })).toBeVisible();
   // One table for every level: Basic 4 has two classes, so each has its own row under the level.
   const classes = page.getByRole("table", { name: "Classes by level, in promotion order" });

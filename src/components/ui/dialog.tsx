@@ -43,7 +43,7 @@ export function Dialog({
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[min(calc(100dvh-2rem),44rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
             "overflow-hidden rounded-lg border border-line bg-surface shadow-overlay focus:outline-none",
-            "data-[state=closed]:animate-fade-out data-[state=open]:animate-dialog-in",
+            "data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
             size === "lg" ? "w-[min(38rem,calc(100vw-2rem))]" : "w-[min(28rem,calc(100vw-2rem))]",
           )}
         >

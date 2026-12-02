@@ -32,6 +32,8 @@ function Row({ term, children }: { term: string; children: React.ReactNode }) {
 export default async function ReceiptPage({ params }: { params: Promise<{ school: string; id: string }> }) {
   const { school, id } = await params;
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "fees.view")) notFound();
   const showMoney = moneyFormatter(ctx.tenant.currencyCode);
   const receipt = await getReceipt(db(), ctx, id);
   if (!receipt) notFound();
@@ -113,10 +115,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
       >
         <header className="space-y-1 border-b border-line pb-5">
           <p className="text-md font-semibold text-ink">{ctx.tenant.name}</p>
-          <h1 id="receipt-title" className="text-sm tracking-wide text-ink-2 uppercase">
+          {/* The page's own title is Fees (layout); the receipt is a heading within it (2026-12-02 QA). */}
+          <h2 id="receipt-title" className="text-sm tracking-wide text-ink-2 uppercase">
             Payment receipt <span className="font-mono normal-case">{receipt.receiptNumber}</span>
             {receipt.voided && <span className="ml-2 font-semibold text-critical">Void</span>}
-          </h1>
+          </h2>
         </header>
         <p className="py-6 text-center">
           <span className="block text-sm text-ink-2">Amount received</span>

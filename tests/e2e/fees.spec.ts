@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, signIn, openSidebar, openFeesView } from "./helpers";
 
 test("the head teacher sees fees per level but cannot change them", async ({ page }) => {
   await signIn(page, "head@example.test");
   await page.goto(SCHOOL.path);
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Fees" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Fees" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Fees" })).toBeVisible();
   const table = page.getByRole("table", { name: /Fees per level for Term 1, 2026\/2027/ });
   // Seeded Basic 4: tuition 850 + PTA 50 + books 180 + ICT 60.
   await expect(table.getByRole("row", { name: /^Basic 4\b.*GH₵1,140\.00/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /fees for Basic 4/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Fee items" }).click();
+  await openFeesView(page, "Fee structure", "Fee items");
   await expect(page.getByRole("row", { name: /Tuition/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Add fee item/ })).toHaveCount(0);
 });
@@ -19,9 +19,7 @@ test("the head teacher sees fees per level but cannot change them", async ({ pag
 test("teachers have no access to fees", async ({ page }) => {
   await signIn(page, "teacher@example.test");
   await page.goto(SCHOOL.path);
-  await expect(
-    page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Fees" }),
-  ).toHaveCount(0);
+  await expect((await openSidebar(page)).getByRole("link", { name: "Fees" })).toHaveCount(0);
   await page.goto(`${SCHOOL.path}/fees`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
@@ -85,7 +83,7 @@ test.describe("as the accountant", () => {
     await basic5.getByRole("button", { name: "Save fees" }).click();
     await expect(basic5).toBeHidden();
     await expect(basic5Row).not.toContainText("GH₵1,165.00");
-    await page.getByRole("link", { name: "Fee items" }).click();
+    await openFeesView(page, "Fee structure", "Fee items");
     await page.getByRole("button", { name: `Archive ${item}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Archive item" }).click();
     await expect(page.getByRole("row", { name: new RegExp(item) })).toContainText("Archived");

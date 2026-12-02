@@ -27,6 +27,8 @@ export default defineConfig({
           environment: "node",
           env,
           globalSetup: ["tests/support/global-setup.ts"],
+          // Fails a test whose code runs two queries at once on one connection (one transaction).
+          setupFiles: ["tests/support/serial-queries.ts"],
           testTimeout: 20_000,
           hookTimeout: 60_000,
         },

@@ -458,7 +458,7 @@ async function requestRows(tx: Transaction, where: ReturnType<typeof and>, limit
   }));
 }
 
-/** For Settings, Plan: the plans EduBridge offers, and this school's requests. */
+/** For the Plan page: the plans EduBridge offers, and this school's requests. */
 export async function getPlanOptions(database: Database, ctx: TenantContext): Promise<SchoolPlanOptions> {
   assertAllowed(ctx, "plan.view");
   return withTenant(database, scope(ctx), async (tx) => {

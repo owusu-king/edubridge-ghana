@@ -874,6 +874,76 @@ student-facing view of electives; a whole-class remark draft.
 - A button beside fields lines up with the inputs (`besideField`), whatever help text or error is below them.
 - Sidebar icons: after a 0.3-second hover, one part of the icon moves (the wallet opens, the tassel swings); the
   icon itself never moves. Leave's plane keeps its own flight.
+- (2026-12-01) A section with more than five pages uses `SectionNav` (`src/components/ui/sub-nav.tsx`): at most five
+  tabs, each grouping related pages. A tab's pages show in a small menu when the pointer rests on it, when it is
+  tapped (touch screens cannot hover) or opened from the keyboard (Enter or Down); a mouse click on a tab opens its
+  first page, and the current tab names the current page ("Balances · Owing"). Fees has five: Payments (All
+  payments, Mobile Money; "Take payments offline" is a button on Payments), Balances (Accounts, Owing, Families), Fee
+  structure (Fees by level, Fee items), Reports (Fee reports, Forecast) and Controls (Refunds and approvals, Checks,
+  Closing). Addresses did not change; detail pages (receipts, reconciliation, opening balances) light up their tab.
+- (2026-12-01) A table row's buttons sit in `RowActions` (neutral, shown on hover or focus, always on touch screens),
+  except a first-step button such as "Set fees", which stays visible. Columns of amounts in one currency show the
+  amount without the symbol (`formatAmount`) and keep it on the total, so wide tables fit a 1,366-pixel laptop.
+- (2026-12-01) The sidebar (`src/components/shell`): Visitors and Pickup are one link, **Gate**, and Announcements and
+  Events one, **Communication** (in the leading group; the Communication section is gone), each with a switch at the
+  top of its pages (`groupedViews`, `ViewSwitch`); with only one of the pages, the link takes that page's name. Sections
+  fold: on a list of more than 12 links only the role's own sections start open (`ROLE_FOCUS`: Proprietor Finance,
+  Head teacher and Teacher Academics, Administrator Academics and Administration, Accountant and Cashier Finance,
+  operational roles Operations), so a Proprietor's 24 links fit a 1,366 x 768 laptop; the current page's section is
+  always open; choices are kept per device in the `eb_nav` cookie, read by the server so nothing jumps on load.
+  **Quick find** (Ctrl+K, or the Find box): every page the person may open (from the same rules as the sidebar, with
+  other words for each, e.g. "debtors" finds Owing), and in a school students (`listStudents`, so a teacher finds only
+  their classes) and receipts by number (`findReceipts`, fees.view and campus scope). The sidebar **narrows to icons**
+  (the button beside the theme), with each link named on hover or focus; about 115 pixels more for the page on a
+  1,366-pixel laptop (pages are at most 1,152 pixels wide). End-to-end tests open every section first (`openSidebar`).
+- (2026-12-01) Rows show at most their main action as a button; the rest are in a "⋯" menu (`RowMenu`,
+  `src/components/ui/row-menu.tsx`), opening the same confirmation dialogs (`FormDialog` takes `open` from outside)
+  or running the action (`useRowAction`): refunds (Approve or Record payout), events (Edit), guardians (Edit), library
+  loans (Return). In every table (`TableFrame`) a row's last cell holding buttons stays at the right edge while a
+  phone scrolls the table sideways, and its buttons never wrap (globals.css); a page's or section's buttons stand one
+  under another at full width on a phone (`action-group`), and a section's buttons keep their width beside a long
+  description. Events share one grid with term dates and holidays (date, what, actions). Checked on 82 pages at
+  1,366 and 375 pixels: no row's buttons wrap and none sit out of sight.
+- (2026-12-01) Students are registered offline from the Add student form ("Register offline", ticked already when
+  the device has no connection) through the same queue as before (`students:register`); what waits, needs a decision
+  or was just sent shows on the Students page. The separate registration page is gone. Unlike that page, the
+  Students list is not kept offline (it carries names and guardians' phone numbers), so the page must be open before
+  the connection drops; it cannot be opened from scratch offline.
+- (2026-12-01) Events open on a month calendar (Events, Calendar; `?view=list` keeps the list, Past is unchanged):
+  Monday-first weeks (`monthGrid`, `src/lib/events.ts`), today marked, days between terms and weekends shaded, holidays
+  tinted, term dates on their days, events as chips that open their details with Edit and the "⋯" actions (coming
+  events only), three a day and then "N more". Months are chosen with `?month=2026-12`; `listEvents` takes a `range`
+  and returns the terms it overlaps. On a phone the days show dots and the month's days are listed under the grid.
+- (2026-12-01) Motion: content that opens (form sections such as "Add a guardian", the sidebar's sections, narrowed
+  or not) grows to its height while it fades in, in about a quarter of a second (`Collapse`); dialogs settle in
+  and leave the same way, a little faster. Nothing moves for people who ask for reduced motion (globals.css).
+- (2026-12-02) The sidebar never folds a section on its own: going into a section opens it and it stays open until
+  the person closes it (going from a student to Fees used to fold Academics and move Fees 264 pixels up).
+- (2026-12-02) The assistant page is a workspace: a composer (Enter asks, Shift+Enter a new line), the visit's answers
+  as a conversation, each saying whether its figures were checked against the records and linking the pages they
+  came from, starting questions by topic for the parts of the school the person can see, and recent questions
+  beside it (shown again without asking again). When it is off, one card says why and opens Insights.
+- (2026-12-02) Campuses, Plan and Audit log are their own pages under Administration in the sidebar
+  (`/s/{school}/campuses`, `/plan`, `/audit`), beside Members and Settings. The old `/settings/…` addresses redirect
+  permanently (next.config.ts), so links in emails already sent and the payment provider's return address still
+  work. Settings keeps the school's own configuration in four tabs with hover menus, as Fees has (`settingsGroups`):
+  School (Profile, Calendar), Preferences (Attendance, Messages, Assistant), Security and privacy (Security,
+  Safeguarding, Support access) and Data export. A tab with one page the person may open is named after that page.
+- (2026-12-02) Production setup: a `Dockerfile` builds one image (no secrets inside) used as web (default command),
+  worker (`npm run worker`) and release job (`npm run db:migrate`); verified locally (healthy, migrations ran, worker
+  started). `setup/deployment.md` gained the first school, optional services and a go-live checklist;
+  `docs/USER-MANUAL.md` is the guide for staff and parents. Pre-launch QA crawl (417 pages, five roles, production
+  build): no server, console or page errors; fixed a second page title on receipts and Import staff and the
+  grade editor overflowing on phones.
+- (2026-12-02) A transaction's queries run one after another, never `Promise.all` over one `tx` (a transaction
+  is one connection; pg 8 queued them with a deprecation warning, pg 9 refuses them). Fixed in the forecast,
+  pickup, visitors and term-move services; `tests/support/serial-queries.ts` fails any integration test that
+  starts a query on a busy connection. Separate `withTenant` calls on the pool may still run side by side.
+- (2026-12-02) Every school page checks its section's permission itself (`if (!allowed(ctx, …)) notFound()` right
+  after `requireTenant`), not only in the layout: Next renders layout and page at once, so a page left to its
+  layout read data it was refused and the server logged a `ForbiddenError` before showing Page not found. 41 pages
+  in Admissions, Assessment, Attendance, Events, Early warning, Fees and Finances; a sweep of every page as every
+  role now leaves the server log empty.
 
 ## Landing page (founder, 2026-11-19)
 
@@ -942,6 +1012,20 @@ the proxy asks Chrome and Edge for it (the `Sec-CH-Prefers-Color-Scheme` client 
 theme colour (some installed windows take the first of a light and a dark colour); a change of the device's setting
 while EduBridge is open refreshes it (`src/components/system-theme-watcher.tsx`). The service worker is
 registered when the app loads (production only), not only on the offline register pages.
+
+## Production readiness audit (2026-11-19)
+
+Fixes: production start-up checks for missing secrets, test-only switches and a database role that bypasses
+row-level security (`src/server/config-check.ts`, `src/instrumentation.ts`, the worker); the database pool now has a
+10-second connect timeout and survives dropped idle connections; the worker removes expired staff sessions and
+failed sign-in records older than a day, and message delivery failures no longer hold up the rest of its cycle;
+Fees, Checks lists at most 50 flags per rule (it was 10 MB at 2,000 students). The deployment procedure is
+`setup/deployment.md`. Measured on one web instance (local, PostgreSQL 16): pages at 1,991 students 30–260 ms
+except the Command Center (0.7 s) and Insights (0.4–1.6 s); two schools under load reached about 14 requests a
+second with no errors, limited by the web process's CPU (the database stayed mostly idle), so capacity grows by
+adding web instances. Restore drill of the development database: identical row counts in 182 tables, ledger
+total matched, row-level security still forced on all 148 tenant tables. Not verified: anything on real hosting,
+DNS, providers' live modes, backups on the provider.
 
 ## Later releases
 

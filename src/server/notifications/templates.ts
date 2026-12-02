@@ -86,7 +86,7 @@ export const TEMPLATES = {
 
   /**
    * An EduBridge invoice to a school (SUB-03). The PDF is not attached: it is downloaded after signing in
-   * (Settings, Plan), so a forwarded or intercepted email carries no invoice.
+   * (Plan), so a forwarded or intercepted email carries no invoice.
    */
   subscription_invoice(payload: {
     schoolName: string;
@@ -95,10 +95,10 @@ export const TEMPLATES = {
     total: string;
     dueOn: string;
   }): RenderedEmail {
-    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/settings/plan`);
+    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/plan`);
     const lines = [
       `EduBridge has issued invoice ${payload.invoiceNumber} to ${payload.schoolName} for ${payload.total}, due on ${payload.dueOn}.`,
-      "Sign in to see it and download the PDF, with how to pay, under Settings, Plan.",
+      "Sign in to see it and download the PDF, with how to pay, under Plan.",
     ];
     return {
       subject: `EduBridge invoice ${payload.invoiceNumber}`,
@@ -115,10 +115,10 @@ export const TEMPLATES = {
     total: string;
     dueOn: string;
   }): RenderedEmail {
-    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/settings/plan`);
+    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/plan`);
     const lines = [
       `A reminder that EduBridge invoice ${payload.invoiceNumber} for ${payload.schoolName}, ${payload.total}, is due on ${payload.dueOn}.`,
-      "You can pay it online or see how to pay under Settings, Plan. If you have already paid, thank you.",
+      "You can pay it online or see how to pay under Plan. If you have already paid, thank you.",
     ];
     return {
       subject: `EduBridge invoice ${payload.invoiceNumber} is due on ${payload.dueOn}`,
@@ -135,7 +135,7 @@ export const TEMPLATES = {
     total: string;
     dueOn: string;
   }): RenderedEmail {
-    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/settings/plan`);
+    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/plan`);
     const lines = [
       `EduBridge invoice ${payload.invoiceNumber} for ${payload.schoolName}, ${payload.total}, was due on ${payload.dueOn} and is not paid yet.`,
       "Everything keeps working for a short grace period. After that, SMS to families are paused until it is paid; nothing else stops.",
@@ -154,7 +154,7 @@ export const TEMPLATES = {
     schoolSlug: string;
     status: "active" | "grace" | "past_due";
   }): RenderedEmail {
-    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/settings/plan`);
+    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/plan`);
     const lines =
       payload.status === "active"
         ? [`Thank you. ${payload.schoolName}'s EduBridge subscription is active again.`]
@@ -208,7 +208,7 @@ export const TEMPLATES = {
     /** For a module request (SUB-08): what was asked, e.g. "Add Transport". */
     what?: string | null;
   }): RenderedEmail {
-    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/settings/plan`);
+    const url = appUrl(`/s/${encodeURIComponent(payload.schoolSlug)}/plan`);
     const lines = [
       payload.what
         ? payload.approved

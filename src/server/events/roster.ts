@@ -90,6 +90,27 @@ export interface CalendarEntry {
   endsOn: string;
 }
 
+/** A term's dates, for telling school days from breaks on the month calendar. */
+export interface TermSpan {
+  name: string;
+  startsOn: string;
+  endsOn: string;
+}
+
+/** The terms overlapping a span of dates, in order. */
+export async function termSpans(
+  tx: Transaction,
+  tenantId: string,
+  from: string,
+  to: string,
+): Promise<TermSpan[]> {
+  return tx
+    .select({ name: terms.name, startsOn: terms.startsOn, endsOn: terms.endsOn })
+    .from(terms)
+    .where(and(eq(terms.tenantId, tenantId), lte(terms.startsOn, to), gte(terms.endsOn, from)))
+    .orderBy(asc(terms.startsOn));
+}
+
 export async function academicCalendar(
   tx: Transaction,
   tenantId: string,

@@ -298,7 +298,7 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
 
           <Section
             title="Invoices"
-            description="EduBridge's invoices to this school. The school sees them under Settings, Plan."
+            description="EduBridge's invoices to this school. The school sees them under Plan."
             aside={
               <IssueInvoiceDialog
                 currency={school.currencyCode}

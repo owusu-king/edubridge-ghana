@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, chooseRowAction } from "./helpers";
 
 test("siblings are linked through their guardian's phone number", async ({ page }) => {
   const surname = `Sibling${randomUUID().slice(0, 6)}`;
@@ -54,12 +54,12 @@ test("siblings are linked through their guardian's phone number", async ({ page 
   await add.getByLabel("Relationship").selectOption("father");
   await add.getByRole("button", { name: "Add guardian" }).click();
   await expect(add).toBeHidden();
-  await page.getByRole("button", { name: "Make Papa Synthetic the primary contact" }).click();
+  await chooseRowAction(page, "Papa Synthetic", "Make primary contact");
   await page.getByRole("dialog").getByRole("button", { name: "Make primary" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Papa Synthetic" }).getByText("Primary contact"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Remove Papa Synthetic" }).click();
+  await chooseRowAction(page, "Papa Synthetic", "Remove from this student");
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Maame Synthetic" }).getByText("Primary contact"),

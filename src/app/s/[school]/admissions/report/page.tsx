@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { buttonStyles } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { EmptyState, Section } from "@/components/ui/layout";
@@ -6,6 +7,7 @@ import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/tab
 import { admissionOptions, getAdmissionsReport, type FunnelRow } from "@/server/admissions/service";
 import { db } from "@/server/db/client";
 import { APPLICATION_SOURCE_LABELS, type ApplicationSource } from "@/lib/admissions";
+import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Admissions report" };
@@ -95,6 +97,8 @@ export default async function AdmissionsReportPage({
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
+  // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
+  if (!allowed(ctx, "admissions.view")) notFound();
   const options = await admissionOptions(db(), ctx);
   const termId = options.terms.some((t) => t.id === search.term) ? search.term : undefined;
   const report = await getAdmissionsReport(db(), ctx, { termId });

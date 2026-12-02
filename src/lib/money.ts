@@ -126,6 +126,20 @@ export function formatMoney(minor: number, currency = "GHS"): string {
   return `${minor < 0 ? "-" : ""}${text}`;
 }
 
+/**
+ * An amount without its currency symbol ("1,200.50"), for table columns of amounts in one currency whose total
+ * or heading shows the currency once.
+ */
+export function formatAmount(minor: number, currency = "GHS"): string {
+  assertPesewas(minor);
+  const digits = minorDigits(currency);
+  const factor = 10 ** digits;
+  const abs = Math.abs(minor);
+  const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 }).format(Math.trunc(abs / factor));
+  const fraction = digits ? `.${String(abs % factor).padStart(digits, "0")}` : "";
+  return `${minor < 0 ? "-" : ""}${whole}${fraction}`;
+}
+
 /** For SMS: the ISO code instead of a symbol outside the GSM alphabet ("GHS 1,120.00", "UGX 50,000"). */
 export function formatMoneySms(minor: number, currency = "GHS"): string {
   assertPesewas(minor);

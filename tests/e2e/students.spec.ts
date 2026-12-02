@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, signIn, openSidebar } from "./helpers";
 
 test("an administrator adds, finds, edits, moves and withdraws a student", async ({ page }) => {
   const surname = `Synthetic${randomUUID().slice(0, 6)}`;
   await signIn(page, "admin@example.test");
   await page.goto(SCHOOL.path);
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Students" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Students" }).click();
   await expect(page.getByText(/active students · Classes for Term 1, 2026\/2027/)).toBeVisible();
 
   // "Add student" opens a dialog; a missing field is reported and what was typed is kept.
@@ -23,7 +23,7 @@ test("an administrator adds, finds, edits, moves and withdraws a student", async
   await form.getByRole("button", { name: "Add student" }).click();
   // Added: the new student's record opens.
   await expect(page.getByRole("heading", { level: 1, name: `Serwaa ${surname}` })).toBeVisible();
-  await page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Students" }).click();
+  await (await openSidebar(page)).getByRole("link", { name: "Students" }).click();
 
   // Find by surname.
   await page.getByRole("searchbox", { name: "Search by name or admission number" }).fill(surname);
