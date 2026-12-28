@@ -699,12 +699,12 @@ Collection forecasting and finance checks (R5-2), acceptance criteria written at
 
 | ID | Acceptance criteria |
 | --- | --- |
-| FCT-01a | For a term and campus, money collected so far and expected receipts by week (Monday to Sunday, as "Collected each week") to the end of the term. Collected counts payments by date, voided ones left out, as the payments report |
-| FCT-01b | The method (ADR 0004 §2): for each complete past term with fees billed (up to six), the share of its billed fees collected by each day of term. Expected from today = collected so far + this term's billed × the past terms' further share from the same day: the median is "likely", the lowest and highest the range. No model, no new library; pure functions, unit-tested |
+| FCT-01a | For a term and campus, money collected so far and expected receipts by week (Monday to Sunday, as "Collected each week") to the end of the term. Collected counts payments by date, voided ones left out, as the payments report; those made between terms count towards the next term, before its first week |
+| FCT-01b | The method (ADR 0004 §2): for each complete past term with fees billed (up to six), the share of its billed fees collected by each day of term (money paid ahead is collected before day 1). Expected from today = collected so far + this term's billed × the past terms' further share from the same day: the median is "likely", the lowest and highest the range. No model, no new library; pure functions, unit-tested |
 | FCT-01c | Payment-plan instalments of active plans due in each remaining week are shown beside the forecast as scheduled amounts, not added to it (past terms' collections already include plan payments) |
 | FCT-01d | Labelled as a forecast throughout, with the number of past terms it rests on; last complete term checked the same way at the same day of term (forecast for its end against what was collected, and the difference); "not enough history" when no complete past term had fees billed; an ended term shows what was collected, with no forecast |
 | FCT-01e | For the school, a campus or (later) a level only, never a family or a child (D-R5-4) |
-| FCT-02a | Finance checks for a term's dates, rule by rule: the same reference on two receipts of one method; three or more voids by one person; receipts recorded by a person between 20:00 and 06:00 school time; Mobile Money differences open over a day; refunds of 1,000 or more in the school's currency; a closed period reopened. Each flag says what it found and links to the records |
+| FCT-02a | Finance checks for a term and the holiday after it (to the day before the next term starts), rule by rule: the same reference on two receipts of one method; three or more voids by one person; receipts recorded by a person between 20:00 and 06:00 school time; Mobile Money differences open over a day; refunds of 1,000 or more in the school's currency; a closed period reopened. Each flag says what it found and links to the records |
 | FCT-02b | A flag is reviewed once, with a note (3 to 500 characters), by the Proprietor or Accountant; the review is kept, insert-only, and audited. Mobile Money differences are reviewed where they already are (Mobile Money), not here. A flag whose facts change (another void, another receipt with the reference) is a new flag |
 | FCT-03 | Permissions: `forecasting.view` (Proprietor, Head teacher, Accountant) for the forecast; `finance_checks.review` (Proprietor, Accountant) to see and review checks; campus-limited people see their campuses' records, and period reopening only with every campus. Both answer in under 1 s at 2,000 students |
 
@@ -717,6 +717,21 @@ end-of-term figure. Recording a payment already warns about a repeated reference
 anyway. At 1,991 students the checks page answers in 41 ms; the forecast's timing with history at that size is not
 yet measured (the demo school has one term). Seeded and demo schools have one term, so they show "not enough
 history".
+
+Changed 2026-12-28 (founder): the checks used to stop on a term's last day, so voids, large refunds, late receipts and
+reopened periods between terms were never flagged. They now run to the day before the next term, and the page opens
+on the term that includes today, even when the next term is already marked current. Days before a school's first term
+are still in no term's checks.
+
+Money paid between terms counts towards the next term (founder, 2026-12-28). It used to count in none, so a family who
+paid in full before the first day showed as nothing collected. The rule is in `src/server/fees/term-collections.ts` and
+every figure of what a term collected uses it: Command Center, Insights, board summary, board report and forecast. A
+term collects from the day after the term before ended, at most 90 days back (the limit for a school's first term, or
+where a term in between was never set up); a payment made before the next term is set up appears once it is. "Owed at
+the start" is measured before those payments, so old arrears paid in the holidays are in what was due as well as in
+what was collected. Past terms' figures change accordingly. Reports for chosen dates are by date, as before; the fee
+report by class puts such a payment in the student's class of the next term. Finance checks still take the holiday with
+the term before it: they ask who did what and when, not which fees were paid.
 
 Assumptions to verify with pilot schools: the fixed thresholds above (school settings for them come later); that
 a past term's collections (fees and arrears) are a fair guide to this term's. Not in R5-2: forecasts by level,
@@ -1026,6 +1041,204 @@ second with no errors, limited by the web process's CPU (the database stayed mos
 adding web instances. Restore drill of the development database: identical row counts in 182 tables, ledger
 total matched, row-level security still forced on all 148 tenant tables. Not verified: anything on real hosting,
 DNS, providers' live modes, backups on the provider.
+
+## Student ID cards and bus taps (plan, 2026-12-28; ID-1 to ID-3 built, ID-3 not yet tried on real phones, ID-4 not built)
+
+One card per student. It answers only "who is this child?"; the screen it is used on decides what happens. The first
+version is ID cards (printed, with a QR code, and an NFC chip where the school wants one) and bus taps, nothing else.
+A tap records that a card was used. It never moves money, and no money is stored on a card.
+
+Founder's decisions so far: EduBridge makes print-ready files and a local shop prints them; app notifications stay
+free and SMS is a paid option for each school; bus billing stays each school's choice.
+
+### What exists and what must change
+
+| Found in the code | What it means |
+| --- | --- |
+| Trips, riders, marks, family push and the parent view's School bus section exist (R4-5) | Taps call the same service as the buttons; no second trip system |
+| Trips need a connection: the service worker keeps no transport page and there is no trip operation in sync | Offline trips come before taps. The sync protocol and device queue are reused |
+| A mark takes the server's time and always today's date | An offline mark must carry the time it was made and its own trip date |
+| A mark is final, and its key (trip, student) allows one per child per trip, for good | Cancelling needs a migration: a mark id, and one *uncancelled* mark per child per trip |
+| A trip is never finished; nothing notices a child still marked on the bus | Finishing a trip, and an alert when one is not finished |
+| A child not on the route is refused | On a real bus the child is already aboard: record them as an extra rider and tell the office |
+| A student who leaves keeps their open bus assignment (`setStudentStatus` ends only the class place), and trip lists do not check status | Fix in ID-2: a leaver drops off trip lists and the office is shown the assignment to end |
+| A Transport officer cannot open student photos (`students.view`), and teachers only those of their own classes | A photo route limited to the riders of a trip, as pickup does for collectors |
+| `Permissions-Policy` turns the camera off for every page | Allow it for EduBridge's own pages only (`camera=(self)`), or no QR code can be scanned |
+
+### Phases
+
+Each phase is finished, tested and usable before the next starts. ID-2 helps every school with a bus, cards or not.
+
+**ID-1 Student ID cards** (built 2026-12-28)
+
+| ID | Acceptance criteria |
+| --- | --- |
+| SID-01 | Issue a card to one student or a whole class. Front: logo, school, photo, name, admission number. Back: QR code and "If found, return to" with the school's phone. No class, date of birth, address or guardian details. A student without a photo is listed before printing, and can be printed without one |
+| SID-02 | Print-ready PDF at bank-card size (85.6 × 54 mm, with bleed), front and back, one class per file; and an A4 sheet a school can print and laminate itself |
+| SID-03 | The QR code holds a random 128-bit code with a short prefix (`EB1.`), not a link and not the student's id or admission number. Anyone else who scans it learns nothing |
+| SID-04 | One working card per student (database). A card is blocked once, with a reason (lost, stolen, damaged, details changed, other), and a new one issued; blocked cards are kept, never reused or deleted. A card stops working when the student is no longer at the school, by checking the student at each use |
+| SID-05 | A replacement can be charged as a one-off charge the school already has in Fees; never automatic |
+| SID-06 | Permission `cards.manage` (Proprietor, Head teacher, Administrator). Issuing, printing and blocking are in the audit log, without the code. Cards are in Data export, without the code |
+
+As built, where it differs from the table or adds to it:
+
+- One permission, `cards.manage` (Proprietor, Head teacher, Administrator), instead of two: nobody needed to see
+  cards without managing them.
+- A fifth block reason, "details changed", for a new name or photo.
+- The chip serial is left out of `student_cards` until ID-3, which is the first to read or write a chip.
+- A leaver's card shows as not in use and cannot be printed or replaced. Refusing it when tapped comes with taps (ID-3).
+- WebP photos are listed as needing a new photo, not converted. A damaged photo is left off its card and the download
+  says how many cards have an empty box. The same check now protects the school's logo on every PDF: a damaged PNG
+  used to stop the document from ever finishing.
+- The A4 sheet has five cards, front and back side by side, to cut, fold and laminate; it needs only one-sided printing.
+- The print file is made by a POST, because it records when each card was first printed.
+
+Not verified: a real print run, and reading the QR code from a printed card.
+
+**ID-2 Safer bus trips** (buttons only, no cards needed; built 2026-12-28)
+
+| ID | Acceptance criteria |
+| --- | --- |
+| TRN-05 | A trip opened once while connected works without a connection: marks are kept on the phone and sent once, through a new sync operation, with the time they were made. A time in the future, or a trip more than two days old, is refused with a reason. The page says which day it is for, so yesterday's saved list is never used by mistake |
+| TRN-06 | A mark can be cancelled once, with a reason, by staff on the trip that day or by the office later; the original is kept (database) and the child can be marked again. If only "got off" was wrong, the time they got on is carried over |
+| TRN-07 | Finishing a trip: refused while any child is still marked on the bus, by name; then staff confirm they walked through the bus and it is empty. Who and when is recorded |
+| TRN-08 | If a trip with marks is not finished by a time the school sets (one for mornings, one for afternoons), the office gets a staff notification and it shows on the Command Center. It says "not confirmed", because the phone may only be without a connection |
+| TRN-09 | An extra rider (another route, or no route) can be found by name, confirmed and marked; the office sees them. Staff on the bus see only a name and class in that search. Without a connection they type the name and the office matches it later. Extra riders are not charged |
+| TRN-10 | The child's photo shows when connected. Photos are not kept on the phone; offline shows name, class and stop |
+| TRN-11 | Families are not sent a push for a mark that arrives more than 30 minutes late; the parent view shows the real time |
+
+As built, where it differs from the table or adds to it:
+
+- Everything done on the bus goes through one sync operation, `transport.trip` (board, leave, cancel, finish), with or
+  without a connection (`applyTripAction` in `trips.ts`; what the office does later is in `trip-office.ts`). Two phones
+  marking the same child is not an error: the first mark counts.
+- Trips has a list of today's runs, a page for each run (`/transport/trips/{route}/{direction}`, kept by the service
+  worker with the run the other way) and a record of each past trip with its cancelled marks.
+- A child marked on after a trip was finished opens it again, and so does cancelling only "got off". A mark made before
+  the finish that arrives after it leaves the trip finished, but shows it under To check while the child is still on.
+- The office can also record when a child got off (a time on that day) and confirm that the bus was empty.
+- Not finished by 09:00 (mornings) or 18:00 (afternoons) until the school changes it; blank means never told. The worker
+  checks every two minutes; one notification for each trip, naming no child or route. The Command Center counts the
+  last two days only, so an old trip does not stay there for good.
+- New permission `transport.records` (Proprietor, Head teacher, Administrator, Transport officer) for past trips, which
+  say where a child was and when. The Accountant, who has `transport.view`, does not see them.
+- A teacher limited to one campus finds only that campus's children by name, and types any other name.
+- An extra rider's family gets the same push and sees the times, though the child is on no route.
+
+Migrations `0140_bus_trips` and `0141_bus_trips_rules`; existing marks are kept, as received when they were made. Not
+verified: a real phone on a bus (weak signal, a locked screen, an iPhone clearing saved pages), and a staff notification
+arriving on a real device.
+
+**ID-3 Taps** (built 2026-12-28; not yet tried on real phones)
+
+| ID | Acceptance criteria |
+| --- | --- |
+| TAP-01 | Staff choose **Getting on** or **Getting off** and then take cards one after another. The mode is never guessed from the last tap, so a card tapped twice cannot take a child off the bus; a repeat says "already on" and changes nothing |
+| TAP-02 | QR codes are read with the phone's camera, on Android and iPhone. NFC is read on Android phones with NFC, in Chrome, over HTTPS, with the page open and the screen unlocked |
+| TAP-03 | Each tap gives a large name, class and stop (and photo when connected), a sound and a vibration; different for accepted, already marked, not on this route, blocked and unknown |
+| TAP-04 | Taps work offline: the phone holds only this route's riders and one-way hashes of their card codes. If a card was blocked after the page was saved, the mark is still kept (the child may really be aboard) and flagged for the office to check |
+| TAP-05 | A forgotten, lost or broken card never stops a child: marking by name is always one touch away |
+| TAP-06 | Each mark records how it was made (by name, QR or NFC). The parent view says "card used at 06:42" for taps |
+| TAP-07 | The office writes a student's code to a blank NFC card from an Android phone, checks it reads back, and can lock it against rewriting (permanent, so it asks first). Cards must be NDEF type; NTAG213 or 215 is the starting point to test |
+
+As built, where it differs from the table or adds to it:
+
+- **Take cards** on a trip opens one screen for both ways of reading. A phone that can read NFC listens for it at once,
+  with the camera one touch away; any other phone opens the camera.
+- A blocked card, or a child from another route, stops the reading until staff answer: mark the child, or **Next card**.
+  Otherwise the next tap could hide a child who was never marked. A blocked card then marks the child "by name".
+- A card seen again within a second and a half is one reading. Changing from getting on to getting off with a card still
+  in front of the camera does nothing until the card has been taken away.
+- The phone keeps and sends only the SHA-256 of a card's code. For a card that is not on the list it asks whose it is
+  (name, class and whether the card works), for staff with `transport.trips` only. That includes children of a campus
+  the staff member cannot search by name: they are holding the card, which has the name on it. Thirty unknown cards in ten minutes
+  by one person and it stops answering; each unknown card is in the audit log.
+- A mark points to the card used, which must be that child's own (database). A card is flagged if it was blocked before
+  it was used; the office sees it in the list of trips and on the trip.
+- A leaver's card is refused when connected. A mark from a phone's saved list is kept, as an extra rider with "No longer
+  at the school".
+- No chip serial is kept. Nothing would use it, and it is one more number that identifies a child. `student_cards` keeps
+  when the code was written to an NFC card, by whom, and when that card was locked.
+- Writing refuses a card that already holds something, unless told to write over it. EduBridge cannot tell whether the
+  card held up to be locked is the one just written; the screen asks for the same card.
+- The screen is kept on while cards are taken, where the phone allows it. iPhones do not let web pages vibrate.
+- QR reader: `qr` 0.7.2 (MIT or Apache-2.0, no dependencies, last release September 2026), used on every phone rather
+  than the browser's own reader on some. `jsqr` and `qr-scanner` have had no release for years; `zxing-wasm` needs
+  WebAssembly, which the content security policy does not allow.
+- NFC writing is offered only to schools with Transport. The printed QR code works on the bus without it.
+
+Migrations `0142_card_taps` and `0143_card_taps_rules`; marks made before are recorded as made by name.
+
+**Still to do before a school uses it:** the session on real phones. Automated tests use a stand-in for the NFC chip and
+a drawn picture for the camera, so they prove everything except the phone itself. Try, and record here:
+
+| Try | On |
+| --- | --- |
+| Write, read back and lock an NTAG213 and an NTAG215 card | One Android phone with NFC |
+| Ten cards one after another, on and off: how long, how many missed | Three Android phones, one of them cheap, and one with a thick case |
+| Scan printed and laminated cards: in daylight, before sunrise, at night inside the bus | The same phones and an iPhone |
+| Sound and vibration on a bus with the engine running | All |
+| Lose the connection, take cards, lock and unlock the phone, get the connection back | All |
+| Open from the Home Screen icon, and check that the camera still works | iPhone |
+
+**ID-4 SMS for bus marks** (paid option)
+
+| ID | Acceptance criteria |
+| --- | --- |
+| TRN-12 | Off by default. The school chooses "got off" only (suggested) or both, sees the likely number of SMS a month before turning it on, and the messages come out of its SMS allowance and top-ups like any other. A late mark (TRN-11) sends none |
+
+At 60 school days a term, "got off" both ways is 120 SMS per child per term, so 40 riders use about 4,800; marking
+"got on" as well doubles it. The Standard plan's whole allowance is 800 a month.
+
+**Pilot**, before selling it: one school, one bus, one term, beside whatever register they use now. Continue if staff
+still tap in week six, a stop with ten children takes no longer than before, no trip is left unfinished without
+someone noticing, and lost cards stay manageable. Buy cards only for that bus.
+
+### Bus billing: the school's choice
+
+| Choice | Status |
+| --- | --- |
+| Not billed in EduBridge | Works today: choose no transport fee item |
+| A fare per term, billed with school fees | Works today (TRN-02) |
+| Pay per ride | **Later, ID-5, separate approval.** Rides in the week, less cancelled marks, become one charge a week on the student's fee account, through the ledger, once (idempotent) and never in a closed period. A student is billed per term or per ride, never both |
+
+Families can pay ahead for pay per ride: the fee account can already be in credit. That credit is not reserved for the
+bus, so a family who owes tuition would see it counted there first; a separate bus balance is a further decision. In
+every case a child is never refused the bus for money, and the money goes to the school's own account, never held by
+EduBridge (`13` L-03).
+
+### Design
+
+- **Data.** New `student_cards` (tenant, student, code, issued and blocked by and when, first printed, reason; a chip
+  serial in ID-3), with forced row-level security, no DELETE grant and a block-once trigger. `transport_trip_marks` gains an
+  id, how it was marked, the device's time and cancellation; `transport_trips` gains finished by and when;
+  `transport_settings` gains the two times and the SMS choice. Existing marks are kept as they are.
+- **Code.** `src/server/cards` (core, beside students), used by `src/server/transport`; rules shared by server and
+  phone in `src/lib/cards.ts`. New sync kind `transport.trip`. The API gets the same operations for a later mobile app.
+- **Security.** A card is not a password: reading one shows nothing unless the reader is signed in with permission to
+  mark that trip. Cards can be copied, so a card alone never releases a child to an adult. Unknown codes are
+  rate-limited. Camera pictures are read on the phone and never stored or sent.
+- **Dependency.** One small QR reader that runs in plain JavaScript, because iPhones do not offer one to web pages.
+  Chosen and checked for licence and upkeep in ID-3. Card printing uses what is installed (`@react-pdf/renderer`,
+  `qrcode`). The PDF library draws only PNG and JPEG, so WebP photos are listed as needing a new photo.
+- **Tests.** Unit: codes, modes, repeat taps, time limits. Integration: tenant isolation, one working card, block once,
+  cancel once, finish refused with a child aboard, the same operation sent twice, leavers. E2E: issue and block a card;
+  a trip taken offline, then synced. NFC and the camera cannot be proved by automated tests: they need a real session
+  with at least three Android phones (one cheap), an iPhone and printed cards, recorded here.
+
+### Not in this plan
+
+Gates that open, school gate check-in, exam-hall checks, canteen, live GPS, fingerprints, face recognition, stored
+money, and staff cards. Library, boarding and pickup can use the same card later, one at a time.
+
+### Needed from the founder
+
+| # | Decision or action | Recommended | Needed before |
+| --- | --- | --- | --- |
+| D-ID-1 | Where cards are sold | ID cards in every plan; taps part of the Transport add-on at today's price until the pilot shows what schools would pay | ID-1 |
+| D-ID-2 | Legal review: a school's basis and consent wording for tap records, and how long they are kept (now: for good). Act 843 restricts data about children (section 37) | Same review as `13` L-01 and L-04; build with synthetic data meanwhile | Pilot |
+| D-ID-3 | Pay per ride (ID-5) | Decide after the pilot; ask schools whether they charge daily | ID-5 |
+| D-ID-4 | A pilot school with a bus, and quotes for printing, NTAG cards and Android phones with NFC | | Pilot |
 
 ## Later releases
 

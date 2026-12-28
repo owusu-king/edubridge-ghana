@@ -2,10 +2,11 @@
 
 import { CloudOff } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useOnline } from "@/components/sync/use-online";
 import {
   ATTENDANCE_STATUSES,
   normaliseReason,
@@ -277,24 +278,6 @@ export function RegisterScreen(props: Props) {
         onSave={(marks) => submit(marks, "online")}
       />
     </div>
-  );
-}
-
-function subscribeOnline(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
-
-/** Whether the browser thinks it has a connection (true while rendering on the server). */
-export function useOnline(): boolean {
-  return useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
-    () => true,
   );
 }
 

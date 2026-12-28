@@ -8,13 +8,15 @@ import {
   saveStop,
   saveVehicle,
   setFares,
+  setFinishTimes,
   setNotifyFamilies,
   setRouteArchived,
   setStopArchived,
   setTransportFeeItem,
   setVehicleArchived,
 } from "@/server/transport/setup";
-import { markBoarded, markLeft } from "@/server/transport/trips";
+import { cancelTripMark, confirmTripFinished, matchRider, recordLeft } from "@/server/transport/trip-office";
+import { lookUpCard, searchRiders } from "@/server/transport/trips";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { toFormError, type FormState } from "@/web/forms";
@@ -189,34 +191,95 @@ export async function setNotifyAction(
   );
 }
 
-export async function markBoardedAction(
+/** By when trips should be finished (TRN-08). */
+export async function setFinishTimesAction(
   slug: string,
-  routeId: string,
-  direction: string,
-  studentId: string,
   _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return run(slug, formData, (ctx) => setFinishTimes(db(), ctx, fields(formData)), "Saved.", "settings");
+}
+
+/** Children at the school by name, for one who got on but is not on the list (TRN-09). */
+export async function searchRidersAction(slug: string, query: string) {
+  const { ctx } = await requireTenant(slug);
+  return searchRiders(db(), ctx, query);
+}
+
+/** Whose card this is, by the hash of its code, for one that is not on the trip's list (TAP-03). */
+export async function lookUpCardAction(slug: string, hash: string) {
+  const { ctx } = await requireTenant(slug);
+  try {
+    return { ok: true as const, card: await lookUpCard(db(), ctx, hash) };
+  } catch (error) {
+    return { ok: false as const, message: toFormError(error).message ?? "Try again." };
+  }
+}
+
+// Putting a trip right afterwards, in the office. What is done on the bus goes through the sync protocol.
+
+export async function cancelMarkAction(
+  slug: string,
+  tripId: string,
+  markId: string,
+  _prev: FormState,
+  formData: FormData,
 ): Promise<FormState> {
   return run(
     slug,
-    null,
-    (ctx) => markBoarded(db(), ctx, routeId, direction, studentId),
-    "On the bus.",
+    formData,
+    (ctx) => cancelTripMark(db(), ctx, markId, fields(formData)),
+    "Mark cancelled.",
     "trips",
+    `trips/history/${tripId}`,
   );
 }
 
-export async function markLeftAction(
+export async function recordLeftAction(
   slug: string,
-  routeId: string,
-  direction: string,
-  studentId: string,
+  tripId: string,
+  markId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return run(
+    slug,
+    formData,
+    (ctx) => recordLeft(db(), ctx, markId, fields(formData)),
+    "Saved.",
+    "trips",
+    `trips/history/${tripId}`,
+  );
+}
+
+export async function matchRiderAction(
+  slug: string,
+  tripId: string,
+  markId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return run(
+    slug,
+    formData,
+    (ctx) => matchRider(db(), ctx, markId, fields(formData)),
+    "Matched.",
+    "trips",
+    `trips/history/${tripId}`,
+  );
+}
+
+export async function confirmFinishedAction(
+  slug: string,
+  tripId: string,
   _prev: FormState,
 ): Promise<FormState> {
   return run(
     slug,
     null,
-    (ctx) => markLeft(db(), ctx, routeId, direction, studentId),
-    "Off the bus.",
+    (ctx) => confirmTripFinished(db(), ctx, tripId),
+    "Trip finished.",
     "trips",
+    `trips/history/${tripId}`,
   );
 }

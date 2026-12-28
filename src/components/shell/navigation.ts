@@ -497,6 +497,7 @@ const KEYWORDS: Record<string, string> = {
   students: "pupils learners children kids",
   admissions: "applications enquiries enrolment new students",
   classes: "levels forms streams",
+  "students/cards": "student identity card print qr lost",
   timetable: "lessons periods schedule",
   attendance: "register roll call absent present",
   assessment: "marks scores grades exams results report cards",
@@ -570,6 +571,7 @@ export function quickFindPages(area: ShellArea): QuickPage[] {
     }
     add(item.label, schoolPath(slug, item.segment), item.section);
   }
+  if (allowed(area, "cards.manage")) add("ID cards", schoolPath(slug, "students/cards"), "Students");
   if (allowed(area, "events.view")) add("Past events", schoolPath(slug, "events/past"), "Events");
   if (allowed(area, "consent.view")) add("Consent forms", schoolPath(slug, "events/forms"), "Events");
   for (const group of settingsGroups(slug, area))

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { ENROLLED_STATUSES } from "../../lib/students";
 import { fareFor, RIDE_DIRECTIONS, type RideDirection } from "../../lib/transport";
 import { recordAudit } from "../audit/record";
 import { allowed, assertAllowed } from "../authz/permissions";
@@ -47,6 +48,9 @@ export interface Assignment {
   farePesewas: number | null;
   since: Date;
   by: string;
+  hasPhoto: boolean;
+  /** The student is no longer at the school, but this assignment is still open: the office should end it. */
+  leftSchool: boolean;
 }
 
 /** Open assignments of a term (the current term by default), optionally for one route. */
@@ -115,6 +119,8 @@ export async function readAssignments(
     farePesewas: fareFor(r.routeFare, r.stopFare),
     since: r.a.createdAt,
     by: r.by,
+    hasPhoto: r.s.photoFileId !== null,
+    leftSchool: !ENROLLED_STATUSES.includes(r.s.status),
   }));
 }
 

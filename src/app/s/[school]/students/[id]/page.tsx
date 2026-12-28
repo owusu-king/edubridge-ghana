@@ -46,7 +46,9 @@ import { saveGuardianFlagsAction } from "./profile-actions";
 import { GUARDIAN_FLAG_LABELS } from "@/lib/guardians";
 import { LearnerRecords } from "./learner-records";
 
-import type { StudentStatus } from "@/lib/students";
+import { ENROLLED_STATUSES, type StudentStatus } from "@/lib/students";
+import { listStudentCards } from "@/server/cards/service";
+import { StudentCardSection } from "./student-card";
 
 export const metadata: Metadata = { title: "Student" };
 
@@ -103,6 +105,7 @@ export default async function StudentPage({ params }: { params: Promise<{ school
     : [[], []];
   const prior = allowed(ctx, "students.view_all") ? await listPriorRecords(db(), ctx, id) : [];
   const documents = allowed(ctx, "students.view_all") ? await listStudentDocuments(db(), ctx, id) : [];
+  const cards = allowed(ctx, "cards.manage") ? await listStudentCards(db(), ctx, id) : null;
   const links = guardianLinks ?? [];
   const slug = ctx.tenant.slug;
   const canManage = allowed(ctx, "students.manage");
@@ -440,6 +443,17 @@ export default async function StudentPage({ params }: { params: Promise<{ school
             documents={documents}
             timezone={ctx.tenant.timezone}
           />
+          {cards && (
+            <StudentCardSection
+              slug={slug}
+              studentId={student.id}
+              name={student.fullName}
+              enrolled={ENROLLED_STATUSES.includes(student.status)}
+              cards={cards}
+              timezone={ctx.tenant.timezone}
+              taps={ctx.features.includes("transport")}
+            />
+          )}
           <LearnerRecords
             prior={prior}
             downloadUrl={allowed(ctx, "transfers.manage") ? `/s/${slug}/students/${id}/record` : null}

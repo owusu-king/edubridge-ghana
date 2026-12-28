@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { generateDemoSchool } from "../../scripts/demo/generate";
 import { getCurrentTerm } from "@/server/academics/calendar";
+import { listHolidays } from "@/server/academics/holidays";
 import { getAttendanceOverview, getEnrolment } from "@/server/dashboard/school";
 import { billedForTerm, getOwedToday, getTermFinance } from "@/server/dashboard/finance";
 import { ForbiddenError } from "@/server/authz/permissions";
@@ -17,10 +18,10 @@ import { schoolsForPhone } from "@/server/parents/schools";
 import { getSetupProgress } from "@/server/setup/progress";
 import { addGuardian } from "@/server/students/guardians";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
-import { attendanceRate } from "@/lib/attendance";
+import { addDays, attendanceRate } from "@/lib/attendance";
 import { todayIn } from "@/lib/format";
 import { normalizePhone } from "@/lib/phone";
-import { conn, school, type School } from "../support/mobile-money";
+import { conn, school, termInProgress, type School, type TermDates } from "../support/mobile-money";
 import { uniqueSlug } from "../support/fixtures";
 
 afterAll(() => conn.close());
@@ -36,12 +37,15 @@ const pay = (s: School, studentId: string, amount: string, paidOn: string, metho
   });
 
 /** Ama and Kofi in Basic 4A (Main), Esi in Basic 4B (East); GH₵1,000 each, billed. */
-async function billed() {
-  const s = await school();
+async function billed(term?: TermDates) {
+  const s = await school(term);
   const ama = (await s.add("Ama", s.classA)).id;
   const kofi = (await s.add("Kofi", s.classA)).id;
   const esi = (await s.add("Esi", s.classB)).id;
-  await setOpeningBalance(conn.app, s.bursar, kofi, { amount: "300", asOf: "2026-07-24" });
+  await setOpeningBalance(conn.app, s.bursar, kofi, {
+    amount: "300",
+    asOf: term ? addDays(term.startsOn, -46) : "2026-07-24",
+  });
   await billTerm(conn.app, s.bursar, s.termId);
   return { s, ama, kofi, esi, today: todayIn(s.tenant.timezone) };
 }
@@ -97,7 +101,8 @@ describe("fees on the school overview", () => {
   });
 
   it("shows what was paid within a week of a reminder", async () => {
-    const { s, ama, kofi, today } = await billed();
+    // Reminders go out today, and the overview counts those sent within the term.
+    const { s, ama, kofi, today } = await billed(termInProgress());
     for (const id of [ama, kofi])
       await addGuardian(conn.app, s.owner, id, {
         fullName: "Mother",
@@ -249,8 +254,10 @@ describe("demo schools", () => {
     expect(attendance.classes.map((c) => c.name)).toEqual(["Basic 4", "Basic 5"]);
     expect(attendance.classes.every((c) => c.registers === summary.registers / 2)).toBe(true);
     expect(attendance.rate).toBe(attendanceRate(attendance.totals));
-    // Today's registers are left for trying out.
-    expect(attendance.today).toEqual({ date: today, taken: 0, classes: 2 });
+    // Today's registers are left for trying out; between terms and on a public holiday there are none to take.
+    const holidays = await listHolidays(conn.app, owner);
+    const open = today <= term.endsOn && !holidays.some((h) => h.startsOn <= today && today <= h.endsOn);
+    expect(attendance.today).toEqual(open ? { date: today, taken: 0, classes: 2 } : null);
     expect(attendance.concerns.every((c) => c.rate < 80 && c.totals.open >= 5)).toBe(true);
     expect(await getAttendanceOverview(conn.app, teacher, term.id, today)).toBeNull();
   }, 180_000);

@@ -76,6 +76,11 @@ export default async function StudentsPage({
                 <Link href={schoolPath(slug, "students/import")} className={buttonStyles("secondary")}>
                   Import
                 </Link>
+                {allowed(ctx, "cards.manage") && (
+                  <Link href={schoolPath(slug, "students/cards")} className={buttonStyles("secondary")}>
+                    ID cards
+                  </Link>
+                )}
                 {allowed(ctx, "transfers.manage") && (
                   <Link href={schoolPath(slug, "students/transfers")} className={buttonStyles("secondary")}>
                     Transfers

@@ -967,6 +967,48 @@
       "when": 1795107323995,
       "tag": "0137_landing_demo_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1798476038287,
+      "tag": "0138_student_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1798476041328,
+      "tag": "0139_student_cards_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798481226507,
+      "tag": "0140_bus_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1798481255043,
+      "tag": "0141_bus_trips_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798483856371,
+      "tag": "0142_card_taps",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1798483859244,
+      "tag": "0143_card_taps_rules",
+      "breakpoints": true
     }
   ]
 }

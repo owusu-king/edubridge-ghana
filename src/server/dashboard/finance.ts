@@ -25,7 +25,8 @@ import {
   terms,
 } from "../db/schema";
 import { campusScopeFilter } from "../fees/access";
-import { listPaymentTotals, type PaymentTotals } from "../fees/payments";
+import { listPaymentTotals, MAX_PERIOD_DAYS, type PaymentTotals } from "../fees/payments";
+import { collectsFrom } from "../fees/term-collections";
 import { readPreferences } from "../tenancy/preferences";
 import type { TenantContext } from "../tenancy/service";
 
@@ -102,10 +103,18 @@ export async function billedForTerm(database: Database, ctx: TenantContext, term
 
 export interface TermFinance {
   term: FinanceTerm;
-  /** The days collections are counted over: the term's start to its end, or to today. Null before it starts. */
+  /**
+   * The days collections are counted over: the term's start to its end, or to today; from the first payment made
+   * since the term before, when there is one. Null before the term starts and before anyone pays ahead.
+   */
   period: { from: string; to: string } | null;
+  /** Of what was collected, the part paid before the term began (between terms). */
+  earlyPesewas: number;
   billedPesewas: number;
-  /** What families owed when the term began (each family's balance the day before, when owed). */
+  /**
+   * What families owed when the term began (each family's balance the day before, when owed), before the payments
+   * made between terms: those are in `collected`, so what they paid off has to be in what was due.
+   */
   owedAtStartPesewas: number;
   collected: PaymentTotals | null;
   /**
@@ -128,8 +137,27 @@ export async function getTermFinance(
   const base = await withTenant(database, scope(ctx), async (tx) => {
     const term = await loadFinanceTerm(tx, ctx, termId);
     if (!term) return null;
-    const period =
-      term.startsOn > today ? null : { from: term.startsOn, to: term.endsOn < today ? term.endsOn : today };
+    const countsFrom = await collectsFrom(tx, ctx, term.startsOn);
+    const to = term.endsOn < today ? term.endsOn : today;
+    const [early] = await tx
+      .select({
+        first: sql<string | null>`min(${payments.paidOn})::text`,
+        total: sql<string>`coalesce(sum(${payments.amountPesewas}), 0)`,
+      })
+      .from(payments)
+      .leftJoin(paymentVoids, eq(paymentVoids.paymentId, payments.id))
+      .where(
+        and(
+          eq(payments.tenantId, ctx.tenant.id),
+          sql`${payments.paidOn} >= ${countsFrom} and ${payments.paidOn} < ${term.startsOn}`,
+          sql`${paymentVoids.paymentId} is null`,
+          campusScopeFilter(ctx, payments.studentId),
+        ),
+      );
+    const from = early?.first ?? term.startsOn;
+    // At most the year the payments report covers.
+    const oldest = addDays(to, 1 - MAX_PERIOD_DAYS);
+    const period = from > to ? null : { from: from > oldest ? from : oldest, to };
     const billedPesewas = await readBilled(tx, ctx, termId);
     const balances = tx
       .select({ balance: sql<string>`sum(${ledgerEntries.amountPesewas})`.as("balance") })
@@ -139,6 +167,9 @@ export async function getTermFinance(
         and(
           eq(ledgerEntries.tenantId, ctx.tenant.id),
           sql`${ledgerEntries.effectiveOn} < ${term.startsOn}`,
+          // Leaves out payments made between terms, with their voids: they count as collected, not as owed less.
+          sql`not exists (select 1 from payments early where early.id = ${ledgerEntries.paymentId}
+            and early.paid_on >= ${countsFrom} and early.paid_on < ${term.startsOn})`,
           campusScopeFilter(ctx, ledgerEntries.studentId),
         ),
       )
@@ -157,7 +188,7 @@ export async function getTermFinance(
         .where(
           and(
             eq(feeReminders.tenantId, ctx.tenant.id),
-            sql`${feeReminders.sentOn} between ${period.from} and ${period.to}`,
+            sql`${feeReminders.sentOn} between ${countsFrom} and ${to}`,
             campusScopeFilter(ctx, feeReminders.studentId),
           ),
         );
@@ -176,7 +207,7 @@ export async function getTermFinance(
               and(
                 eq(payments.tenantId, ctx.tenant.id),
                 inArray(payments.studentId, studentIds),
-                sql`${payments.paidOn} between ${period.from} and ${addDays(period.to, 7)}`,
+                sql`${payments.paidOn} between ${countsFrom} and ${addDays(to, 7)}`,
                 sql`${paymentVoids.paymentId} is null`,
               ),
             )
@@ -187,6 +218,7 @@ export async function getTermFinance(
     return {
       term,
       period,
+      earlyPesewas: Number(early?.total ?? 0),
       billedPesewas,
       owedAtStartPesewas: Number(opening?.owed ?? 0),
       reminders,
@@ -197,12 +229,14 @@ export async function getTermFinance(
   const collected = base.period
     ? await listPaymentTotals(database, ctx, base.period.from, base.period.to)
     : null;
+  // Nothing to compare with while a coming term is not billed: money paid ahead would be a share of old arrears.
+  const notYet = base.term.startsOn > today && base.billedPesewas === 0;
   const due =
     base.collectionRateBasis === "billed" ? base.billedPesewas : base.owedAtStartPesewas + base.billedPesewas;
   return {
     ...base,
     collected,
-    collectionRate: collected ? percent(collected.totalPesewas, due) : null,
+    collectionRate: collected && !notYet ? percent(collected.totalPesewas, due) : null,
     weeks: collected && base.period ? weeklyTotals(collected.days, base.period.from, base.period.to) : [],
   };
 }

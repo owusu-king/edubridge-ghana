@@ -336,7 +336,7 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
           title="Money"
           description={
             money.term
-              ? `${money.term.label}, by level: billed this term, collected from those families in the term, and what they owe today.`
+              ? `${money.term.label}, by level: billed this term, collected from those families for the term, and what they owe today.`
               : undefined
           }
         >

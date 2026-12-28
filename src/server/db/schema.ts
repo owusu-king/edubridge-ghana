@@ -31,9 +31,10 @@ import { MOBILE_MONEY_NETWORKS } from "../../lib/mobile-money";
 import { ENTITLEMENT_SOURCES, PLAN_MODULE_IDS } from "../../lib/modules";
 import { CASE_STATUSES, CONCERN_CATEGORIES, ENTRY_KINDS } from "../../lib/safeguarding";
 import { PICKUP_OUTCOMES, VISIT_PURPOSES } from "../../lib/visitors";
-import { RIDE_DIRECTIONS, TRIP_DIRECTIONS } from "../../lib/transport";
+import { MARK_CANCEL_REASONS, MARK_METHODS, RIDE_DIRECTIONS, TRIP_DIRECTIONS } from "../../lib/transport";
 import { RESERVATION_STATUSES } from "../../lib/library";
 import { HOUSE_KINDS } from "../../lib/boarding";
+import { CARD_BLOCK_REASONS } from "../../lib/cards";
 import type { PriceBand } from "../../lib/pricing";
 import {
   ASSET_CONDITIONS,
@@ -4725,16 +4726,26 @@ export const transportSettings = pgTable(
     feeItemId: uuid("fee_item_id"),
     /** A push notification to families when their child boards or gets off (TRN-03b). */
     notifyFamilies: boolean("notify_families").notNull().default(true),
+    /** "09:00": the office is told when a trip with children is not finished by then (TRN-08). Null: never told. */
+    morningFinishBy: text("morning_finish_by").default("09:00"),
+    afternoonFinishBy: text("afternoon_finish_by").default("18:00"),
     updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "restrict" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenants.id] }),
     foreignKey({ columns: [t.tenantId, t.feeItemId], foreignColumns: [feeItems.tenantId, feeItems.id] }),
+    check(
+      "transport_settings_finish_by",
+      sql`(${t.morningFinishBy} is null or ${t.morningFinishBy} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$') and (${t.afternoonFinishBy} is null or ${t.afternoonFinishBy} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')`,
+    ),
   ],
 );
 
-/** One run of a route on a day, in one direction (TRN-03a), with the vehicle used that day. */
+/**
+ * One run of a route on a day, in one direction (TRN-03a), with the vehicle used that day. Finished when staff
+ * confirm they walked through the bus and it is empty (TRN-07); a child marked on after that reopens it.
+ */
 export const transportTrips = pgTable(
   "transport_trips",
   {
@@ -4748,9 +4759,14 @@ export const transportTrips = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    finishedByUserId: uuid("finished_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    /** When the office was told this trip was not confirmed as finished (TRN-08). */
+    alertedAt: timestamp("alerted_at", { withTimezone: true }),
   },
   (t) => [
     unique("transport_trips_tenant_id_unique").on(t.tenantId, t.id),
+    check("transport_trips_finished", sql`(${t.finishedAt} is null) = (${t.finishedByUserId} is null)`),
     unique("transport_trips_one_per_run").on(t.tenantId, t.routeId, t.onDate, t.direction),
     foreignKey({
       columns: [t.tenantId, t.routeId],
@@ -4763,13 +4779,26 @@ export const transportTrips = pgTable(
   ],
 );
 
-/** A child on a trip: boarded, then got off, each marked once and never changed (database). */
+/**
+ * A child on a trip: got on, then got off, each marked once and never changed (database). A mark made by mistake is
+ * cancelled once and kept (TRN-06); a child has at most one mark that is not cancelled per trip. The times are when
+ * staff made the mark on their phone; the "received" times are when it reached EduBridge (TRN-05). A child who is not
+ * on the route that way is an extra rider, and may be only a typed name until the office matches it (TRN-09).
+ */
 export const transportTripMarks = pgTable(
   "transport_trip_marks",
   {
+    /** Chosen by the phone, so a mark made offline can be got off or cancelled before it is sent. */
+    id: uuid("id").primaryKey().defaultRandom(),
     tenantId: uuid("tenant_id").notNull(),
     tripId: uuid("trip_id").notNull(),
-    studentId: uuid("student_id").notNull(),
+    studentId: uuid("student_id"),
+    /** The name staff typed, for a child they could not find. Kept once the office has matched it. */
+    riderName: text("rider_name"),
+    matchedAt: timestamp("matched_at", { withTimezone: true }),
+    matchedByUserId: uuid("matched_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    /** Not on this route, this way, that day. */
+    extra: boolean("extra").notNull().default(false),
     /** The child's stop that day. */
     stopId: uuid("stop_id"),
     boardedAt: timestamp("boarded_at", { withTimezone: true }).notNull().defaultNow(),
@@ -4778,16 +4807,68 @@ export const transportTripMarks = pgTable(
       .references(() => users.id, { onDelete: "restrict" }),
     leftAt: timestamp("left_at", { withTimezone: true }),
     leftByUserId: uuid("left_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    leftReceivedAt: timestamp("left_received_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByUserId: uuid("cancelled_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    cancelReason: text("cancel_reason", { enum: MARK_CANCEL_REASONS }),
+    cancelNote: text("cancel_note"),
+    /** The cancelled mark this one carries on from, when only "got off" was wrong. */
+    carriedFromId: uuid("carried_from_id"),
+    /** How each was marked, and the card used. A card blocked before it was used is shown to the office (TAP-04). */
+    boardedMethod: text("boarded_method", { enum: MARK_METHODS }).notNull().default("name"),
+    boardedCardId: uuid("boarded_card_id"),
+    leftMethod: text("left_method", { enum: MARK_METHODS }),
+    leftCardId: uuid("left_card_id"),
   },
   (t) => [
-    primaryKey({ columns: [t.tripId, t.studentId] }),
+    unique("transport_trip_marks_tenant_id_unique").on(t.tenantId, t.id),
+    uniqueIndex("transport_trip_marks_one_open")
+      .on(t.tripId, t.studentId)
+      .where(sql`${t.cancelledAt} is null`),
+    index("transport_trip_marks_trip_idx").on(t.tenantId, t.tripId),
     index("transport_trip_marks_student_idx").on(t.tenantId, t.studentId),
     foreignKey({
       columns: [t.tenantId, t.tripId],
       foreignColumns: [transportTrips.tenantId, transportTrips.id],
     }),
     foreignKey({ columns: [t.tenantId, t.studentId], foreignColumns: [students.tenantId, students.id] }),
-    check("transport_trip_marks_left", sql`(${t.leftAt} is null) = (${t.leftByUserId} is null)`),
+    foreignKey({
+      name: "transport_trip_marks_carried_fk",
+      columns: [t.tenantId, t.carriedFromId],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    check(
+      "transport_trip_marks_left",
+      sql`(${t.leftAt} is null) = (${t.leftByUserId} is null) and (${t.leftAt} is null) = (${t.leftReceivedAt} is null)`,
+    ),
+    check(
+      "transport_trip_marks_rider",
+      sql`(${t.studentId} is not null or ${t.riderName} is not null) and coalesce(char_length(${t.riderName}), 1) between 1 and 120`,
+    ),
+    check(
+      "transport_trip_marks_matched",
+      sql`(${t.matchedAt} is null) = (${t.matchedByUserId} is null) and (${t.matchedAt} is null or (${t.studentId} is not null and ${t.riderName} is not null))`,
+    ),
+    check(
+      "transport_trip_marks_cancelled",
+      sql`(${t.cancelledAt} is null) = (${t.cancelledByUserId} is null) and (${t.cancelledAt} is null) = (${t.cancelReason} is null) and (${t.cancelNote} is null or (${t.cancelledAt} is not null and char_length(${t.cancelNote}) between 1 and 200))`,
+    ),
+    // The card must be that child's own.
+    foreignKey({
+      name: "transport_trip_marks_boarded_card_fk",
+      columns: [t.tenantId, t.studentId, t.boardedCardId],
+      foreignColumns: [studentCards.tenantId, studentCards.studentId, studentCards.id],
+    }),
+    foreignKey({
+      name: "transport_trip_marks_left_card_fk",
+      columns: [t.tenantId, t.studentId, t.leftCardId],
+      foreignColumns: [studentCards.tenantId, studentCards.studentId, studentCards.id],
+    }),
+    check(
+      "transport_trip_marks_method",
+      sql`(${t.boardedMethod} = 'name') = (${t.boardedCardId} is null) and (${t.leftMethod} is null) = (${t.leftAt} is null) and (coalesce(${t.leftMethod}, 'name') = 'name') = (${t.leftCardId} is null) and (${t.studentId} is not null or (${t.boardedCardId} is null and ${t.leftCardId} is null))`,
+    ),
     check("transport_trip_marks_order", sql`${t.leftAt} is null or ${t.leftAt} >= ${t.boardedAt}`),
   ],
 );
@@ -6036,6 +6117,59 @@ export const bankStatementLines = pgTable(
       sql`char_length(${t.description}) between 1 and 300
         and (${t.reference} is null or char_length(${t.reference}) between 1 and 120)
         and (${t.matchNote} is null or char_length(${t.matchNote}) between 3 and 200)`,
+    ),
+  ],
+);
+
+// ——— Student ID cards (SID) ———
+
+/**
+ * A student's ID card. The code is random and is all the QR code holds. One working card per student; a card is
+ * blocked once with a reason and kept, never deleted or used again (database). A working card also stops counting
+ * when its student is no longer at the school, which is checked wherever cards are used.
+ */
+export const studentCards = pgTable(
+  "student_cards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id").notNull(),
+    studentId: uuid("student_id").notNull(),
+    code: text("code").notNull(),
+    issuedByUserId: uuid("issued_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the card was first put in a print file. */
+    printedAt: timestamp("printed_at", { withTimezone: true }),
+    blockedAt: timestamp("blocked_at", { withTimezone: true }),
+    blockedByUserId: uuid("blocked_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    blockReason: text("block_reason", { enum: CARD_BLOCK_REASONS }),
+    blockNote: text("block_note"),
+    /** When the code was last written to an NFC card and read back, and when that card was locked (TAP-07). */
+    chipWrittenAt: timestamp("chip_written_at", { withTimezone: true }),
+    chipWrittenByUserId: uuid("chip_written_by_user_id").references(() => users.id, { onDelete: "restrict" }),
+    chipLockedAt: timestamp("chip_locked_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("student_cards_code_unique").on(t.tenantId, t.code),
+    unique("student_cards_student_id_unique").on(t.tenantId, t.studentId, t.id),
+    check(
+      "student_cards_chip",
+      sql`(${t.chipWrittenAt} is null) = (${t.chipWrittenByUserId} is null) and (${t.chipLockedAt} is null or ${t.chipWrittenAt} is not null)`,
+    ),
+    uniqueIndex("student_cards_one_working")
+      .on(t.tenantId, t.studentId)
+      .where(sql`${t.blockedAt} is null`),
+    index("student_cards_student_idx").on(t.tenantId, t.studentId),
+    foreignKey({ columns: [t.tenantId, t.studentId], foreignColumns: [students.tenantId, students.id] }),
+    check("student_cards_code", sql`${t.code} ~ '^[A-Za-z0-9_-]{22}$'`),
+    check(
+      "student_cards_blocked",
+      sql`(${t.blockedAt} is null) = (${t.blockedByUserId} is null) and (${t.blockedAt} is null) = (${t.blockReason} is null)`,
+    ),
+    check(
+      "student_cards_note",
+      sql`${t.blockNote} is null or (${t.blockedAt} is not null and char_length(${t.blockNote}) between 1 and 200)`,
     ),
   ],
 );

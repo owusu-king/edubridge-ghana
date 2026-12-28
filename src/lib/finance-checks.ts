@@ -22,7 +22,7 @@ export const FINANCE_CHECK_LABELS: Record<FinanceCheckRule, { title: string; why
   },
   many_voids: {
     title: "Many receipts voided by one person",
-    why: "Voids are normal, but several by one person in a term are worth a look.",
+    why: "Voids are normal, but several by one person in a term and the holiday after it are worth a look.",
   },
   out_of_hours: {
     title: "Receipts recorded out of hours",
@@ -46,7 +46,7 @@ export const FINANCE_CHECK_LABELS: Record<FinanceCheckRule, { title: string; why
   },
 };
 
-/** Three or more voids by one person in the term's dates. */
+/** Three or more voids by one person in a term and the holiday after it. */
 export const VOIDS_THRESHOLD = 3;
 /** Refunds of this many minor units or more (1,000 in the school's currency). */
 export const LARGE_REFUND_MINOR = 100_000;

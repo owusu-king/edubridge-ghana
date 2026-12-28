@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { indexedDbStore } from "@/lib/sync/indexeddb";
 import type { OperationOutcome, SyncOperation } from "@/lib/sync/protocol";
+import { useOnline } from "./use-online";
 import { dismiss, enqueue, flush, listQueue, type QueuedOperation, type SyncStore } from "@/lib/sync/queue";
 
 export type SyncAction = (
@@ -24,7 +25,11 @@ export function useSyncQueue(opts: { school: string; userId: string; scope: stri
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastApplied, setLastApplied] = useState<QueuedOperation[]>([]);
+  const [applied, setApplied] = useState<QueuedOperation[]>([]);
   const busy = useRef(false);
+  /** Something was added while a batch was on its way: send again at once, not at the next half minute. */
+  const again = useRef(false);
+  const online = useOnline();
 
   const refresh = useCallback(async () => {
     if (!("indexedDB" in window)) return;
@@ -32,22 +37,30 @@ export function useSyncQueue(opts: { school: string; userId: string; scope: stri
   }, [school, userId, scope]);
 
   const send = useCallback(async () => {
-    if (busy.current || !("indexedDB" in window) || !navigator.onLine) return;
+    if (!("indexedDB" in window) || !navigator.onLine) return;
+    if (busy.current) {
+      again.current = true;
+      return;
+    }
     busy.current = true;
     setSending(true);
     try {
-      const summary = await flush(browserStore(), { userId, school }, async (operations) => {
-        const answer = await action(school, operations);
-        if (!answer.ok) {
-          setError(answer.message);
-          return [];
-        }
-        setError(null);
-        return answer.outcomes;
-      });
-      if (summary.applied.length) setLastApplied(summary.applied.filter((a) => a.scope === scope));
-      await refresh();
-      return summary;
+      do {
+        again.current = false;
+        const summary = await flush(browserStore(), { userId, school }, async (operations) => {
+          const answer = await action(school, operations);
+          if (!answer.ok) {
+            setError(answer.message);
+            return [];
+          }
+          setError(null);
+          return answer.outcomes;
+        });
+        const mine = summary.applied.filter((a) => a.scope === scope);
+        if (summary.applied.length) setLastApplied(mine);
+        if (mine.length) setApplied((before) => [...before, ...mine]);
+        await refresh();
+      } while (again.current && navigator.onLine);
     } finally {
       busy.current = false;
       setSending(false);
@@ -57,12 +70,12 @@ export function useSyncQueue(opts: { school: string; userId: string; scope: stri
   useEffect(() => {
     // Read the device's queue after mounting (IndexedDB is browser-only), then send what waits.
     const first = setTimeout(() => void refresh().then(send), 0);
-    const online = () => void send();
-    window.addEventListener("online", online);
+    const reconnected = () => void send();
+    window.addEventListener("online", reconnected);
     const timer = setInterval(() => void send(), 30_000);
     return () => {
       clearTimeout(first);
-      window.removeEventListener("online", online);
+      window.removeEventListener("online", reconnected);
       clearInterval(timer);
     };
   }, [refresh, send]);
@@ -89,7 +102,11 @@ export function useSyncQueue(opts: { school: string; userId: string; scope: stri
     pending: items.filter((i) => i.state === "pending"),
     conflicts: items.filter((i) => i.state === "conflict"),
     rejected: items.filter((i) => i.state === "rejected"),
+    /** The latest batch the server applied. */
     lastApplied,
+    /** Everything it applied since this screen opened. */
+    applied,
+    online,
     sending,
     error,
     add,

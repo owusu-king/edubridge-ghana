@@ -128,7 +128,8 @@ secrets (especially `MFA_ENCRYPTION_KEY`). There is no other state: web and work
 - **Uptime:** an external check on `/api/health` every minute, alerting by SMS or email.
 - **Logs:** web and worker write to stdout; keep 30 days in the platform's log store. The worker logs one
   line per piece of work (`notifications: … sent, … failed`, `mobile money: … checked …`,
-  `reconciliation: … differences to review`, `report cards: …`); alert on `worker cycle failed`.
+  `reconciliation: … differences to review`, `report cards: …`,
+  `bus trips: … not confirmed as finished`); alert on `worker cycle failed`.
 - **Errors:** add an error tracker (e.g. Sentry, `02` §3) with personal data scrubbed before turning it on.
   It is a paid service at scale, so it needs approval; until then, alert on error-level log lines.
 - **Business signals to watch weekly:** failed notifications (Admin and each school's message history),

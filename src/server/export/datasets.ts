@@ -2,6 +2,7 @@ import "server-only";
 import { asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { toCsv, type CsvValue } from "../../lib/csv";
+import { CARD_BLOCK_REASON_LABELS } from "../../lib/cards";
 import { formatScore } from "../../lib/assessment";
 import { pesewasToDecimal } from "../../lib/money";
 import { WEEKDAY_NAMES } from "../../lib/timetable";
@@ -50,6 +51,7 @@ import {
   pickups,
   schoolEvents,
   studentGuardians,
+  studentCards,
   students,
   subjects,
   terms,
@@ -81,6 +83,12 @@ export const DATASETS = {
   guardians: {
     name: "Guardians",
     description: "Each student's guardians, with phone, email, relationship and the primary contact.",
+    permission: "data.export",
+  },
+  student_cards: {
+    name: "Student ID cards",
+    description:
+      "Every card issued: student, when and by whom, first printed, and when and why it was blocked.",
     permission: "data.export",
   },
   classes: {
@@ -165,7 +173,8 @@ export const DATASETS = {
   },
   transport_trips: {
     name: "Bus trips",
-    description: "Every child marked on a bus: route, day, morning or afternoon, when they got on and off.",
+    description:
+      "Every child marked on a bus: route, day, morning or afternoon, when they got on and off, marks cancelled, and when the trip was finished.",
     permission: "data.export",
   },
   stock: {
@@ -888,6 +897,30 @@ const READERS: Record<Dataset, (tx: Transaction, tenantId: string, currency: str
     ];
   },
 
+  async student_cards(tx, tenantId) {
+    const rows = await tx
+      .select({ c: studentCards, s: students, by: users.name })
+      .from(studentCards)
+      .innerJoin(students, eq(students.id, studentCards.studentId))
+      .innerJoin(users, eq(users.id, studentCards.issuedByUserId))
+      .where(eq(studentCards.tenantId, tenantId))
+      .orderBy(asc(students.admissionNumber), asc(studentCards.issuedAt));
+    // The card's code is left out: it is what the card proves.
+    return [
+      ["Admission number", "Student", "Issued", "Issued by", "First printed", "Blocked", "Reason", "Note"],
+      ...rows.map((r) => [
+        r.s.admissionNumber,
+        name(r.s),
+        iso(r.c.issuedAt),
+        r.by,
+        iso(r.c.printedAt),
+        iso(r.c.blockedAt),
+        r.c.blockReason && CARD_BLOCK_REASON_LABELS[r.c.blockReason],
+        r.c.blockNote,
+      ]),
+    ];
+  },
+
   async transport(tx, tenantId) {
     const rows = await tx
       .select({
@@ -925,22 +958,45 @@ const READERS: Record<Dataset, (tx: Transaction, tenantId: string, currency: str
   async transport_trips(tx, tenantId) {
     const rows = await tx
       .select({ m: transportTripMarks, t: transportTrips, s: students, route: transportRoutes.name })
+      // A typed name the office has not matched has no student.
       .from(transportTripMarks)
       .innerJoin(transportTrips, eq(transportTrips.id, transportTripMarks.tripId))
       .innerJoin(transportRoutes, eq(transportRoutes.id, transportTrips.routeId))
-      .innerJoin(students, eq(students.id, transportTripMarks.studentId))
+      .leftJoin(students, eq(students.id, transportTripMarks.studentId))
       .where(eq(transportTripMarks.tenantId, tenantId))
       .orderBy(asc(transportTrips.onDate), asc(transportRoutes.name), asc(transportTripMarks.boardedAt));
     return [
-      ["Day", "Route", "Direction", "Admission number", "Student", "Got on", "Got off"],
+      [
+        "Day",
+        "Route",
+        "Direction",
+        "Admission number",
+        "Student",
+        "Name typed on the bus",
+        "Extra rider",
+        "Got on",
+        "Got on marked by",
+        "Got off",
+        "Got off marked by",
+        "Mark cancelled",
+        "Reason cancelled",
+        "Trip finished",
+      ],
       ...rows.map((r) => [
         r.t.onDate,
         r.route,
         r.t.direction,
-        r.s.admissionNumber,
-        name(r.s),
+        r.s?.admissionNumber ?? "",
+        r.s ? name(r.s) : "",
+        r.m.riderName ?? "",
+        r.m.extra ? "yes" : "no",
         iso(r.m.boardedAt),
+        r.m.boardedMethod,
         iso(r.m.leftAt),
+        r.m.leftMethod ?? "",
+        iso(r.m.cancelledAt),
+        [r.m.cancelReason, r.m.cancelNote].filter(Boolean).join(": "),
+        iso(r.t.finishedAt),
       ]),
     ];
   },

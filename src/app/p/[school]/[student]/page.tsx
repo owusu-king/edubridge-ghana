@@ -209,11 +209,12 @@ export default async function ParentChildPage({
               School bus
             </h2>
             <p className="mt-0.5 text-sm text-ink-3">
-              {child.transport.route} · {RIDE_DIRECTION_LABELS[child.transport.ride].toLowerCase()}
+              {child.transport.route}
+              {child.transport.ride && ` · ${RIDE_DIRECTION_LABELS[child.transport.ride].toLowerCase()}`}
             </p>
           </div>
           <div className="rounded-lg border border-line bg-surface px-4 py-4">
-            <p className="text-base text-ink">{child.transport.stop}</p>
+            <p className="text-base text-ink">{child.transport.stop ?? "On the bus today"}</p>
             <p className="mt-1 text-sm text-ink-3">
               {[
                 child.transport.ride !== "from_school" &&
@@ -224,20 +225,25 @@ export default async function ParentChildPage({
                   `afternoon about ${child.transport.afternoonTime}`,
               ]
                 .filter(Boolean)
-                .join(", ") || "Ask the school for the times."}
+                .join(", ") ||
+                (child.transport.stop ? "Ask the school for the times." : "Not usually on this route.")}
             </p>
             <ul className="mt-3 divide-y divide-line border-t border-line">
               {child.transport.today.length === 0 ? (
                 <li className="py-2 text-sm text-ink-3">Not on the bus yet today.</li>
               ) : (
                 child.transport.today.map((t) => (
-                  <li key={t.direction} className="flex justify-between gap-3 py-2 text-sm">
+                  <li key={t.id} className="flex justify-between gap-3 py-2 text-sm">
                     <span className="text-ink">{TRIP_DIRECTION_LABELS[t.direction]}</span>
                     <span className="text-right text-ink-2">
-                      On the bus {formatTime(t.boardedAt, child.school.timezone)}
-                      {t.leftAt
-                        ? `, ${t.direction === "to_school" ? "at school" : "got off"} ${formatTime(t.leftAt, child.school.timezone)}`
-                        : ""}
+                      On the bus{t.boardedByCard && ", card used at"}{" "}
+                      {formatTime(t.boardedAt, child.school.timezone)}
+                      {t.leftAt && (
+                        <span className="block">
+                          {t.direction === "to_school" ? "At school" : "Got off"}
+                          {t.leftByCard && ", card used at"} {formatTime(t.leftAt, child.school.timezone)}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))

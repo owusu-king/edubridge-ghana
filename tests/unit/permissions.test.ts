@@ -55,7 +55,7 @@ describe("permissions", () => {
       cashier: ["fees.view", "payments.record"],
       librarian: ["library.view", "library.manage"],
       storekeeper: ["inventory.view", "inventory.manage", "purchases.request"],
-      transport_officer: ["transport.view", "transport.manage", "transport.trips"],
+      transport_officer: ["transport.view", "transport.manage", "transport.records", "transport.trips"],
       front_desk: ["visitors.view", "visitors.manage", "pickup.view", "pickup.record"],
       nurse: ["students.view", "students.view_all", "students.medical"],
       admissions_officer: ["admissions.view", "admissions.manage"],

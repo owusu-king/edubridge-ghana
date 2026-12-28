@@ -92,7 +92,7 @@ export const ASSISTANT_TOOLS: Record<string, AssistantTool> = {
     definition: {
       name: "term_trends",
       description:
-        "The school term by term for the last terms that have started (oldest first): students enrolled and new, attendance and lateness rates (%), average report-card result out of 100, fees billed, collected and collected as a % of billed. Use for revenue this term, comparisons across terms and years, enrolment trends.",
+        "The school term by term for the last terms that have started (oldest first): students enrolled and new, attendance and lateness rates (%), average report-card result out of 100, fees billed, collected and collected as a % of billed (money paid between terms counts towards the next term). Use for revenue this term, comparisons across terms and years, enrolment trends.",
       input_schema: schema({
         terms: { type: "integer", description: "How many terms, 1 to 6 (default 6)." },
       }),

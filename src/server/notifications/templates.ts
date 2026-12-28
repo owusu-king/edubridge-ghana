@@ -335,6 +335,16 @@ export const TEMPLATES = {
     };
   },
 
+  /** To staff who manage transport (TRN-08): a trip is not confirmed as finished; which one is read after sign-in. */
+  staff_transport_push(payload: { schoolName: string; schoolSlug: string }): RenderedEmail {
+    return {
+      subject: payload.schoolName,
+      html: "",
+      text: "A bus trip is not confirmed as finished. Open to check it.",
+      url: `/s/${encodeURIComponent(payload.schoolSlug)}/transport/trips`,
+    };
+  },
+
   consent_request(payload: { schoolName: string; title: string; deadline: string }): RenderedEmail {
     return { subject: "", html: "", text: consentRequestSms({ ...payload, link: appUrl("/p") }) };
   },

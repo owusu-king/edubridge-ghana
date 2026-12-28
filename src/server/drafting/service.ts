@@ -267,7 +267,7 @@ async function boardFigures(database: Database, ctx: TenantContext, termId: stri
   const all: Record<string, { label: string; value: string | null }> = {
     term: { label: "the term", value: summary.term.label },
     billed: { label: "fees billed for the term", value: money(f?.billedPesewas) },
-    collected: { label: "fees collected in the term", value: money(f?.collected?.totalPesewas ?? null) },
+    collected: { label: "fees collected for the term", value: money(f?.collected?.totalPesewas ?? null) },
     collection_rate: { label: "collection rate", value: pct(f?.collectionRate) },
     owed_today: {
       label: "owed by families today, every term",

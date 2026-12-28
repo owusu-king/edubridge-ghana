@@ -11,6 +11,7 @@ import { withTenant } from "../db/context";
 import { campuses, classes, enrolments, ledgerEntries, levels, students, terms } from "../db/schema";
 import type { TenantContext } from "../tenancy/service";
 import { campusScopeFilter } from "./access";
+import { EARLY_PAYMENT_DAYS } from "./term-collections";
 
 /**
  * Finance reports by class, level and campus (FIN-13, FIN-14) and billed by fee category. Every total is
@@ -219,6 +220,13 @@ export async function getCollectionReport(
           coalesce(
             (select e.class_id from enrolments e join terms t on t.id = e.term_id
               where e.student_id = p.student_id and p.paid_on between t.starts_on and t.ends_on limit 1),
+            -- Paid between terms: it counts towards the next one, so the class is that term's.
+            (select e.class_id from enrolments e join terms t on t.id = e.term_id
+              where e.student_id = p.student_id and t.starts_on > p.paid_on
+                and t.starts_on <= p.paid_on + ${EARLY_PAYMENT_DAYS}::int
+                and not exists (select 1 from terms w where w.tenant_id = p.tenant_id
+                  and p.paid_on between w.starts_on and w.ends_on)
+              order by t.starts_on limit 1),
             (select e.class_id from enrolments e join terms t on t.id = e.term_id and t.is_current
               where e.student_id = p.student_id limit 1)
           ) as class_id

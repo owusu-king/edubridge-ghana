@@ -7,6 +7,7 @@ export const OPERATION_KINDS = [
   "assessment.scores",
   "student.register",
   "payment.record",
+  "transport.trip",
 ] as const;
 export type OperationKind = (typeof OPERATION_KINDS)[number];
 

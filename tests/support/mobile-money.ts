@@ -12,6 +12,9 @@ import { ProviderError } from "@/server/mobile-money/provider";
 import { requestMobileMoneyPayment, type MobileMoneyDeps } from "@/server/mobile-money/requests";
 import { createStudent } from "@/server/students/service";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
+import { addDays } from "@/lib/attendance";
+import { weekStart } from "@/lib/dashboard";
+import { todayIn } from "@/lib/format";
 import { addMember, connect, createTenant, createUser } from "./fixtures";
 
 /**
@@ -28,7 +31,24 @@ export const NO_ANSWER = "024 555 2222";
 export const WRONG_AMOUNT = "024 555 3333";
 export const NOT_REGISTERED = "024 555 4444";
 
-export async function school() {
+export interface TermDates {
+  startsOn: string;
+  endsOn: string;
+}
+
+/** The school's Term 1 unless a test asks for another. It ended on 18 December 2026. */
+const TERM_1: TermDates = { startsOn: "2026-09-08", endsOn: "2026-12-18" };
+
+/**
+ * A term in progress on whatever day the tests run, for tests where something happens "today" in the term (a
+ * reminder, a void, a forecast). As long as Term 1 (102 days) and starting on a Tuesday like it, 48 to 54 days ago.
+ */
+export function termInProgress(): TermDates {
+  const startsOn = addDays(weekStart(addDays(todayIn("Africa/Accra"), -49)), 1);
+  return { startsOn, endsOn: addDays(startsOn, 101) };
+}
+
+export async function school(term: TermDates = TERM_1) {
   const tenant = await createTenant(conn.owner);
   const people = {
     owner: await createUser(conn.owner, "Proprietor"),
@@ -65,7 +85,7 @@ export async function school() {
   await setupDefaultLevels(conn.app, owner, { stages: ["primary"] });
   await createAcademicYear(conn.app, owner, {
     name: "2026/2027",
-    terms: [{ name: "Term 1", startsOn: "2026-09-08", endsOn: "2026-12-18" }],
+    terms: [{ name: "Term 1", ...term }],
   });
   const [y] = await listAcademicYears(conn.app, owner);
   await setCurrentTerm(conn.app, owner, y!.terms[0]!.id);

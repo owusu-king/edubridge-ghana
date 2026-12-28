@@ -8,6 +8,7 @@ import type { Database, Queryable } from "../db/client";
 import { withTenant } from "../db/context";
 import { schoolPreferences, tenants } from "../db/schema";
 import { DomainError } from "../errors";
+import { isDrawable } from "../files/drawable";
 import { markRemoved, readStoredFile, storeFile } from "../files/service";
 import { readPreferences } from "./preferences";
 import type { TenantContext } from "./service";
@@ -141,7 +142,7 @@ export async function readSchoolLogo(
 }
 
 /** The logo bytes for documents (receipts, statements) inside a school transaction. */
-/** A logo react-pdf can draw (PNG or JPEG; WebP logos are left off documents). */
+/** A logo react-pdf can draw (PNG or JPEG; WebP and damaged logos are left off documents). */
 export interface DocumentLogo {
   data: Buffer;
   format: "png" | "jpg";
@@ -155,8 +156,8 @@ export async function logoForDocuments(
   if (!logoFileId) return null;
   const file = await readStoredFile(tx, tenantId, logoFileId, "school_logo");
   if (!file) return null;
-  if (file.mime === "image/png") return { data: file.content, format: "png" };
-  if (file.mime === "image/jpeg") return { data: file.content, format: "jpg" };
+  const format = file.mime === "image/png" ? "png" : file.mime === "image/jpeg" ? "jpg" : null;
+  if (format && isDrawable(file.content, format)) return { data: file.content, format };
   return null;
 }
 

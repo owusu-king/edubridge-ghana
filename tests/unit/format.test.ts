@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, initials, safeRedirectPath } from "@/lib/format";
+import { formatCalendarDate, formatDate, initials, safeRedirectPath } from "@/lib/format";
 
 describe("formatting", () => {
   it("formats dates in the school's time zone", () => {
     const lateEvening = new Date("2026-03-01T23:30:00Z");
     expect(formatDate(lateEvening, "Africa/Accra")).toBe("1 Mar 2026");
     expect(formatDate(lateEvening, "Africa/Nairobi")).toBe("2 Mar 2026");
+  });
+
+  it("formats calendar dates as people read them", () => {
+    expect(formatCalendarDate("2026-09-30")).toBe("30 Sept 2026");
+    expect(formatCalendarDate("2026-10-02")).toBe("2 Oct 2026");
   });
 
   it("derives initials from names", () => {

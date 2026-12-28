@@ -14,6 +14,7 @@ import { countOpenDifferences } from "../mobile-money/reconciliation";
 import type { TenantContext } from "../tenancy/service";
 import { getOwedToday, getTermFinance, type OwedToday, type TermFinance } from "./finance";
 import { getEnrolment, type Enrolment } from "./school";
+import { countTripsNotConfirmed } from "../transport/trip-office";
 
 /**
  * The Command Center's figures that the overview services do not already count (R5-1): enrolment movement,
@@ -85,6 +86,8 @@ export interface Operations {
   libraryOverdue: number | null;
   pickupsRefusedToday: number | null;
   visitorsOnSite: number | null;
+  /** Bus trips of the last days not confirmed as finished (TRN-08). */
+  tripsNotConfirmed: number | null;
 }
 
 async function readReconciliation(database: Database, ctx: TenantContext): Promise<Reconciliation> {
@@ -214,6 +217,7 @@ export async function getOperationsNow(database: Database, ctx: TenantContext): 
         allowed(ctx, "visitors.view"),
         sql`select count(*)::int as n from visitor_visits where tenant_id = ${t} and signed_out_at is null`,
       ),
+      tripsNotConfirmed: allowed(ctx, "transport.records") ? await countTripsNotConfirmed(tx, ctx) : null,
     };
   });
 }

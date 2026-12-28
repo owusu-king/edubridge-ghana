@@ -17,7 +17,8 @@ import { createStudent } from "@/server/students/service";
 import { getSchoolPreferences, saveOverviewPreferences, saveVoidPolicy } from "@/server/tenancy/preferences";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
 import { todayIn } from "@/lib/format";
-import { conn, school, type School } from "../support/mobile-money";
+import { addDays } from "@/lib/attendance";
+import { conn, school, termInProgress, type School } from "../support/mobile-money";
 
 afterAll(() => conn.close());
 
@@ -70,7 +71,8 @@ describe("voiding receipts", () => {
 
 describe("overview figures", () => {
   it("follow the school's chosen collection-rate basis and attendance threshold", async () => {
-    const s = await school();
+    const term = termInProgress();
+    const s = await school(term);
     const kofi = (await s.add("Kofi", s.classA)).id;
     await withTenant(conn.owner, { tenantId: s.tenant.id, userId: "" }, (tx) =>
       tx.insert(ledgerEntries).values({
@@ -79,7 +81,7 @@ describe("overview figures", () => {
         kind: "opening_balance",
         description: "Balance brought forward",
         amountPesewas: 100_000,
-        effectiveOn: "2026-07-24",
+        effectiveOn: addDays(term.startsOn, -46),
       }),
     );
     await billTerm(conn.app, s.bursar, s.termId);

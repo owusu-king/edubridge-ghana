@@ -10,7 +10,7 @@ import { assistantQueries } from "@/server/db/schema";
 import { billTerm } from "@/server/fees/ledger";
 import { saveAssistantPreferences } from "@/server/tenancy/preferences";
 import { DEFAULT_AI_LIMITS } from "@/lib/ai-providers";
-import { conn, school as baseSchool, type School } from "../support/mobile-money";
+import { conn, school as baseSchool, termInProgress, type School } from "../support/mobile-money";
 
 afterAll(() => conn.close());
 
@@ -60,8 +60,8 @@ function scripted(
   return { ai: { provider, config }, seen };
 }
 
-async function school(): Promise<School> {
-  const s = await baseSchool();
+async function school(...term: Parameters<typeof baseSchool>): Promise<School> {
+  const s = await baseSchool(...term);
   await saveAssistantPreferences(conn.app, s.owner, { assistantEnabled: true, assistantShareNames: false });
   return s;
 }
@@ -158,7 +158,8 @@ describe("more of the school (AST-02)", () => {
 
 describe("the evaluation set (AIP-04)", () => {
   it("scores answers against figures our services work out, with tokens and cost, and writes no question", async () => {
-    const s = await school();
+    // The forecast question has an answer only while the term is running.
+    const s = await school(termInProgress());
     await s.add("Ama", s.classA);
     await billTerm(conn.app, s.bursar, s.termId);
     const tool: Record<string, string> = {

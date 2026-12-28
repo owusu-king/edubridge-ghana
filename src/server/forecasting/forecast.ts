@@ -11,6 +11,7 @@ import {
   type TermHistory,
 } from "../../lib/forecast";
 import { todayIn } from "../../lib/format";
+import { sumPesewas } from "../../lib/money";
 import { assertAllowed } from "../authz/permissions";
 import { readBilled } from "../dashboard/finance";
 import type { Database, Transaction } from "../db/client";
@@ -24,12 +25,14 @@ import {
   terms,
 } from "../db/schema";
 import { campusScopeFilter } from "../fees/access";
+import { collectsFrom } from "../fees/term-collections";
 import type { TenantContext } from "../tenancy/service";
 
 /**
  * The collection forecast for a term (R5-2, FCT-01): the method is in `src/lib/forecast.ts`; this reads the history
  * it needs. Billed fees use the overview's own query (charges less discounts, reversals left out) and collected
- * money the payments report's rule (payments by date, voided ones left out), with the same campus scope.
+ * money the payments report's rule (payments by date, voided ones left out), with the same campus scope. Payments made
+ * between terms count towards the next one (`fees/term-collections.ts`).
  */
 
 /** Up to this many complete past terms are learned from. */
@@ -111,6 +114,8 @@ export interface CollectionForecast {
   term: { id: string; label: string; startsOn: string; endsOn: string };
   /** The day the forecast is made on (the school's today). */
   asOf: string;
+  /** Paid ahead, before the term began: part of what it collected, in none of its weeks. Null when nobody did. */
+  early: { from: string; totalPesewas: number } | null;
   forecast: Forecast;
   /** Last complete term's forecast at the same day of term, against what it collected. */
   backtest: Backtest | null;
@@ -143,9 +148,10 @@ export async function getCollectionForecast(
       .orderBy(desc(terms.startsOn))
       .limit(HISTORY_TERMS);
     const all = [term, ...past];
-    const earliest = past.at(-1)?.startsOn ?? term.startsOn;
     // One after another: a transaction is one connection, which runs one query at a time (pg 9 refuses overlapping ones).
-    const days = await paymentDays(tx, ctx, earliest, term.endsOn < today ? term.endsOn : today);
+    const countsFrom: string[] = [];
+    for (const t of all) countsFrom.push(await collectsFrom(tx, ctx, t.startsOn));
+    const days = await paymentDays(tx, ctx, countsFrom.at(-1)!, term.endsOn < today ? term.endsOn : today);
     const plans = await instalmentDays(tx, ctx, addDays(today, 1), term.endsOn);
     const billed: Awaited<ReturnType<typeof readBilled>>[] = [];
     for (const t of all) billed.push(await readBilled(tx, ctx, t.id));
@@ -155,12 +161,16 @@ export async function getCollectionForecast(
       startsOn: t.startsOn,
       endsOn: t.endsOn,
       billedPesewas: billed[i] ?? 0,
-      days: days.filter((d) => d.date >= t.startsOn && d.date <= t.endsOn),
+      days: days.filter((d) => d.date >= countsFrom[i]! && d.date <= t.endsOn),
     });
     const [current, ...earlier] = all.map(history);
+    const ahead = current!.days.filter((d) => d.date < term.startsOn);
     return {
       term: { id: term.id, label: current!.label, startsOn: term.startsOn, endsOn: term.endsOn },
       asOf: today,
+      early: ahead.length
+        ? { from: ahead[0]!.date, totalPesewas: sumPesewas(ahead.map((d) => d.totalPesewas)) }
+        : null,
       forecast: forecastTerm(current!, earlier, today, plans),
       backtest: backtestLastTerm(earlier, today, dayOfTerm(term.startsOn, today)),
     };

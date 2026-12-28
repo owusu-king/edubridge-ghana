@@ -6,7 +6,7 @@
  * data obeys the same rules (permissions, ledger, audit). Made-up names only.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import {
   createApplication,
   makeOffer,
@@ -86,7 +86,7 @@ import {
   saveVehicle,
   setTransportFeeItem,
 } from "../../src/server/transport/setup";
-import { getTrip, markBoarded, markLeft } from "../../src/server/transport/trips";
+import { getTrip, applyTripAction } from "../../src/server/transport/trips";
 import { addCollector, refusePickup, releaseStudent } from "../../src/server/visitors/pickup";
 import { signInVisitor, signOutVisitor } from "../../src/server/visitors/visits";
 import type { TenantContext } from "../../src/server/tenancy/service";
@@ -532,11 +532,14 @@ export async function generateModuleData(
     r++;
   }
   if (input.isSchoolDay(today)) {
-    const trip = await getTrip(app, teacher, routeIds[0]!, "to_school");
-    for (const rider of trip.riders) {
-      await markBoarded(app, teacher, routeIds[0]!, "to_school", rider.studentId);
-      await markLeft(app, teacher, routeIds[0]!, "to_school", rider.studentId);
+    const run = { routeId: routeIds[0]!, date: today, direction: "to_school" as const };
+    const trip = await getTrip(app, teacher, run.routeId, run.direction);
+    for (const { studentId } of trip.riders) {
+      const markId = randomUUID();
+      await applyTripAction(app, teacher, { ...run, action: "board", markId, studentId });
+      await applyTripAction(app, teacher, { ...run, action: "leave", markId });
     }
+    if (trip.riders.length) await applyTripAction(app, teacher, { ...run, action: "finish" });
   }
   log(`Transport: ${routes.length} routes, ${riders.length} riders.`);
 
@@ -979,6 +982,10 @@ export async function generateModuleData(
   );
 
   // ---- Finance checks: a repeated bank slip, voids by one person, a refund waiting for approval.
+  // Dated on the term's last two days so far (its first day at the earliest), so a school made between terms
+  // still has them in the term the checks cover.
+  const lastDay = [term.endsOn, addDays(today, -1)].sort()[0]!;
+  const inTerm = (d: string) => (d < term.startsOn ? term.startsOn : d);
   const payers = roster.slice(0, 2);
   const slip = `SLIP-${rng.digits(6)}`;
   for (const [i, s] of payers.entries())
@@ -988,7 +995,7 @@ export async function generateModuleData(
       method: "bank_deposit",
       reference: slip,
       payerName: s.guardianName,
-      paidOn: addDays(today, -1 - i),
+      paidOn: inTerm(addDays(lastDay, -i)),
       idempotencyKey: randomUUID(),
       confirmDuplicate: i > 0,
     });
@@ -996,7 +1003,13 @@ export async function generateModuleData(
     tx
       .select({ id: payments.id })
       .from(payments)
-      .where(and(eq(payments.tenantId, input.tenantId), eq(payments.method, "cash")))
+      .where(
+        and(
+          eq(payments.tenantId, input.tenantId),
+          eq(payments.method, "cash"),
+          gte(payments.paidOn, term.startsOn),
+        ),
+      )
       .orderBy(sql`${payments.recordedAt} desc`)
       .limit(3),
   );

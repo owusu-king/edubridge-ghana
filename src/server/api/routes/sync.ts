@@ -12,7 +12,7 @@ export const syncRoutes: ApiRoute[] = [
     method: "POST",
     path: "/schools/:school/sync",
     summary:
-      "Send changes made on the device: { operations: [{ id (UUID), kind, payload, recordedAt? }] }. Kinds: attendance.register, assessment.scores, student.register. Each comes back applied, conflict or rejected; sending one again returns the same outcome.",
+      "Send changes made on the device: { operations: [{ id (UUID), kind, payload, recordedAt? }] }. Kinds: attendance.register, assessment.scores, student.register, payment.record, transport.trip. Each comes back applied, conflict or rejected; sending one again returns the same outcome.",
     auth: "school",
     handler: async ({ database, ctx, request }) => ({
       outcomes: await applyOperations(database, ctx, await readJson(request), SYNC_HANDLERS),

@@ -36,7 +36,7 @@ Click your initials → **Install EduBridge**. On an iPhone: tap **Share**, then
 
 ### No internet?
 
-Registers, marks and new students are kept on your device and sent by themselves when the connection
+Registers, marks, new students and bus trips are kept on your device and sent by themselves when the connection
 returns. Do not sign out while something says **Not sent yet**.
 
 ### Sign out
@@ -127,12 +127,42 @@ parent signs in.
 
 Open the student → **Change class**, or **Change status** (for example **Withdrawn**, with a reason).
 
+### ID cards
+
+1. Check that the school's phone number is set (**Settings → Profile**). It is printed on the back of every card.
+2. **Students** → **ID cards** → choose the class → **Show**. Students who need a photo are marked; add it on the
+   student's page first.
+3. Click **Issue cards**, then **Print**. Choose **For a card printer or print shop**, or **On A4 paper at school**
+   (cut out, fold and laminate). The file is in your downloads.
+4. Card lost or damaged? Click **Block** next to the student, say why, and leave **Issue a new card** ticked. The old
+   card never works again. If the school charges for a new one, the Accountant adds it to the student's fee account.
+
+**Cards that children tap** (schools with Transport). The printed square code already works on the bus. To use NFC
+cards too, open **ID cards** in Chrome on an Android phone with NFC:
+
+1. Click **Write** next to the student → **Write a card**. Hold a blank card (NTAG213 or NTAG215) flat against the back
+   of the phone.
+2. Lift it, then hold it there again. Wait for "reads back correctly".
+3. **Lock the card** stops anyone changing it. This is permanent, so use it only when the card is right.
+
 ### Visitors and pickup
 
 - **Operations → Gate → Visitors** → **Sign in a visitor** → name, purpose, who they visit → **Sign in**. When
   they leave, click **Sign out** on their row.
 - **Gate → Pickup** → choose the class → **Show** → click **Release** next to the child when they are collected.
   Only people on the child's list may collect them.
+
+### School buses
+
+1. **Operations → Transport** → **Routes**: add the route and its stops. **Students**: put each child on a stop.
+2. **Trips → To check** shows trips nobody has finished. It does not mean a child is on the bus: the phone may only be
+   without a connection. Ask the staff or the driver, then open the trip.
+3. On the trip you can record when a child **Got off**, **Match** a typed name to a student, cancel a mark (**⋯**), and
+   **Confirm the bus was empty**.
+4. **Blocked card used**: a card you had blocked marked a child on the bus. The mark was kept in case the child was
+   there. Ask the staff who had the card, and cancel the mark if it was not the child.
+5. **Settings → Unfinished trips**: by when mornings and afternoons should be finished. After that, the office is told.
+   Turn notifications on under your account to get it on your phone.
 
 ---
 
@@ -171,6 +201,7 @@ The parent approves on their phone; the receipt is made by itself.
 ### Reports
 
 **Fees → Reports** for what is owed and collected. **Fees → Payments** for each day's money.
+Money paid between terms counts towards the next term.
 
 ---
 
@@ -195,6 +226,19 @@ The parent approves on their phone; the receipt is made by itself.
 ### Ask for leave
 
 **People → Leave** → **Ask for leave** → dates and type → **Send request**.
+
+### On the school bus
+
+1. **Before you leave**, open **Operations → Transport** and your route's trip. It is then on your phone and works
+   without a connection.
+2. Tap **On the bus** as each child gets on, and **At school** (or **Got off**) as they leave.
+   Children with cards: tap **Take cards**, choose **Getting on** or **Getting off**, then take the cards one after
+   another. Hold a card to the back of the phone, or its square code in front of the camera. Listen for one short beep,
+   and look at the name: is it the right child? No card? Tap **Mark by name**.
+3. A child who is not on the list? **Add a child** → find them by name → **Yes, on the bus**. No connection: type the
+   full name, and the office will match it.
+4. Wrong button? Tap **⋯** next to the child → **Cancel a mark** → say what was wrong.
+5. Everyone off? Walk to the back of the bus, look at every seat, then tap **Finish trip**.
 
 ### Worried about a child?
 

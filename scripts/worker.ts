@@ -1,7 +1,7 @@
 /**
  * Background worker: delivers queued email/SMS with retries, settles Mobile Money prompts (stored
  * callbacks, then status checks of prompts still waiting) and reconciles them daily, prints report cards in bulk, sends schools'
- * automatic fee reminders, removes expired staff and parent sign-ins and old print runs, and removes personal details
+ * automatic fee reminders, tells the office about bus trips not finished, removes expired staff and parent sign-ins and old print runs, and removes personal details
  * from applications closed over 12 months ago (D-R3-2). Run alongside the web
  * process:
  *   npm run worker
@@ -26,6 +26,7 @@ import { runReconciliation } from "../src/server/mobile-money/reconciliation";
 import { dispatchPending, releaseStuck } from "../src/server/notifications/outbox";
 import { purgeParentSignIns } from "../src/server/parents/sessions";
 import { purgeSyncChanges } from "../src/server/sync/changes";
+import { runTripAlerts } from "../src/server/transport/trip-office";
 import { renderReportCardsPdf } from "../src/web/pdf/report-card";
 import { loadLocalEnv } from "./load-env";
 
@@ -42,6 +43,8 @@ const RECONCILIATION_INTERVAL_MS = 15 * 60 * 1000;
 const EVENT_REMINDER_INTERVAL_MS = 15 * 60 * 1000;
 /** Scheduled announcements (NOT-06): checked every minute. */
 const SCHEDULED_INTERVAL_MS = 60 * 1000;
+/** Bus trips not finished by the school's time (TRN-08): checked every two minutes. */
+const TRIP_ALERT_INTERVAL_MS = 2 * 60 * 1000;
 /** Subscription status rules (trial and paid periods ending): checked every 15 minutes. */
 const SUBSCRIPTION_RULES_INTERVAL_MS = 15 * 60 * 1000;
 /** Expired parent sessions and old sign-in codes are removed hourly. */
@@ -70,6 +73,7 @@ async function main() {
   let lastEventReminders = 0;
   let lastSubscriptionRules = 0;
   let lastScheduled = 0;
+  let lastTripAlerts = 0;
   while (running) {
     // Delivery has its own error handling, so a failure here never holds up the work below it.
     try {
@@ -117,6 +121,12 @@ async function main() {
           console.log(
             `scheduled announcements: ${scheduled.posted} posted, ${scheduled.cancelled} cancelled`,
           );
+      }
+      if (Date.now() - lastTripAlerts >= TRIP_ALERT_INTERVAL_MS) {
+        lastTripAlerts = Date.now();
+        const alerts = await runTripAlerts(db);
+        if (alerts.trips)
+          console.log(`bus trips: ${alerts.trips} not confirmed as finished, ${alerts.push} staff notified`);
       }
       if (Date.now() - lastSubscriptionRules >= SUBSCRIPTION_RULES_INTERVAL_MS) {
         lastSubscriptionRules = Date.now();

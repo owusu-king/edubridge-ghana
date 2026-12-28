@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
-import { listFinanceChecks, type FinanceFlag } from "@/server/forecasting/checks";
+import { listFinanceChecks, termCheckedToday, type FinanceFlag } from "@/server/forecasting/checks";
 import { FINANCE_CHECK_LABELS, FINANCE_CHECK_RULES } from "@/lib/finance-checks";
 import { formatCalendarDate, formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
@@ -25,8 +25,9 @@ export const metadata: Metadata = { title: "Fees · Checks" };
 const FLAGS_SHOWN = 50;
 
 /**
- * Finance checks (R5-2, FCT-02): every rule, run over the chosen term's dates, with what it found and links to the
- * records. The Proprietor or Accountant reviews each flag once with a note, which is kept.
+ * Finance checks (R5-2, FCT-02): every rule, run over the chosen term and the holiday after it, with what it found and
+ * links to the records. Opens on the term that includes today. The Proprietor or Accountant reviews each flag once with
+ * a note, which is kept.
  */
 export default async function FinanceChecksPage({
   params,
@@ -41,7 +42,10 @@ export default async function FinanceChecksPage({
   if (!allowed(ctx, "fees.view")) notFound();
   if (!allowed(ctx, "finance_checks.review")) notFound();
   const slug = ctx.tenant.slug;
-  const { terms, term } = await chooseTerm(ctx, search.term);
+  const { terms, term } = await chooseTerm(
+    ctx,
+    search.term ?? (await termCheckedToday(db(), ctx)) ?? undefined,
+  );
   const checks = term ? await listFinanceChecks(db(), ctx, term.id) : null;
   if (!term || !checks)
     return (
@@ -49,11 +53,17 @@ export default async function FinanceChecksPage({
         <EmptyState
           icon={<CalendarDays />}
           title="No terms yet"
-          description="Set up the academic year and its terms in Settings, Calendar; checks run over a term's dates."
+          description="Set up the academic year and its terms in Settings, Calendar; checks run over a term and the holiday after it."
         />
       </Section>
     );
   const waiting = checks.flags.filter((f) => f.reviewable && !f.review).length;
+
+  const { label, from, endsOn, to } = checks.term;
+  const days =
+    to < from
+      ? `${label}, starts on ${formatCalendarDate(from)}.`
+      : `${label}: ${formatCalendarDate(from)} to ${formatCalendarDate(to)}${to > endsOn ? ", with the holiday after the term" : ""}.`;
 
   return (
     <div className="space-y-8">
@@ -64,7 +74,7 @@ export default async function FinanceChecksPage({
       )}
       <Section
         title="Finance checks"
-        description={`${checks.term.label}: ${formatCalendarDate(checks.term.from)} to ${formatCalendarDate(checks.term.to)}. Rules that point out what someone should look at; a flag is not an accusation. ${
+        description={`${days} Rules that point out what someone should look at; a flag is not an accusation. ${
           waiting === 0
             ? "Nothing is waiting for a review."
             : `${waiting} ${waiting === 1 ? "flag is" : "flags are"} waiting for a review.`

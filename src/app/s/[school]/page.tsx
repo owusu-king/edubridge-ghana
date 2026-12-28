@@ -135,6 +135,7 @@ export default async function CommandCenterPage({
           ["Library books overdue", operations.libraryOverdue, "library/loans"],
           ["Pickups refused today", operations.pickupsRefusedToday, "pickup"],
           ["Visitors on site", operations.visitorsOnSite, "visitors"],
+          ["Bus trips not confirmed", operations.tripsNotConfirmed, "transport/trips"],
           ["Early-warning reviews waiting", toReview, "early-warning"],
         ] as const
       ).filter(([, n]) => n !== null)
@@ -221,13 +222,17 @@ export default async function CommandCenterPage({
       {finance && (
         <Section
           title="Fees"
-          description={`${finance.term.name}, ${finance.term.yearName}: ${formatCalendarDate(finance.term.startsOn)} to ${formatCalendarDate(finance.term.endsOn)}.`}
+          description={`${finance.term.name}, ${finance.term.yearName}: ${formatCalendarDate(finance.term.startsOn)} to ${formatCalendarDate(finance.term.endsOn)}.${
+            finance.earlyPesewas > 0
+              ? ` ${showMoney(finance.earlyPesewas)} was paid before the term began and counts towards it.`
+              : ""
+          }`}
         >
           {!finance.period ? (
             <EmptyState
               icon={<CalendarDays />}
               title="This term has not started"
-              description="Collections are counted from the first day of term."
+              description="Payments made since the term before ended count towards it, and appear here."
             />
           ) : finance.billedPesewas === 0 && finance.owedAtStartPesewas === 0 && !finance.collected?.count ? (
             <EmptyState
@@ -250,9 +255,11 @@ export default async function CommandCenterPage({
               <FeesSummary
                 rate={finance.collectionRate}
                 rateNote={
-                  finance.collectionRateBasis === "billed"
-                    ? "Of this term's fees"
-                    : `Of ${showMoney(finance.owedAtStartPesewas)} owed at the start plus the term's fees`
+                  finance.collectionRate === null
+                    ? "Shown once the term's fees are billed"
+                    : finance.collectionRateBasis === "billed"
+                      ? "Of this term's fees"
+                      : `Of ${showMoney(finance.owedAtStartPesewas)} owed at the start plus the term's fees`
                 }
                 figures={[
                   {

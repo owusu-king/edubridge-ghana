@@ -88,6 +88,7 @@ describe("staff permissions and read-only access (HR-05, ENT-08)", () => {
       "visitors.view",
       "pickup.view",
       "transport.view",
+      "transport.records",
       "inventory.view",
       "library.view",
       "boarding.view",

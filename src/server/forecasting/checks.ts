@@ -27,6 +27,9 @@ import type { TenantContext } from "../tenancy/service";
  * the records; the Proprietor or Accountant reviews a flag once with a note, kept (insert-only). The rules and their
  * thresholds are in `src/lib/finance-checks.ts`. Campus-limited people see their campuses' records; reopened periods
  * are school-wide, so only people who see every campus see them.
+ *
+ * A term's checks run until the day before the next term starts, so the holiday after a term is checked with it and
+ * every day belongs to one term (2026-12-28: a void made between terms was in no term's checks).
  */
 
 const scope = (ctx: TenantContext) => ({
@@ -55,7 +58,8 @@ export interface FinanceFlag {
 }
 
 export interface FinanceChecks {
-  term: { id: string; label: string; from: string; to: string };
+  /** `from` to `to` are the days checked; `to` is past `endsOn` once the term is over. */
+  term: { id: string; label: string; from: string; endsOn: string; to: string };
   flags: FinanceFlag[];
 }
 
@@ -101,7 +105,13 @@ async function duplicateReferences(tx: Transaction, ctx: TenantContext, from: st
   }));
 }
 
-async function manyVoids(tx: Transaction, ctx: TenantContext, termId: string, from: string, to: string) {
+async function manyVoids(
+  tx: Transaction,
+  ctx: TenantContext,
+  term: { id: string; ends_on: string },
+  from: string,
+  to: string,
+) {
   const tz = ctx.tenant.timezone;
   const rows = await tx.execute<{
     user_id: string | null;
@@ -122,9 +132,9 @@ async function manyVoids(tx: Transaction, ctx: TenantContext, termId: string, fr
     group by v.voided_by_user_id, u.name
     having count(*) >= ${VOIDS_THRESHOLD}`);
   return rows.rows.map((r): Omit<FinanceFlag, "review"> => ({
-    key: `many_voids:${r.user_id ?? "system"}:${termId}:${r.n}`,
+    key: `many_voids:${r.user_id ?? "system"}:${term.id}:${r.n}`,
     rule: "many_voids",
-    summary: `${r.name ?? "Someone no longer at the school"} voided ${r.n} receipts in the term.`,
+    summary: `${r.name ?? "Someone no longer at the school"} voided ${r.n} receipts in the term${r.last > term.ends_on ? " and the holiday after it" : ""}.`,
     on: r.last,
     links: receiptLinks(r.receipts),
     reviewable: true,
@@ -281,18 +291,27 @@ async function readChecks(
 ): Promise<FinanceChecks | null> {
   if (!/^[0-9a-f-]{36}$/i.test(termId)) return null;
   const [term] = (
-    await tx.execute<{ id: string; label: string; starts_on: string; ends_on: string }>(sql`
-      select t.id, t.name || ', ' || y.name as label, t.starts_on::text, t.ends_on::text
+    await tx.execute<{
+      id: string;
+      label: string;
+      starts_on: string;
+      ends_on: string;
+      checked_to: string | null;
+    }>(sql`
+      select t.id, t.name || ', ' || y.name as label, t.starts_on::text, t.ends_on::text,
+        (select min(n.starts_on) - 1 from terms n
+          where n.tenant_id = t.tenant_id and n.starts_on > t.starts_on)::text as checked_to
       from terms t join academic_years y on y.id = t.academic_year_id
       where t.tenant_id = ${ctx.tenant.id} and t.id = ${termId}`)
   ).rows;
   if (!term) return null;
   const today = todayIn(ctx.tenant.timezone);
   const from = term.starts_on;
-  const to = term.ends_on < today ? term.ends_on : today;
+  // To the day before the next term, or to today when that is still to come.
+  const to = term.checked_to && term.checked_to < today ? term.checked_to : today;
   const found = [
     ...(await duplicateReferences(tx, ctx, from, to)),
-    ...(await manyVoids(tx, ctx, term.id, from, to)),
+    ...(await manyVoids(tx, ctx, term, from, to)),
     ...(await outOfHours(tx, ctx, from, to)),
     ...(await momoUnmatched(tx, ctx)),
     ...(await largeRefunds(tx, ctx, from, to)),
@@ -313,7 +332,7 @@ async function readChecks(
     : [];
   const byKey = new Map(reviews.map((r) => [r.key, r]));
   return {
-    term: { id: term.id, label: term.label, from, to },
+    term: { id: term.id, label: term.label, from, endsOn: term.ends_on, to },
     flags: found.map((f) => {
       const r = byKey.get(f.key);
       return { ...f, review: r ? { note: r.note, by: r.name ?? "Someone", at: new Date(r.at) } : null };
@@ -321,7 +340,24 @@ async function readChecks(
   };
 }
 
-/** The finance checks for a term's dates (to today), every rule, with their reviews. Null when no such term. */
+/**
+ * The term whose checks include today: the latest one to have started. By date, not by which term is marked current,
+ * because a school may mark the next term during the holidays, before it starts. Null before the first term.
+ */
+export async function termCheckedToday(database: Database, ctx: TenantContext): Promise<string | null> {
+  assertAllowed(ctx, "finance_checks.review");
+  return withTenant(database, scope(ctx), async (tx) => {
+    const { rows } = await tx.execute<{ id: string }>(sql`
+      select id from terms where tenant_id = ${ctx.tenant.id} and starts_on <= ${todayIn(ctx.tenant.timezone)}
+      order by starts_on desc limit 1`);
+    return rows[0]?.id ?? null;
+  });
+}
+
+/**
+ * The finance checks for a term and the holiday after it (to today), every rule, with their reviews. Null when no
+ * such term.
+ */
 export async function listFinanceChecks(
   database: Database,
   ctx: TenantContext,

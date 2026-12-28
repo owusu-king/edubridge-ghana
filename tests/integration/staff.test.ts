@@ -36,6 +36,8 @@ import {
 } from "@/server/staff/records";
 import { updateEntitlements } from "@/server/platform/service";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
+import { addDays, nearestWeekday } from "@/lib/attendance";
+import { weekStart } from "@/lib/dashboard";
 import { todayIn } from "@/lib/format";
 import { DEFAULT_PLAN_FEATURES } from "@/lib/plan";
 import { addMember, createUser, makePlatformAdmin } from "../support/fixtures";
@@ -247,26 +249,29 @@ describe("leave (HR-03)", () => {
 
   it("is asked for, counted in working days, decided once by someone else, and balanced per year", async () => {
     const { s, annual, teacherStaff, headStaff } = await setup();
-    // Monday 7 to Tuesday 15 December 2026: seven working days.
+    // From a Monday to the Tuesday of the week after: seven working days. "My leave" balances are for the year
+    // it is today, so the Monday is the first in this year's December (7 December in 2026).
+    const monday = weekStart(`${todayIn(s.tenant.timezone).slice(0, 4)}-12-07`);
+    const day = (n: number) => addDays(monday, n);
     const asked = await requestLeave(conn.app, s.teacher, {
       leaveTypeId: annual.id,
-      startsOn: "2026-12-07",
-      endsOn: "2026-12-15",
+      startsOn: day(0),
+      endsOn: day(8),
       reason: "Family wedding",
     });
     expect(asked).toMatchObject({ status: "pending", days: 7 });
     await expect(
       requestLeave(conn.app, s.teacher, {
         leaveTypeId: annual.id,
-        startsOn: "2026-12-14",
-        endsOn: "2026-12-16",
+        startsOn: day(7),
+        endsOn: day(9),
       }),
     ).rejects.toMatchObject({ code: "leave_overlap" });
     await expect(
       requestLeave(conn.app, s.teacher, {
         leaveTypeId: annual.id,
-        startsOn: "2026-12-19",
-        endsOn: "2026-12-20",
+        startsOn: day(12),
+        endsOn: day(13),
       }),
     ).rejects.toMatchObject({ code: "no_working_days" });
     // A teacher cannot record leave for someone else, nor decide it.
@@ -274,8 +279,8 @@ describe("leave (HR-03)", () => {
       requestLeave(conn.app, s.teacher, {
         staffId: headStaff,
         leaveTypeId: annual.id,
-        startsOn: "2027-01-04",
-        endsOn: "2027-01-05",
+        startsOn: day(28),
+        endsOn: day(29),
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(decideLeave(conn.app, s.teacher, asked.id, { approve: true })).rejects.toBeInstanceOf(
@@ -300,8 +305,8 @@ describe("leave (HR-03)", () => {
     // The head teacher's own request is decided by someone else.
     const own = await requestLeave(conn.app, s.head, {
       leaveTypeId: annual.id,
-      startsOn: "2027-01-04",
-      endsOn: "2027-01-05",
+      startsOn: day(28),
+      endsOn: day(29),
     });
     await expect(decideLeave(conn.app, s.head, own.id, { approve: true })).rejects.toMatchObject({
       code: "own_leave",
@@ -311,13 +316,13 @@ describe("leave (HR-03)", () => {
     // Beyond the year's balance: the approver must confirm.
     const long = await requestLeave(conn.app, s.teacher, {
       leaveTypeId: annual.id,
-      startsOn: "2026-11-30",
-      endsOn: "2026-12-04",
+      startsOn: day(-7),
+      endsOn: day(-3),
     });
     const more = await requestLeave(conn.app, s.teacher, {
       leaveTypeId: annual.id,
-      startsOn: "2026-12-16",
-      endsOn: "2026-12-18",
+      startsOn: day(9),
+      endsOn: day(11),
     });
     await decideLeave(conn.app, s.head, long.id, { approve: true });
     expect(
@@ -327,8 +332,8 @@ describe("leave (HR-03)", () => {
     await decideLeave(conn.app, s.head, more.id, { approve: true });
     const extra = await requestLeave(conn.app, s.teacher, {
       leaveTypeId: annual.id,
-      startsOn: "2026-12-21",
-      endsOn: "2026-12-21",
+      startsOn: day(14),
+      endsOn: day(14),
     });
     await expect(decideLeave(conn.app, s.head, extra.id, { approve: true })).rejects.toMatchObject({
       code: "over_balance",
@@ -392,8 +397,9 @@ describe("staff attendance (HR-04)", () => {
     await requestLeave(conn.app, s.owner, {
       staffId: yaw,
       leaveTypeId: sick.id,
-      startsOn: today,
-      endsOn: today,
+      // Leave needs a working day, so at a weekend it runs from the Friday to the Monday.
+      startsOn: nearestWeekday(today, -1),
+      endsOn: nearestWeekday(today, 1),
     });
 
     const day = await getStaffDay(conn.app, s.head, today);

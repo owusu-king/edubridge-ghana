@@ -7,6 +7,7 @@ import { withTenant } from "../db/context";
 import { DomainError } from "../errors";
 import { recordPayment } from "../fees/payments";
 import { readPreferences } from "../tenancy/preferences";
+import { applyTripAction } from "../transport/trips";
 import type { OperationHandler, OperationKind } from "./protocol";
 
 /**
@@ -110,9 +111,23 @@ const paymentRecord: OperationHandler = async (database, ctx, payload, op) => {
   }
 };
 
+/**
+ * One thing done on a bus trip (TRN-05), with the time it was done on the phone. The same child marked on two phones
+ * is not an error: the first mark counts and the second changes nothing.
+ */
+const transportTrip: OperationHandler = async (database, ctx, payload, op) => ({
+  status: "applied",
+  result: {
+    ...(await applyTripAction(database, ctx, payload, op.recordedAt ? new Date(op.recordedAt) : undefined)),
+    // So the phone knows whether the list it shows was read before or after this.
+    at: new Date().toISOString(),
+  },
+});
+
 export const SYNC_HANDLERS: Record<OperationKind, OperationHandler> = {
   "payment.record": paymentRecord,
   "attendance.register": attendanceRegister,
   "assessment.scores": assessmentScores,
   "student.register": studentRegister,
+  "transport.trip": transportTrip,
 };

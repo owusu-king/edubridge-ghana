@@ -13,7 +13,12 @@ test("the head teacher opens the forecast, which says when there is not enough h
   await openFeesView(page, "Reports", "Forecast");
   await expect(page).toHaveURL(/\/fees\/forecast$/);
   await expect(page.getByRole("heading", { name: "Collection forecast" })).toBeVisible();
-  await expect(page.getByText("Not enough history to forecast yet")).toBeVisible();
+  // Between terms there is nothing left to forecast, and the page says that instead.
+  await expect(
+    page
+      .getByText("Not enough history to forecast yet")
+      .or(page.getByText(/The term has ended, so there is nothing to forecast/)),
+  ).toBeVisible();
   // Hover again if the first one landed while the page was still settling (it flaked about 1 run in 5, 2026-12-02).
   const controls = page.getByRole("navigation", { name: "Fees" }).getByRole("link", { name: /^Controls/ });
   await expect(async () => {

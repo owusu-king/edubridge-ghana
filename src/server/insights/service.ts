@@ -8,6 +8,7 @@ import { listAssessmentClasses } from "../assessment/scores";
 import type { Database, Transaction } from "../db/client";
 import { withTenant } from "../db/context";
 import { planProgress } from "../fees/plan-schedule";
+import { collectsFrom } from "../fees/term-collections";
 import type { TenantContext } from "../tenancy/service";
 
 /**
@@ -18,7 +19,8 @@ import type { TenantContext } from "../tenancy/service";
  *  - Academic figures use published report cards only (frozen at publication, so they never shift).
  *  - Attendance counts register marks (late counts as attending, as everywhere else).
  *  - Money: billed is charges less discounts for the term (reversed entries left out); collected is
- *    receipts not voided dated within the term.
+ *    receipts not voided that count towards the term (`fees/term-collections.ts`): dated within it, or since the
+ *    term before ended.
  */
 
 const scope = (ctx: TenantContext) => ({
@@ -148,10 +150,11 @@ async function termPoint(tx: Transaction, ctx: TenantContext, t: TermRow): Promi
           and not exists (select 1 from ledger_entries r where r.reverses_entry_id = l.id)
           and ${studentCampus(ctx, "l.student_id")}`)
     ).rows;
+    const from = await collectsFrom(tx, ctx, t.starts_on);
     const [p] = (
       await tx.execute<{ collected: string }>(sql`
         select coalesce(sum(p.amount_pesewas), 0)::text as collected from payments p
-        where p.tenant_id = ${ctx.tenant.id} and p.paid_on between ${t.starts_on} and ${t.ends_on}
+        where p.tenant_id = ${ctx.tenant.id} and p.paid_on between ${from} and ${t.ends_on}
           and not exists (select 1 from payment_voids v where v.payment_id = p.id)
           and ${studentCampus(ctx, "p.student_id")}`)
     ).rows;
@@ -492,6 +495,7 @@ export async function getFinanceInsights(database: Database, ctx: TenantContext)
   const today = todayIn(ctx.tenant.timezone);
   return withTenant(database, scope(ctx), async (tx) => {
     const [term] = await recentTerms(tx, ctx, 1);
+    const from = term && (await collectsFrom(tx, ctx, term.starts_on));
     const byLevel = term
       ? await tx.execute<{
           level: string;
@@ -510,7 +514,7 @@ export async function getFinanceInsights(database: Database, ctx: TenantContext)
               and l.term_id = ${term.id} and l.kind in ('charge', 'discount')
               and not exists (select 1 from ledger_entries r where r.reverses_entry_id = l.id))), 0)::text as billed,
             coalesce(sum((select sum(pm.amount_pesewas) from payments pm where pm.student_id = p.student_id
-              and pm.paid_on between ${term.starts_on} and ${term.ends_on}
+              and pm.paid_on between ${from} and ${term.ends_on}
               and not exists (select 1 from payment_voids v where v.payment_id = pm.id))), 0)::text as collected,
             coalesce(sum(greatest((select sum(l.amount_pesewas) from ledger_entries l where l.student_id = p.student_id), 0)), 0)::text as owed
           from placed p group by p.level, p.sequence order by p.sequence`)

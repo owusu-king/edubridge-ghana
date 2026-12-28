@@ -17,7 +17,7 @@ export default async function TransportLayout({
   const { school } = await params;
   const { ctx } = await requireTenant(school);
   const view = allowed(ctx, "transport.view");
-  const trips = allowed(ctx, "transport.trips");
+  const trips = allowed(ctx, "transport.trips") || allowed(ctx, "transport.records");
   if (!view && !trips) notFound();
   const slug = ctx.tenant.slug;
   const items = [

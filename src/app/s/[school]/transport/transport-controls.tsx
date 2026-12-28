@@ -435,3 +435,50 @@ export function FeeItemForm({
     </form>
   );
 }
+
+/** By when mornings and afternoons should be finished, before the office is told (TRN-08). */
+export function FinishTimesForm({
+  action,
+  morning,
+  afternoon,
+}: {
+  action: Action;
+  morning: string | null;
+  afternoon: string | null;
+}) {
+  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
+  const e = state.fieldErrors ?? {};
+  return (
+    <form action={formAction} className="flex flex-wrap items-start gap-3" noValidate>
+      <Field label="Mornings by" description="Blank: never told." error={e.morningFinishBy} className="w-40">
+        {(p) => (
+          <Input
+            {...p}
+            name="morningFinishBy"
+            type="time"
+            defaultValue={state.values?.morningFinishBy ?? morning ?? ""}
+          />
+        )}
+      </Field>
+      <Field
+        label="Afternoons by"
+        description="Blank: never told."
+        error={e.afternoonFinishBy}
+        className="w-40"
+      >
+        {(p) => (
+          <Input
+            {...p}
+            name="afternoonFinishBy"
+            type="time"
+            defaultValue={state.values?.afternoonFinishBy ?? afternoon ?? ""}
+          />
+        )}
+      </Field>
+      <Button type="submit" variant="secondary" className={besideField} pending={pending}>
+        Save
+      </Button>
+      <FormMessage state={state} />
+    </form>
+  );
+}

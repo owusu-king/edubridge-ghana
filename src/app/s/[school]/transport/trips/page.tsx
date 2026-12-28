@@ -1,201 +1,166 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bus } from "lucide-react";
-import { ActionButton } from "@/components/ui/action-forms";
-import { StatusText } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { Badge, StatusText } from "@/components/ui/badge";
 import { EmptyState, Section } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listRoutes } from "@/server/transport/setup";
-import { getTrip, listRecentTrips } from "@/server/transport/trips";
-import { formatCalendarDate, formatTime } from "@/lib/format";
-import { directionAt, TRIP_DIRECTIONS, TRIP_DIRECTION_LABELS, type TripDirection } from "@/lib/transport";
+import { listTrips, type TripSummary } from "@/server/transport/trip-office";
+import { formatCalendarDate, formatTime, todayIn } from "@/lib/format";
+import { schoolPath } from "@/lib/routes";
+import { TRIP_DIRECTIONS, TRIP_DIRECTION_LABELS } from "@/lib/transport";
 import { requireTenant } from "@/web/auth";
-import { markBoardedAction, markLeftAction } from "../actions";
+import { syncOperationsAction } from "../../sync-actions";
+import { TripsWaiting } from "./waiting-marks";
 
 export const metadata: Metadata = { title: "Transport · Trips" };
 
-/** Today's run of a route (TRN-03a): mark each child on the bus, then off it. */
-export default async function TransportTripsPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ school: string }>;
-  searchParams: Promise<{ route?: string; direction?: string }>;
-}) {
+/**
+ * Today's trips, for staff on the bus to open (kept on the phone for no connection), and for the office the trips
+ * not confirmed as finished (TRN-08) and those of the last days.
+ */
+export default async function TransportTripsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
-  if (!allowed(ctx, "transport.trips")) notFound();
+  const rides = allowed(ctx, "transport.trips");
+  const office = allowed(ctx, "transport.records");
+  if (!rides && !office) notFound();
   const slug = ctx.tenant.slug;
   const tz = ctx.tenant.timezone;
-  const routes = (await listRoutes(db(), ctx)).filter((r) => r.status === "active");
-  const asked = await searchParams;
-  const routeId = routes.some((r) => r.id === asked.route) ? asked.route! : (routes[0]?.id ?? null);
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()),
-  );
-  const direction: TripDirection = (TRIP_DIRECTIONS as readonly string[]).includes(asked.direction ?? "")
-    ? (asked.direction as TripDirection)
-    : directionAt(hour);
-  const [trip, recent] = await Promise.all([
-    routeId ? getTrip(db(), ctx, routeId, direction) : null,
-    allowed(ctx, "transport.view") ? listRecentTrips(db(), ctx, 10) : Promise.resolve([]),
+  const today = todayIn(tz);
+  const [routes, trips] = await Promise.all([
+    listRoutes(db(), ctx),
+    listTrips(db(), ctx, office ? { limit: 40 } : { todayOnly: true }),
   ]);
-  const onBoard = trip?.riders.filter((r) => r.state === "on_board").length ?? 0;
-  const off = trip?.riders.filter((r) => r.state === "off").length ?? 0;
-  const offLabel = direction === "to_school" ? "At school" : "Got off";
+  const active = routes.filter((r) => r.status === "active");
+  const attention = trips.filter((t) => t.notConfirmed || (office && t.toMatch > 0));
+  const recent = trips.filter((t) => t.onDate !== today || !rides);
 
   return (
     <div className="space-y-10">
-      {routes.length === 0 || !trip ? (
-        <EmptyState
-          icon={<Bus />}
-          title="No routes"
-          description="Routes appear here once the office has set them up."
-        />
-      ) : (
+      {rides && <TripsWaiting school={slug} userId={ctx.userId} action={syncOperationsAction} />}
+
+      {office && attention.length > 0 && (
         <Section
-          title={`${trip.route} · ${TRIP_DIRECTION_LABELS[trip.direction]}`}
-          description={[
-            formatCalendarDate(trip.date),
-            trip.vehicle && `${trip.vehicle}${trip.driver ? `, ${trip.driver}` : ""}`,
-            `${onBoard} on the bus, ${off} ${direction === "to_school" ? "at school" : "off"}, of ${trip.riders.length}`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          title="To check"
+          description="Not confirmed means nobody has said the bus is empty yet. The phone may only be without a connection: ask the staff or the driver."
         >
-          <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Choose trip">
-            <div className="space-y-1.5">
-              <label htmlFor="trip-route" className="block text-sm font-medium text-ink">
-                Route
-              </label>
-              <Select id="trip-route" name="route" defaultValue={routeId!} className="w-52">
-                {routes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="trip-direction" className="block text-sm font-medium text-ink">
-                Trip
-              </label>
-              <Select id="trip-direction" name="direction" defaultValue={direction} className="w-52">
-                {TRIP_DIRECTIONS.map((d) => (
-                  <option key={d} value={d}>
-                    {TRIP_DIRECTION_LABELS[d]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <button type="submit" className={buttonStyles("secondary")}>
-              Show
-            </button>
-          </form>
-          {trip.riders.length === 0 ? (
-            <p className="text-base text-ink-3">Nobody rides this route this way this term.</p>
-          ) : (
-            <TableFrame>
-              <Table>
-                <caption className="sr-only">Children on this trip</caption>
-                <THead>
-                  <tr>
-                    <TH>Child</TH>
-                    <TH>Now</TH>
-                    <TH>
-                      <span className="sr-only">Mark</span>
-                    </TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {trip.riders.map((r) => (
-                    <TR key={r.studentId}>
-                      <TD>
-                        <span className="font-medium text-ink">{r.name}</span>
-                        <span className="block text-sm text-ink-3">
-                          {[r.stop, r.time, r.className].filter(Boolean).join(" · ")}
-                        </span>
-                      </TD>
-                      <TD>
-                        {r.state === "waiting" && <span className="text-ink-3">Not on yet</span>}
-                        {r.state === "on_board" && (
-                          <>
-                            <StatusText tone="caution">On the bus</StatusText>
-                            <span className="block text-sm text-ink-3">
-                              since {formatTime(r.boardedAt!, tz)}
-                            </span>
-                          </>
-                        )}
-                        {r.state === "off" && (
-                          <>
-                            <StatusText tone="positive">{offLabel}</StatusText>
-                            <span className="block text-sm text-ink-3">{formatTime(r.leftAt!, tz)}</span>
-                          </>
-                        )}
-                      </TD>
-                      <TD className="text-right">
-                        {r.state === "waiting" && (
-                          <ActionButton
-                            action={markBoardedAction.bind(
-                              null,
-                              slug,
-                              trip.routeId,
-                              trip.direction,
-                              r.studentId,
-                            )}
-                            label="On the bus"
-                            ariaLabel={`${r.name} is on the bus`}
-                            variant="primary"
-                          />
-                        )}
-                        {r.state === "on_board" && (
-                          <ActionButton
-                            action={markLeftAction.bind(
-                              null,
-                              slug,
-                              trip.routeId,
-                              trip.direction,
-                              r.studentId,
-                            )}
-                            label={direction === "to_school" ? "At school" : "Got off"}
-                            ariaLabel={`${r.name} ${direction === "to_school" ? "is at school" : "got off"}`}
-                          />
-                        )}
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            </TableFrame>
-          )}
-          <p className="text-sm text-ink-3">
-            Each mark is kept as made and tells the child&apos;s family, if the school has it on. Mark
-            carefully.
-          </p>
+          <TripList trips={attention} slug={slug} timeZone={tz} />
         </Section>
       )}
 
-      {recent.length > 0 && (
+      {rides &&
+        (active.length === 0 ? (
+          <EmptyState
+            icon={<Bus />}
+            title="No routes"
+            description="Routes appear here once the office has set them up."
+          />
+        ) : (
+          <Section
+            title="Today"
+            description={`${formatCalendarDate(today)}. Open a trip before you leave: it then works without a connection.`}
+          >
+            <ul className="divide-y divide-line border-y border-line">
+              {active.map((r) => (
+                <li key={r.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                  <span className="text-base font-medium text-ink">{r.name}</span>
+                  <span className="grid grid-cols-2 gap-3">
+                    {TRIP_DIRECTIONS.map((d) => {
+                      const trip = trips.find(
+                        (t) => t.routeId === r.id && t.onDate === today && t.direction === d,
+                      );
+                      return (
+                        <Link
+                          key={d}
+                          href={schoolPath(slug, `transport/trips/${r.id}/${d}`) as Route}
+                          prefetch={false}
+                          aria-label={`${r.name}, ${TRIP_DIRECTION_LABELS[d].toLowerCase()}`}
+                          className="block rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-subtle"
+                        >
+                          <span className="block text-base text-accent">{TRIP_DIRECTION_LABELS[d]}</span>
+                          <span className="mt-0.5 block text-sm text-ink-3">
+                            <RunStatus trip={trip} timeZone={tz} />
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ))}
+
+      {office && recent.length > 0 && (
         <Section title="Recent trips">
-          <ul className="divide-y divide-line border-y border-line">
-            {recent.map((t) => (
-              <li key={t.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-base text-ink">
-                <span>
-                  {t.route} · {TRIP_DIRECTION_LABELS[t.direction]}
-                  <span className="block text-sm text-ink-3">{formatCalendarDate(t.onDate)}</span>
-                </span>
-                <span className="text-sm text-ink-2 tabular-nums">
-                  {t.boarded} on, {t.off} off
-                </span>
-              </li>
-            ))}
-          </ul>
+          <TripList trips={recent} slug={slug} timeZone={tz} />
         </Section>
       )}
+      {office && !rides && trips.length === 0 && (
+        <EmptyState
+          icon={<Bus />}
+          title="No trips yet"
+          description="Trips appear here once staff mark children on the bus."
+        />
+      )}
     </div>
+  );
+}
+
+function RunStatus({ trip, timeZone }: { trip: TripSummary | undefined; timeZone: string }) {
+  if (!trip || trip.boarded === 0) return "Not started";
+  if (trip.finishedAt) return `Finished ${formatTime(trip.finishedAt, timeZone)}`;
+  return `${trip.boarded - trip.off} on the bus, ${trip.off} off`;
+}
+
+function TripList({ trips, slug, timeZone }: { trips: TripSummary[]; slug: string; timeZone: string }) {
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {trips.map((t) => (
+        <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+          <span className="min-w-0">
+            <Link
+              href={schoolPath(slug, `transport/trips/history/${t.id}`) as Route}
+              className="text-base font-medium text-accent hover:underline"
+            >
+              {t.route} · {TRIP_DIRECTION_LABELS[t.direction]}
+            </Link>
+            <span className="block text-sm text-ink-3 tabular-nums">
+              {[
+                formatCalendarDate(t.onDate),
+                `${t.boarded} on, ${t.off} off`,
+                t.extra > 0 && `${t.extra} extra`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+          <span className="flex flex-wrap items-center gap-3 text-sm">
+            {t.toMatch > 0 && (
+              <Badge tone="caution">
+                {t.toMatch} {t.toMatch === 1 ? "name" : "names"} to match
+              </Badge>
+            )}
+            {t.blockedCards > 0 && (
+              <Badge tone="caution">
+                {t.blockedCards} blocked {t.blockedCards === 1 ? "card" : "cards"} used
+              </Badge>
+            )}
+            {t.notConfirmed ? (
+              <StatusText tone="critical">
+                {t.finishedAt ? "Child still marked on the bus" : "Not confirmed as finished"}
+              </StatusText>
+            ) : t.finishedAt ? (
+              <span className="text-ink-2">Finished {formatTime(t.finishedAt, timeZone)}</span>
+            ) : (
+              <span className="text-ink-3">Not finished</span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

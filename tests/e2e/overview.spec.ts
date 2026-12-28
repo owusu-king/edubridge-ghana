@@ -59,10 +59,15 @@ test("a class teacher's Command Center is their classes today", async ({ page })
   const classes = page.getByRole("table", { name: "Your classes today" });
   await expect(classes).toBeVisible();
   const row = classes.getByRole("row").filter({ hasText: "Basic 4A" });
-  await expect(row.getByRole("link", { name: /Take the register|marked|Taken/ })).toHaveAttribute(
-    "href",
-    new RegExp(`${SCHOOL.path}/attendance/[0-9a-f-]{36}\\?date=`),
-  );
+  // Between terms there is no register to take.
+  const register = row.getByRole("link", { name: /Take the register|marked|Taken/ });
+  const holiday = row.getByText("Not a school day");
+  await expect(register.or(holiday)).toBeVisible();
+  if (!(await holiday.isVisible()))
+    await expect(register).toHaveAttribute(
+      "href",
+      new RegExp(`${SCHOOL.path}/attendance/[0-9a-f-]{36}\\?date=`),
+    );
   // No school-wide figures for teachers.
   await expect(page.getByRole("heading", { level: 2, name: "Fees", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Continue setup" })).toHaveCount(0);

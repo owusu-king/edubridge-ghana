@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { formatCalendarDate } from "@/lib/format";
 import { listConflicts, listQueued, type ConflictEntry, type QueuedRegister } from "@/lib/offline-queue";
 import { flushQueued, registerServiceWorker, savePagesForOffline, type SendRegister } from "./offline";
-import { useOnline } from "./register-screen";
+import { useOnline } from "@/components/sync/use-online";
 
 /**
  * On the attendance list: keeps today's registers ready for offline use, sends anything waiting on this

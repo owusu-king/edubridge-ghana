@@ -15,7 +15,9 @@ import { listFinanceChecks, reviewFinanceCheck } from "@/server/forecasting/chec
 import { getCollectionForecast } from "@/server/forecasting/forecast";
 import { listCampuses } from "@/server/campuses/service";
 import type { TenantContext } from "@/server/tenancy/service";
-import { conn, school, type School } from "../support/mobile-money";
+import { addDays } from "@/lib/attendance";
+import { formatCalendarDate } from "@/lib/format";
+import { conn, school, termInProgress, type School } from "../support/mobile-money";
 
 afterAll(() => conn.close());
 
@@ -40,15 +42,18 @@ const pay = (
   });
 
 /**
- * Last year's Term 3 (20 Apr to 24 Jul 2026, 96 days) billed Ama (Main) and Kofi (East) GH₵1,000 each: Ama paid
- * GH₵500 on its first day and Kofi GH₵1,000 on its last. So from any day in between, that term went on to collect
- * half its billed fees. This term billed them GH₵1,000 each again and Ama has paid GH₵400.
+ * This term is in progress today, and last year's Term 3 (96 days) ended 46 days before it began. That term billed
+ * Ama (Main) and Kofi (East) GH₵1,000 each: Ama paid GH₵500 on its first day and Kofi GH₵1,000 on its last. So from
+ * any day in between, it went on to collect half its billed fees. This term billed them GH₵1,000 each again and Ama
+ * has paid GH₵400. `day(n)` is the date n days after this term's first.
  */
 async function setUp() {
-  const s = await school();
+  const term = termInProgress();
+  const day = (n: number) => addDays(term.startsOn, n);
+  const s = await school(term);
   await createAcademicYear(conn.app, s.owner, {
     name: "2025/2026",
-    terms: [{ name: "Term 3", startsOn: "2026-04-20", endsOn: "2026-07-24" }],
+    terms: [{ name: "Term 3", startsOn: day(-141), endsOn: day(-46) }],
   });
   const previous = (await listAcademicYears(conn.app, s.owner)).find((y) => y.name === "2025/2026")!.terms[0]!
     .id;
@@ -68,16 +73,16 @@ async function setUp() {
   });
   await billTerm(conn.app, s.bursar, previous);
   await billTerm(conn.app, s.bursar, s.termId);
-  await pay(s, ama, "500", "2026-04-20");
-  await pay(s, kofi, "1000", "2026-07-24");
-  await pay(s, ama, "400", "2026-09-10");
+  await pay(s, ama, "500", day(-141));
+  await pay(s, kofi, "1000", day(-46));
+  await pay(s, ama, "400", day(2));
   const campusList = await listCampuses(conn.app, s.owner);
-  return { s, previous, ama, kofi, east: campusList.find((c) => c.name === "East")! };
+  return { s, day, previous, ama, kofi, east: campusList.find((c) => c.name === "East")! };
 }
 
 describe("collection forecast (FCT-01)", () => {
   it("forecasts the rest of the term from the past terms, for the school and for a campus", async () => {
-    const { s, previous, east } = await setUp();
+    const { s, day, previous, east } = await setUp();
     const f = (await getCollectionForecast(conn.app, s.owner, s.termId))!;
     expect(f.term).toMatchObject({ id: s.termId, label: "Term 1, 2026/2027" });
     if (f.forecast.status !== "forecast") throw new Error(`expected a forecast, got ${f.forecast.status}`);
@@ -91,8 +96,9 @@ describe("collection forecast (FCT-01)", () => {
       highPesewas: 140_000,
     });
     expect(f.forecast.weeks[0]).toMatchObject({
-      from: "2026-09-08",
-      to: "2026-09-13",
+      // The term starts on a Tuesday: its first week runs to the Sunday.
+      from: day(0),
+      to: day(5),
       actualPesewas: 40_000,
     });
     // Only one complete past term: last term had nothing to learn from.
@@ -120,7 +126,7 @@ describe("collection forecast (FCT-01)", () => {
   });
 
   it("says when there is not enough history, and is for finance and school leads only", async () => {
-    const s = await school();
+    const s = await school(termInProgress());
     await s.add("Esi", s.classA);
     expect((await getCollectionForecast(conn.app, s.head, s.termId))!.forecast).toEqual({
       status: "not_billed",
@@ -135,18 +141,18 @@ describe("collection forecast (FCT-01)", () => {
 
 describe("finance checks (FCT-02)", () => {
   it("flags repeated references, many voids, late receipts, large refunds and reopened periods", async () => {
-    const { s, ama, kofi } = await setUp();
-    await pay(s, ama, "100", "2026-09-15", { method: "bank_deposit", reference: "SLIP-001" });
-    await pay(s, ama, "100", "2026-09-16", {
+    const { s, day, ama, kofi } = await setUp();
+    await pay(s, ama, "100", day(7), { method: "bank_deposit", reference: "SLIP-001" });
+    await pay(s, ama, "100", day(8), {
       method: "bank_deposit",
       reference: " slip-001 ",
       confirmDuplicate: true, // the person confirmed it was a different payment
     });
     // A different method with the same reference is not a repeat.
-    await pay(s, kofi, "100", "2026-09-16", { method: "cheque", reference: "SLIP-001" });
+    await pay(s, kofi, "100", day(8), { method: "cheque", reference: "SLIP-001" });
     const voided: string[] = [];
     for (const n of [1, 2, 3]) {
-      const p = await pay(s, kofi, "10", "2026-10-01", { reference: `V${n}` });
+      const p = await pay(s, kofi, "10", day(23), { reference: `V${n}` });
       await voidPayment(conn.app, s.owner, p.paymentId, { reason: "Entered against the wrong student" });
       voided.push(p.paymentId);
     }
@@ -157,10 +163,10 @@ describe("finance checks (FCT-02)", () => {
         receiptNumber: "LATE-1",
         amountPesewas: 5_000,
         method: "cash",
-        paidOn: "2026-10-02",
+        paidOn: day(24),
         idempotencyKey: randomUUID(),
         recordedByUserId: s.bursar.userId,
-        recordedAt: new Date("2026-10-02T22:15:00Z"),
+        recordedAt: new Date(`${day(24)}T22:15:00Z`),
       });
       await tx.insert(refunds).values({
         tenantId: s.tenant.id,
@@ -170,11 +176,11 @@ describe("finance checks (FCT-02)", () => {
         requestedByUserId: s.bursar.userId,
       });
     });
-    await closePeriod(conn.app, s.owner, { through: "2026-09-30" });
-    await reopenPeriod(conn.app, s.owner, { through: "2026-09-15", reason: "Correct a receipt date" });
+    await closePeriod(conn.app, s.owner, { through: day(22) });
+    await reopenPeriod(conn.app, s.owner, { through: day(7), reason: "Correct a receipt date" });
 
     const checks = (await listFinanceChecks(conn.app, s.owner, s.termId))!;
-    expect(checks.term).toMatchObject({ from: "2026-09-08" });
+    expect(checks.term).toMatchObject({ from: day(0) });
     const byRule = (rule: string) => checks.flags.filter((f) => f.rule === rule);
     expect(byRule("duplicate_reference")).toEqual([
       expect.objectContaining({
@@ -191,24 +197,26 @@ describe("finance checks (FCT-02)", () => {
       voided.map((id) => `fees/receipts/${id}`),
     );
     // Receipts taken through recordPayment carry the time the test runs (the database's clock), so after
-    // 20:00 they are rightly flagged too. Only the planted late receipt, dated 2 Oct, is pinned down here.
+    // 20:00 they are rightly flagged too. Only the planted late receipt, on day(24), is pinned down here.
     const plantedLate = (flags: { rule: string; on: string }[]) =>
-      flags.filter((f) => f.rule !== "out_of_hours" || f.on === "2026-10-02");
-    expect(byRule("out_of_hours").filter((f) => f.on === "2026-10-02")).toEqual([
+      flags.filter((f) => f.rule !== "out_of_hours" || f.on === day(24));
+    expect(byRule("out_of_hours").filter((f) => f.on === day(24))).toEqual([
       expect.objectContaining({
-        summary: "Receipt LATE-1 was recorded at 22:15 on 2 Oct 2026 by Akosua Accountant.",
+        summary: `Receipt LATE-1 was recorded at 22:15 on ${formatCalendarDate(day(24))} by Akosua Accountant.`,
       }),
     ]);
     expect(
       byRule("out_of_hours")
-        .filter((f) => f.on !== "2026-10-02")
+        .filter((f) => f.on !== day(24))
         .every((f) => /^Receipt R\d+ was recorded at (2[0-3]|0[0-5]):\d\d /.test(f.summary)),
     ).toBe(true);
     expect(byRule("large_refund")).toHaveLength(1);
     expect(byRule("period_reopened")).toEqual([
       expect.objectContaining({
         summary: expect.stringMatching(
-          /^Proprietor reopened the accounts from 30 Sept 2026 back to 15 Sept 2026 on .+: “Correct a receipt date”$/,
+          new RegExp(
+            `^Proprietor reopened the accounts from ${formatCalendarDate(day(22))} back to ${formatCalendarDate(day(7))} on .+: “Correct a receipt date”$`,
+          ),
         ),
       }),
     ]);
@@ -225,9 +233,9 @@ describe("finance checks (FCT-02)", () => {
   });
 
   it("reviews a flag once with a note, kept; changed facts raise a new flag", async () => {
-    const { s, kofi } = await setUp();
+    const { s, day, kofi } = await setUp();
     for (const n of [1, 2, 3]) {
-      const p = await pay(s, kofi, "10", "2026-10-01", { reference: `V${n}` });
+      const p = await pay(s, kofi, "10", day(23), { reference: `V${n}` });
       await voidPayment(conn.app, s.owner, p.paymentId, { reason: "Entered against the wrong student" });
     }
     // By rule: after 20:00 the receipts above are also flagged as recorded out of hours.
@@ -262,7 +270,7 @@ describe("finance checks (FCT-02)", () => {
     });
 
     // A fourth void is a new flag, waiting for a review.
-    const p = await pay(s, kofi, "10", "2026-10-02", { reference: "V4" });
+    const p = await pay(s, kofi, "10", day(24), { reference: "V4" });
     await voidPayment(conn.app, s.owner, p.paymentId, { reason: "Entered against the wrong student" });
     const next = await voids(s.owner);
     expect(next).toMatchObject({ summary: "Proprietor voided 4 receipts in the term.", review: null });

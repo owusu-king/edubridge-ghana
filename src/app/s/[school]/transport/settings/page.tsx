@@ -6,12 +6,12 @@ import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getTransportSettings } from "@/server/transport/setup";
 import { requireTenant } from "@/web/auth";
-import { setFeeItemAction, setNotifyAction } from "../actions";
-import { FeeItemForm } from "../transport-controls";
+import { setFeeItemAction, setFinishTimesAction, setNotifyAction } from "../actions";
+import { FeeItemForm, FinishTimesForm } from "../transport-controls";
 
 export const metadata: Metadata = { title: "Transport · Settings" };
 
-/** How transport is billed (TRN-02a) and whether families are told about each trip (TRN-03b). */
+/** How transport is billed (TRN-02a), whether families are told (TRN-03b), and when trips should be finished (TRN-08). */
 export default async function TransportSettingsPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
@@ -73,6 +73,24 @@ export default async function TransportSettingsPage({ params }: { params: Promis
             {settings.notifyFamilies
               ? "Families are told when their child gets on or off."
               : "Families are not told."}
+          </p>
+        )}
+      </Section>
+
+      <Section
+        title="Unfinished trips"
+        description="Staff on the bus finish each trip once they have checked that the bus is empty. If a trip is not finished by these times, the office is told."
+      >
+        {allowed(ctx, "transport.manage") ? (
+          <FinishTimesForm
+            action={setFinishTimesAction.bind(null, slug)}
+            morning={settings.morningFinishBy}
+            afternoon={settings.afternoonFinishBy}
+          />
+        ) : (
+          <p className="text-base text-ink">
+            Mornings by {settings.morningFinishBy ?? "no set time"}, afternoons by{" "}
+            {settings.afternoonFinishBy ?? "no set time"}.
           </p>
         )}
       </Section>

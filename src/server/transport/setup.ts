@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseMoney } from "../../lib/money";
 import { normalizePhone } from "../../lib/phone";
-import { TIME_OF_DAY } from "../../lib/transport";
+import { AFTERNOON_FINISH_BY, MORNING_FINISH_BY, TIME_OF_DAY } from "../../lib/transport";
 import { recordAudit } from "../audit/record";
 import { allowed, assertAllowed } from "../authz/permissions";
 import type { Database, Queryable, Transaction } from "../db/client";
@@ -570,16 +570,31 @@ export async function setFares(
 export interface TransportSettings {
   feeItemId: string | null;
   notifyFamilies: boolean;
+  /** When the office is told a trip is not finished (TRN-08); null: never. */
+  morningFinishBy: string | null;
+  afternoonFinishBy: string | null;
   /** Optional fee items the school can choose as transport. */
   optionalItems: { id: string; name: string }[];
 }
 
 export async function readTransportSettings(tx: Queryable, tenantId: string) {
   const [row] = await tx
-    .select({ feeItemId: transportSettings.feeItemId, notifyFamilies: transportSettings.notifyFamilies })
+    .select({
+      feeItemId: transportSettings.feeItemId,
+      notifyFamilies: transportSettings.notifyFamilies,
+      morningFinishBy: transportSettings.morningFinishBy,
+      afternoonFinishBy: transportSettings.afternoonFinishBy,
+    })
     .from(transportSettings)
     .where(eq(transportSettings.tenantId, tenantId));
-  return row ?? { feeItemId: null, notifyFamilies: true };
+  return (
+    row ?? {
+      feeItemId: null,
+      notifyFamilies: true,
+      morningFinishBy: MORNING_FINISH_BY,
+      afternoonFinishBy: AFTERNOON_FINISH_BY,
+    }
+  );
 }
 
 export async function getTransportSettings(
@@ -649,6 +664,29 @@ export async function setNotifyFamilies(
       .values({ tenantId: ctx.tenant.id, ...values })
       .onConflictDoUpdate({ target: transportSettings.tenantId, set: values });
     await audit(tx, ctx, "transport.notifications_set", "tenant", ctx.tenant.id, { notify });
+  });
+}
+
+const finishTimesSchema = z.object({
+  morningFinishBy: optionalTime.transform((v) => v ?? null),
+  afternoonFinishBy: optionalTime.transform((v) => v ?? null),
+});
+
+/** By when each day's trips should be finished (TRN-08). Blank: the office is not told. */
+export async function setFinishTimes(
+  database: Database,
+  ctx: TenantContext,
+  input: Record<string, unknown>,
+): Promise<void> {
+  assertAllowed(ctx, "transport.manage");
+  const times = finishTimesSchema.parse(input);
+  await withTenant(database, scopeOf(ctx), async (tx) => {
+    const values = { ...times, updatedByUserId: ctx.userId, updatedAt: new Date() };
+    await tx
+      .insert(transportSettings)
+      .values({ tenantId: ctx.tenant.id, ...values })
+      .onConflictDoUpdate({ target: transportSettings.tenantId, set: values });
+    await audit(tx, ctx, "transport.finish_times_set", "tenant", ctx.tenant.id, times);
   });
 }
 

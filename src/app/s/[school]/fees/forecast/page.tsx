@@ -72,7 +72,8 @@ export default async function ForecastPage({
         />
       </Section>
     );
-  const { forecast, backtest } = result;
+  const { forecast, backtest, early } = result;
+  const collectedFrom = early?.from ?? result.term.startsOn;
 
   return (
     <div className="space-y-12">
@@ -100,10 +101,10 @@ export default async function ForecastPage({
             items={[
               { label: "Billed for the term", value: money(forecast.billedPesewas) },
               {
-                label: "Collected in the term",
+                label: "Collected for the term",
                 value: money(forecast.collectedPesewas),
                 note: `${percent(forecast.collectedPesewas, forecast.billedPesewas) ?? 0}% of billed. The term has ended, so there is nothing to forecast.`,
-                href: `${schoolPath(slug, "fees/payments")}?from=${result.term.startsOn}&to=${result.term.endsOn}`,
+                href: `${schoolPath(slug, "fees/payments")}?from=${collectedFrom}&to=${result.term.endsOn}`,
               },
             ]}
           />
@@ -121,7 +122,7 @@ export default async function ForecastPage({
                   label: "Collected so far",
                   value: money(forecast.collectedPesewas),
                   note: `${percent(forecast.collectedPesewas, forecast.billedPesewas) ?? 0}% of billed, to ${formatCalendarDate(result.asOf)}`,
-                  href: `${schoolPath(slug, "fees/payments")}?from=${result.term.startsOn}&to=${result.asOf}`,
+                  href: `${schoolPath(slug, "fees/payments")}?from=${collectedFrom}&to=${result.asOf}`,
                 },
                 {
                   label: "Forecast by the end of term",
@@ -176,6 +177,17 @@ export default async function ForecastPage({
                 </tr>
               </THead>
               <TBody>
+                {early && (
+                  <TR>
+                    <TD className="font-medium text-ink">
+                      Before the term, from {formatCalendarDate(early.from)}
+                    </TD>
+                    <TD className="text-right tabular-nums">{money(early.totalPesewas)}</TD>
+                    <TD className="text-right">—</TD>
+                    <TD className="hidden text-right text-ink-2 sm:table-cell">—</TD>
+                    <TD className="hidden text-right text-ink-2 md:table-cell">—</TD>
+                  </TR>
+                )}
                 {forecast.weeks.map((w) => (
                   <TR key={w.from}>
                     <TD className="font-medium text-ink">{span(w.from, w.to)}</TD>

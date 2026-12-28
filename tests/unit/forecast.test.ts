@@ -42,6 +42,28 @@ describe("collection forecasting (FCT-01)", () => {
     expect(median([1, 2, 3, 4])).toBe(2.5);
   });
 
+  it("counts money paid ahead of a term as collected before its first day, and in none of its weeks", () => {
+    const ahead = term(
+      "D",
+      "2026-01-05",
+      "2026-02-01",
+      [
+        ["2025-12-20", 30_000],
+        ["2026-01-06", 10_000],
+      ],
+      200_000,
+    );
+    expect(collectedBy(ahead, 0)).toBe(30_000);
+    expect(collectedBy(ahead, 28)).toBe(40_000);
+    const f = forecastTerm(ahead, [A, B], "2026-01-11");
+    if (f.status !== "forecast") throw new Error(f.status);
+    expect(f.collectedPesewas).toBe(40_000);
+    expect(f.weeks[0]!.actualPesewas).toBe(10_000);
+    // Before the term begins, what was paid ahead is already collected.
+    const before = forecastTerm(ahead, [A, B], "2025-12-31");
+    expect(before).toMatchObject({ status: "forecast", collectedPesewas: 30_000 });
+  });
+
   it("expects the past terms' further share of this term's billed fees: median likely, lowest and highest the range", () => {
     // From day 7 to the end: A went on to collect 0.5 more, B 0.5 more.
     expect(expectedBetween([A, B], 200_000, 7, 28)).toEqual({

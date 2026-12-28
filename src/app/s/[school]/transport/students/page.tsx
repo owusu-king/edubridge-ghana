@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-forms";
+import { Alert } from "@/components/ui/alert";
+import { StatusText } from "@/components/ui/badge";
 import { Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
@@ -27,6 +29,8 @@ export default async function TransportStudentsPage({ params }: { params: Promis
     manage ? listStopChoices(db(), ctx) : Promise.resolve([]),
   ]);
 
+  const left = assignments.filter((a) => a.leftSchool);
+
   return (
     <Section
       title="Students this term"
@@ -43,6 +47,13 @@ export default async function TransportStudentsPage({ params }: { params: Promis
     >
       {manage && termId && stops.length === 0 && (
         <p className="text-base text-ink-3">Add a route and its stops first, under Routes.</p>
+      )}
+      {left.length > 0 && (
+        <Alert tone="info">
+          {left.length === 1 ? `${left[0]!.student} has` : `${left.length} students here have`} left the
+          school and no longer {left.length === 1 ? "shows" : "show"} on trips. Take{" "}
+          {left.length === 1 ? "them" : "each of them"} off the route so the place is free.
+        </Alert>
       )}
       {assignments.length > 0 && (
         <TableFrame>
@@ -66,7 +77,13 @@ export default async function TransportStudentsPage({ params }: { params: Promis
                 <TR key={a.id}>
                   <TD>
                     <span className="font-medium text-ink">{a.student}</span>
-                    <span className="block text-sm text-ink-3">{a.className ?? "No class this term"}</span>
+                    {a.leftSchool ? (
+                      <span className="block text-sm">
+                        <StatusText tone="caution">Has left the school</StatusText>
+                      </span>
+                    ) : (
+                      <span className="block text-sm text-ink-3">{a.className ?? "No class this term"}</span>
+                    )}
                   </TD>
                   <TD>
                     {a.route}

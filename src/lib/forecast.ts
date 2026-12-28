@@ -22,7 +22,7 @@ export interface TermHistory {
   startsOn: string;
   endsOn: string;
   billedPesewas: number;
-  /** Payments received within the term's dates. */
+  /** Payments that count towards the term: within its dates, or since the term before ended (paid ahead). */
   days: readonly DayTotal[];
 }
 
@@ -33,15 +33,13 @@ export function dayOfTerm(startsOn: string, date: string): number {
 
 const termLength = (t: Pick<TermHistory, "startsOn" | "endsOn">) => dayOfTerm(t.startsOn, t.endsOn);
 
-/** Collected within the first `n` days of a term (the whole term beyond its last day). */
+/** Collected by the end of a term's day `n`, with what was paid ahead (the whole term beyond its last day). */
 export function collectedBy(term: TermHistory, n: number): number {
   const last = addDays(term.startsOn, Math.min(n, termLength(term)) - 1);
-  return term.days
-    .filter((d) => d.date >= term.startsOn && d.date <= last)
-    .reduce((s, d) => s + d.totalPesewas, 0);
+  return term.days.filter((d) => d.date <= last).reduce((s, d) => s + d.totalPesewas, 0);
 }
 
-/** The share of a term's billed fees collected within its first `n` days (it may pass 1, with arrears paid). */
+/** The share of a term's billed fees collected by the end of its day `n` (it may pass 1, with arrears paid). */
 export function shareBy(term: TermHistory, n: number): number {
   return term.billedPesewas > 0 ? collectedBy(term, n) / term.billedPesewas : 0;
 }

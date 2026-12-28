@@ -1,8 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
 
-// Runs in order: the office sets up a route and puts a child on it, the teacher on the bus marks the morning
-// trip, and the Accountant sets the fare. Names carry a marker so repeated runs do not collide.
+// Runs in order: the office sets up a route and puts a child on it, the teacher on the bus marks the morning trip
+// (some of it with no connection), the office puts the trip right, and the Accountant sets the fare. Names carry a
+// marker so repeated runs do not collide.
 test.describe.configure({ mode: "serial" });
 
 const marker = Date.now().toString(36);
@@ -41,19 +42,141 @@ test("the office adds a route with a stop and puts a child on it", async ({ page
   await expect(row.getByText(route)).toBeVisible();
 });
 
-test("the teacher on the bus marks the child on, then at school", async ({ page }) => {
-  await signIn(page, "teacher@example.test", `${SCHOOL.path}/transport/trips`);
+/** Opens this route's morning trip from the list, as staff on the bus do. */
+async function openMorning(page: Page) {
   await page.goto(`${SCHOOL.path}/transport/trips`);
-  await page.getByLabel("Route", { exact: true }).selectOption({ label: route });
-  await page.getByLabel("Trip", { exact: true }).selectOption({ label: "Morning, to school" });
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByRole("link", { name: `${route}, morning, to school` }).click();
   await expect(page.getByRole("heading", { name: `${route} · Morning, to school` })).toBeVisible();
+}
 
+test("the teacher on the bus loses the connection, marks the trip, and it is sent when back", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "teacher@example.test", `${SCHOOL.path}/transport/trips`);
+  await openMorning(page);
+  await expect(page.getByText("This trip is saved on this phone")).toBeVisible({ timeout: 20_000 });
+  const abena = page.getByRole("listitem").filter({ hasText: "Abena Asante" });
+
+  // No connection: the trip still opens (from the service worker) and every mark is kept on the phone.
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: `${route} · Morning, to school` })).toBeVisible();
+  await expect(page.getByText("No connection.")).toBeVisible();
   await page.getByRole("button", { name: "Abena Asante is on the bus" }).click();
-  const row = page.getByRole("row").filter({ hasText: "Abena Asante" });
-  await expect(row.getByText("On the bus")).toBeVisible();
+  await expect(abena.getByText(/^On the bus since/)).toBeVisible();
+
+  // A child who is not on the list is typed, for the office to match.
+  await page.getByRole("button", { name: "Add a child" }).click();
+  const add = page.getByRole("dialog");
+  await add.getByLabel("Child's name").fill(`Kojo ${marker}`);
+  await add.getByRole("button", { name: `Use “Kojo ${marker}”` }).click();
+  await add.getByRole("button", { name: "Yes, on the bus" }).click();
+  const kojo = page.getByRole("listitem").filter({ hasText: `Kojo ${marker}` });
+  await expect(kojo.getByText(/^On the bus since/)).toBeVisible();
+
+  // Off by mistake: only getting off is cancelled, so she is still on the bus.
   await page.getByRole("button", { name: "Abena Asante is at school" }).click();
-  await expect(row.getByText("At school")).toBeVisible();
+  await expect(abena.getByText(/^At school \d/)).toBeVisible();
+  await page.getByRole("button", { name: "More for Abena Asante" }).click();
+  await page.getByRole("menuitem", { name: "Cancel a mark" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel the mark" }).click();
+  await expect(abena.getByText(/^On the bus since/)).toBeVisible();
+
+  // The trip cannot be finished while anyone is still on.
+  await page.getByRole("button", { name: "Finish trip" }).click();
+  const still = page.getByRole("dialog", { name: "Some children are still on the bus" });
+  await expect(still.getByRole("listitem")).toHaveText(["Abena Asante", `Kojo ${marker}`]);
+  await still.getByRole("button", { name: "Back to the list" }).click();
+
+  // Opened again with no connection: nothing marked is lost.
+  await page.reload();
+  await expect(abena.getByText(/^On the bus since/)).toBeVisible();
+  await expect(kojo.getByText(/^On the bus since/)).toBeVisible();
+  await expect(page.getByText("4 marks are kept on this phone")).toBeVisible();
+
+  // Back online: sent without anyone doing anything, and there on the server.
+  await context.setOffline(false);
+  await expect(page.getByText(/kept on this phone/)).toHaveCount(0, { timeout: 15_000 });
+  await page.reload();
+  await expect(abena.getByText(/^On the bus since/)).toBeVisible();
+  await page.getByRole("button", { name: "Abena Asante is at school" }).click();
+  await page.getByRole("button", { name: `Kojo ${marker} is at school` }).click();
+  await expect(kojo.getByText(/^At school \d/)).toBeVisible();
+  await page.getByRole("button", { name: "Finish trip" }).click();
+  const finish = page.getByRole("dialog", { name: "Finish this trip" });
+  await expect(finish.getByRole("button", { name: "Finish trip" })).toBeDisabled();
+  await finish.getByRole("checkbox").check();
+  await finish.getByRole("button", { name: "Finish trip" }).click();
+  await expect(page.getByText(/^Finished at .* the bus was checked and is empty/)).toBeVisible();
+});
+
+test("a child found by name is added, and a list kept from another day cannot be marked", async ({
+  page,
+  context,
+}) => {
+  await signIn(page, "teacher@example.test", `${SCHOOL.path}/transport/trips`);
+  await openMorning(page);
+  await page.getByRole("button", { name: "Add a child" }).click();
+  const add = page.getByRole("dialog");
+  await add.getByLabel("Child's name").fill("kwame men");
+  await add
+    .getByRole("list", { name: "Students found" })
+    .getByRole("button", { name: /Kwame Mensah/ })
+    .click();
+  await expect(add.getByText("Basic 4A")).toBeVisible();
+  await add.getByRole("button", { name: "Yes, on the bus" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Kwame Mensah" })).toContainText(
+    "Not usually on this trip",
+  );
+  // A child got on after the bus was checked: the trip is open again.
+  await expect(page.getByText(/^Finished at/)).toHaveCount(0);
+  await expect(page.getByText("This trip is saved on this phone")).toBeVisible({ timeout: 20_000 });
+
+  await page.clock.install({ time: new Date(Date.now() + 26 * 3_600_000) });
+  await context.setOffline(true);
+  await page.reload();
+  await page.clock.runFor(1_000);
+  await expect(page.getByText(/not today, so it cannot be marked/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Kwame Mensah/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Finish trip" })).toHaveCount(0);
+  await context.setOffline(false);
+});
+
+test("the office matches the typed name, records when a child got off, and confirms the trip", async ({
+  page,
+}) => {
+  await signIn(page, "admin@example.test", `${SCHOOL.path}/transport/trips`);
+  await page.goto(`${SCHOOL.path}/transport/trips`);
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "1 name to match" })
+    .getByRole("link", { name: `${route} · Morning, to school` })
+    .click();
+  await expect(page.getByText(/Still marked on the bus: Kwame Mensah/)).toBeVisible();
+  await expect(page.getByText(/pressed by mistake/)).toBeVisible();
+
+  await page.getByRole("button", { name: `Match Kojo ${marker}` }).click();
+  const match = page.getByRole("dialog");
+  await match.getByLabel("Student").selectOption({ label: "Yaw Darko" });
+  await match.getByRole("button", { name: "Match" }).click();
+  await expect(match).toBeHidden();
+  await expect(page.getByRole("row").filter({ hasText: "Yaw Darko" })).toContainText(
+    `typed as “Kojo ${marker}”`,
+  );
+
+  await page.getByRole("button", { name: "Kwame Mensah got off" }).click();
+  const off = page.getByRole("dialog");
+  const now = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Accra",
+  }).format(new Date());
+  await off.getByLabel("Time").fill(now);
+  await off.getByRole("button", { name: "Save" }).click();
+  await expect(off).toBeHidden();
+  await page.getByRole("button", { name: "Confirm the bus was empty" }).click();
+  await expect(page.getByText(/who confirmed the bus was empty/)).toBeVisible();
 });
 
 test.describe("the accountant", () => {

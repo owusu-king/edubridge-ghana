@@ -90,7 +90,7 @@ export function BoardSummaryDocument({
             <Text style={base.label}>Money</Text>
             <Row label="Billed for the term" value={money(finance?.billedPesewas)} />
             <Row
-              label="Collected in the term"
+              label="Collected for the term"
               value={money(finance?.collected?.totalPesewas ?? (finance?.period ? 0 : null))}
             />
             <Row label="Collection rate" value={pct(finance?.collectionRate)} />

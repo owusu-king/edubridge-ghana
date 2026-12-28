@@ -74,6 +74,8 @@ const GRANTS = {
   "students.view_all": ["owner", "headteacher", "admin", "bursar", "nurse"],
   "students.manage": ["owner", "headteacher", "admin"],
   "students.medical": ["owner", "headteacher", "admin", "nurse"],
+  // Student ID cards (SID-06): seeing, issuing, printing and blocking them is the office's work.
+  "cards.manage": ["owner", "headteacher", "admin"],
   "school.settings.manage": ["owner", "admin"],
   "academics.manage": ["owner", "headteacher", "admin"],
   // Timetables: academic staff see every class's (and plan them with academics.manage); teachers see their
@@ -169,6 +171,8 @@ const GRANTS = {
   // teachers too, mark trips. Fares are fees: set with fees.manage.
   "transport.view": ["owner", "headteacher", "admin", "bursar", "transport_officer"],
   "transport.manage": ["owner", "headteacher", "admin", "transport_officer"],
+  // What was marked on past trips says where a child was and when, so the Accountant does not see it.
+  "transport.records": ["owner", "headteacher", "admin", "transport_officer"],
   "transport.trips": ["owner", "headteacher", "admin", "teacher", "transport_officer"],
   // Inventory, assets and procurement (R4-6): the office and the Accountant keep stock and the register; the
   // Proprietor approves purchases; anyone on staff reports what needs fixing.
@@ -237,6 +241,7 @@ export const PERMISSION_MODULES: Record<Permission, ModuleId> = {
   "students.view_all": "students",
   "students.manage": "students",
   "students.medical": "students",
+  "cards.manage": "students",
   "school.settings.manage": "school_core",
   "academics.manage": "academic_structure",
   "timetable.view": "timetable",
@@ -299,6 +304,7 @@ export const PERMISSION_MODULES: Record<Permission, ModuleId> = {
   "pickup.manage": "visitors_pickup",
   "transport.view": "transport",
   "transport.manage": "transport",
+  "transport.records": "transport",
   "transport.trips": "transport",
   "inventory.view": "inventory_assets",
   "inventory.manage": "inventory_assets",
@@ -332,6 +338,7 @@ export const READ_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
   "visitors.view",
   "pickup.view",
   "transport.view",
+  "transport.records",
   "inventory.view",
   "library.view",
   "boarding.view",
