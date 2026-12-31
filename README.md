@@ -10,7 +10,7 @@ Android and iOS apps later, sharing the same `/api/v1`.
 - [Roadmap](docs/11-DEVELOPMENT-ROADMAP.md) — milestones and how the code differs from `02`
 - [Status and handoff](docs/HANDOFF.md) — where the project stands and what comes next
 - [Deploying to production](setup/deployment.md) — the step-by-step procedure
-- [Free online demo](setup/free-demo.md) — the demo school on Render and Neon, for showing schools
+- [Free online demo](setup/free-demo.md) — the demo school on Vercel or Render, for showing schools
 
 ## Requirements
 

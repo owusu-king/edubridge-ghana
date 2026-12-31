@@ -1,15 +1,20 @@
 # Free online demo for showing schools
 
-Puts the made-up demo school online at no cost: the web app on Render's free plan (`render.yaml`), the database on
-Neon's free plan. The commands are for PowerShell, in the project folder. `<angle brackets>` mark values you fill in.
+Puts the made-up demo school online at no cost: the database on Neon's free plan, and the web app on either
+
+- **Vercel** (`vercel.json`): fast, on the free Hobby plan. Its terms allow personal or non-commercial use only, so use
+  it for a short private showing, not for selling to schools; or
+- **Render** (`render.yaml`): free for as long as you like, but slower and asleep between visits.
+
+The commands are for PowerShell, in the project folder. `<angle brackets>` mark values you fill in.
 
 **Never put a real school, student or parent on it.** It has no worker and no backups. A paying school gets a new
 deployment made with `setup/deployment.md`; the demo is never turned into one.
 
 ## 1. Push the code
 
-Commit and push the branch you want to show, including `render.yaml`. Render builds what is on GitHub, not what is on
-your PC.
+Commit and push the branch you want to show, including `vercel.json` and `render.yaml`. Both hosts build what is on
+GitHub, not what is on your PC. Vercel builds `main`, so merge the branch first.
 
 ## 2. Create the database on Neon
 
@@ -65,7 +70,34 @@ docker exec edubridge-db dropdb -U postgres edubridge_demo
 docker exec edubridge-db rm /tmp/edubridge-demo.dump
 ```
 
-## 5. Create the site on Render
+## 5a. Create the site on Vercel
+
+1. Sign up at vercel.com with GitHub and choose the free **Hobby** plan. Use the GitHub account
+   whose verified email is on your commits (`git log -1 --format=%ae`): on Hobby, Vercel refuses other authors.
+2. **Add New → Project**, import `edubridge-ghana` (allow access to that repository only) and name it
+   `edubridge-demo`.
+3. Under **Environment Variables**, add these. Never import `.env.local`: it holds your own keys and local addresses.
+
+   | Name                       | Value                                                                           |
+   | -------------------------- | ------------------------------------------------------------------------------- |
+   | `DATABASE_URL`             | `postgres://edubridge_app:<app password>@<neon host>/edubridge?sslmode=require` |
+   | `APP_URL`                  | `https://edubridge-demo.vercel.app` (no slash at the end)                       |
+   | `MFA_ENCRYPTION_KEY`       | a new key from the command below                                                |
+   | `MOBILE_MONEY_MOCK_SECRET` | another new key from the command below                                          |
+   | `MOBILE_MONEY_PROVIDER`    | `none`                                                                          |
+   | `DEMO_SCHOOL_SLUG`         | `demo-academy`                                                                  |
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
+
+4. **Deploy.** If Vercel gives the site a different address, correct `APP_URL` under **Settings → Environment
+   Variables** and redeploy.
+5. When you have finished showing it, delete the project. Every push to `main` publishes to it until you do.
+
+Then go to step 6.
+
+## 5b. Or create the site on Render
 
 1. Sign up at render.com with GitHub and allow access to the `edubridge-ghana` repository only.
 2. **New → Blueprint**, choose the repository and the branch from step 1. Render reads `render.yaml`. Check that the
@@ -88,14 +120,14 @@ docker exec edubridge-db rm /tmp/edubridge-demo.dump
 
 1. `https://<your address>/api/health` shows `{"status":"ok"}`.
 2. On the landing page, **Try the demo school** opens the school and looks right on a phone too.
-3. Visit limits need each visitor's real address. In Neon's SQL Editor, with the `edubridge` database selected, run
+3. Render only: visit limits need each visitor's real address. In Neon's SQL Editor, with the `edubridge` database selected, run
    `SELECT ip_address, created_at FROM sessions ORDER BY created_at DESC LIMIT 3;` and compare the top one with what
    whatismyipaddress.com shows (the IPv4 or the IPv6 address). If it differs, add `TRUSTED_PROXY_HOPS` = `2` on
    Render, deploy, visit again and check again; then try `3`.
 
 ## 7. Showing it to a school
 
-- **Open it five minutes early.** It sleeps after 15 minutes without visitors and takes a minute or more to wake.
+- **Open it five minutes early.** On Render it sleeps after 15 minutes without visitors and takes a minute or more to wake.
   Pages are slower than on a paid plan: a few seconds each.
 - **Give schools the "Try the demo school" button.** It lasts two hours and can change nothing. Keep the staff
   sign-ins for yourself: they can change the demo.
@@ -109,9 +141,9 @@ docker exec edubridge-db rm /tmp/edubridge-demo.dump
 ## 8. Later
 
 - **New version:** push it. If it has new files in `drizzle/`, run `npm run db:migrate` first in a new PowerShell window
-  with `$env:MIGRATION_DATABASE_URL` set to the `$neon` address from step 4. Then choose **Manual Deploy** on Render.
-  Pushing alone publishes nothing.
+  with `$env:MIGRATION_DATABASE_URL` set to the `$neon` address from step 4. Then choose **Manual Deploy** on Render,
+  where pushing alone publishes nothing. Vercel publishes each push to `main` by itself.
 - **Fresh data:** the demo's dates grow old. In Neon run `DROP DATABASE edubridge WITH (FORCE);`, then
   `CREATE DATABASE edubridge OWNER edubridge_owner;` (each on its own), and repeat steps 3 and 4. This also deletes any
   "Book a visit" requests.
-- **Closing it:** delete the service on Render and the project on Neon.
+- **Closing it:** delete the project on Vercel or the service on Render, and the project on Neon.
