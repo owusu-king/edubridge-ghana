@@ -20,21 +20,15 @@ export default async function EnquiriesPage() {
   const rows = await listEnquiries(db());
   const waiting = rows.filter((r) => !r.handledAt).length;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Enquiries"
         description={
-          rows.length
-            ? `${waiting} waiting for a reply. Schools that asked for a visit on the landing page.`
-            : "Schools that ask for a visit on the landing page appear here."
+          rows.length ? `${waiting} waiting for a reply.` : "From “Book a demo” on the landing page."
         }
       />
       {rows.length === 0 ? (
-        <EmptyState
-          icon={<Inbox />}
-          title="No enquiries yet"
-          description="When a school fills in “Book a visit” on the landing page, its details arrive here."
-        />
+        <EmptyState icon={<Inbox />} title="No enquiries yet" description="Requests appear here." />
       ) : (
         <TableFrame>
           <Table>
@@ -42,8 +36,8 @@ export default async function EnquiriesPage() {
               <tr>
                 <TH>School</TH>
                 <TH>Contact</TH>
-                <TH>Students</TH>
-                <TH>Received</TH>
+                <TH className="hidden md:table-cell">Students</TH>
+                <TH className="hidden md:table-cell">Received</TH>
                 <TH>
                   <span className="sr-only">Status</span>
                 </TH>
@@ -77,8 +71,10 @@ export default async function EnquiriesPage() {
                       )}
                     </p>
                   </TD>
-                  <TD>{enquirySizeLabel(r.students)}</TD>
-                  <TD className="whitespace-nowrap">{formatDateTime(r.createdAt, "Africa/Accra")}</TD>
+                  <TD className="hidden md:table-cell">{enquirySizeLabel(r.students)}</TD>
+                  <TD className="hidden whitespace-nowrap md:table-cell">
+                    {formatDateTime(r.createdAt, "Africa/Accra")}
+                  </TD>
                   <TD className="text-right">
                     {r.handledAt ? (
                       <span className="text-sm text-ink-3">
@@ -86,7 +82,9 @@ export default async function EnquiriesPage() {
                       </span>
                     ) : (
                       <div className="flex items-center justify-end gap-3">
-                        <Badge tone="caution">Waiting</Badge>
+                        <Badge tone="caution" className="hidden sm:inline-flex">
+                          Waiting
+                        </Badge>
                         <ActionButton
                           action={markHandledAction.bind(null, r.id)}
                           label="Mark handled"

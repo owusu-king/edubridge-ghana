@@ -36,7 +36,7 @@ export async function saveVoidPolicyAction(
     return toFormError(error, formData);
   }
   revalidatePath(schoolPath(slug), "layout");
-  return { status: "success", message: "Saved. It applies from each person's next page." };
+  return { status: "success", message: "Saved. Applies from each person's next page." };
 }
 
 export async function saveOfflineReceiptsAction(

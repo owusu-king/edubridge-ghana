@@ -37,12 +37,10 @@ export function useNfcSupported(): boolean {
 /** What to tell someone when the phone's NFC could not be used. */
 export function nfcProblem(error: unknown): string {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError")
-    return "This phone does not let EduBridge use NFC. Allow it in the browser's settings for this site.";
+  if (name === "NotAllowedError") return "NFC blocked. Allow it in the browser's settings for this site.";
   if (name === "NotSupportedError") return "This phone cannot read NFC cards.";
-  if (name === "NotReadableError")
-    return "NFC is turned off. Turn it on in the phone's settings, then try again.";
-  return "The card could not be reached. Hold it still against the back of the phone and try again.";
+  if (name === "NotReadableError") return "NFC is off. Turn it on in the phone's settings, then try again.";
+  return "Card not read. Hold it still against the back of the phone.";
 }
 
 /**

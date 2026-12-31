@@ -41,9 +41,8 @@ export function MobileMoneyDialog({
           Request Mobile Money
         </>
       }
-      triggerSize="sm"
       title="Request Mobile Money"
-      description={`The payer approves the payment for ${studentName} on their phone with their PIN. The receipt is issued once the network confirms it.`}
+      description={`${studentName}'s payer approves with their PIN. The receipt follows once the network confirms.`}
       submitLabel="Send prompt"
       action={action}
     >

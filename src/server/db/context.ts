@@ -30,8 +30,7 @@ export async function setTenantContext(tx: Transaction, scope: TenantScope): Pro
 }
 
 /** Shown when a demo visitor tries to change something (the database refused it: see setTenantContext). */
-export const DEMO_VIEW_ONLY =
-  "This is the demo school: you can look round everything, but changes are switched off.";
+export const DEMO_VIEW_ONLY = "Demo school: look round freely, but changes are off.";
 
 export async function withTenant<T>(
   database: Database,
@@ -66,7 +65,7 @@ function explainDatabaseError(error: unknown): unknown {
   if (locked)
     return new DomainError(
       "period_locked",
-      `The books are closed up to ${locked[1]}. Use a later date, or ask the Proprietor to reopen the period.`,
+      `Books are closed to ${locked[1]}. Use a later date, or ask the Proprietor to reopen.`,
     );
   return error;
 }

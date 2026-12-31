@@ -86,3 +86,11 @@ export function localToUtc(local: string, timeZone: string): Date {
   const zoned = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
   return new Date(asUtc.getTime() - (zoned - asUtc.getTime()));
 }
+
+/** "Good morning", "Good afternoon" or "Good evening", by the school's own clock. */
+export function greeting(timeZone: string, now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(now),
+  );
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { allowed, ROLE_LABELS } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { db } from "@/server/db/client";
@@ -19,31 +19,29 @@ export default async function SecuritySettingsPage({ params }: { params: Promise
   if (!allowed(ctx, "security.manage")) notFound();
   const preferences = await getSchoolPreferences(db(), ctx);
   return (
-    <div className="space-y-12">
-      <Section
+    <SettingRows>
+      <SettingRow
         title="Two-step verification"
-        description="Recommended for anyone who can see fees or change who has access. Proprietors can change this policy."
+        description="Recommended for anyone who sees fees or manages access. Only Proprietors can change this."
       >
-        <div className="max-w-xl">
-          <MfaPolicyForm
-            action={saveMfaPolicyAction.bind(null, ctx.tenant.slug)}
-            options={POLICY_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
-            selected={ctx.tenant.mfaRequiredRoles}
-          />
-        </div>
-      </Section>
-      <Section
+        <MfaPolicyForm
+          action={saveMfaPolicyAction.bind(null, ctx.tenant.slug)}
+          options={POLICY_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+          selected={ctx.tenant.mfaRequiredRoles}
+        />
+      </SettingRow>
+      <SettingRow
         title="Voiding receipts"
-        description="Who may void a receipt issued by mistake. The payment stays on record, marked void, with the reason."
+        description="The payment stays on record, marked void with the reason."
       >
         <VoidPolicyForm
           action={saveVoidPolicyAction.bind(null, ctx.tenant.slug)}
           accountantsCanVoid={preferences.accountantsCanVoid}
         />
-      </Section>
-      <Section
+      </SettingRow>
+      <SettingRow
         title="Payments without a connection"
-        description="Lets Accountants take payments when the internet is down. The payer gets a provisional receipt on the spot; the official receipt, with the school's next receipt number, is issued as soon as the device reconnects."
+        description="Accountants give a provisional receipt while offline. The official receipt follows on reconnecting."
       >
         <SwitchesForm
           action={saveOfflineReceiptsAction.bind(null, ctx.tenant.slug)}
@@ -51,12 +49,12 @@ export default async function SecuritySettingsPage({ params }: { params: Promise
             {
               name: "offlineReceiptsEnabled",
               label: "Allow provisional receipts offline",
-              note: "Off by default. Provisional receipts are marked as such; amounts reach the ledger only when they are sent, and each is audited.",
+              note: "Off by default. Amounts reach the ledger only once sent, and each is audited.",
               checked: preferences.offlineReceiptsEnabled,
             },
           ]}
         />
-      </Section>
-    </div>
+      </SettingRow>
+    </SettingRows>
   );
 }

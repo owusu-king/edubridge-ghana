@@ -138,7 +138,7 @@ async function timePages(owner: Database, slug: string, baseUrl: string) {
   for (const path of paths) {
     const r = await timePage(baseUrl, path, cookie);
     console.log(
-      `  ${`${Math.round(r.median)} ms`.padStart(8)} ${`${Math.round(r.max)} ms`.padStart(8)} ${`${r.kb} KB`.padStart(7)}  ${String(r.status).padEnd(6)}  ${path.replace(s, "") || "/ (Command Center)"}`,
+      `  ${`${Math.round(r.median)} ms`.padStart(8)} ${`${Math.round(r.max)} ms`.padStart(8)} ${`${r.kb} KB`.padStart(7)}  ${String(r.status).padEnd(6)}  ${path.replace(s, "") || "/ (Home)"}`,
     );
   }
 }

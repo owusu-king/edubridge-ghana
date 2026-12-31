@@ -257,7 +257,7 @@ export async function addSuggestedLeaveTypesAction(slug: string, _prev: FormStat
     revalidatePath(schoolPath(slug, "staff/settings"));
     return {
       status: "success",
-      message: added ? `${added} leave types added.` : "The school has them all already.",
+      message: added ? `${added} leave types added.` : "All added already.",
     };
   } catch (error) {
     return toFormError(error);
@@ -283,7 +283,7 @@ export async function saveStaffDayAction(
     return {
       status: "success",
       message: result.conflicts.length
-        ? `${result.saved} saved. ${result.conflicts.length} changed meanwhile: check them below.`
+        ? `${result.saved} saved. ${result.conflicts.length} changed meanwhile: check below.`
         : `${result.saved} saved.`,
       data: result,
     };

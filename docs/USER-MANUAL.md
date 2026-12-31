@@ -18,7 +18,7 @@ Forgot your password? Click **Forgotten your password?** on the sign-in page and
 ### Turn on two-step verification (strongly advised)
 
 1. Click your initials (top right) → **Your account** → **Security**.
-2. Click **Set up two-step verification**.
+2. Under **Two-step verification**, click **Set up**.
 3. Scan the picture with an authenticator app (Google Authenticator, Microsoft Authenticator).
 4. Type the code from the app in **Code from your app**. Click **Turn on**.
 5. Write down the recovery codes and keep them safe. Click **I have saved them**.
@@ -27,8 +27,12 @@ Forgot your password? Click **Forgotten your password?** on the sign-in page and
 
 - The menu on the left holds every page you can use. Click a heading (**Academics**, **Finance**…) to open or
   close it.
-- To jump anywhere fast, press **Ctrl + K** (or click **Find…**) and type a page or a student's name.
+- To jump anywhere fast, press **Ctrl + K** (or click the magnifying glass: bottom of the menu, or top of the screen on
+  a phone) and type a page, a student, a parent, a staff member or a receipt number.
+- In the search bar, the pointer button lets you click a student on the page to go straight to their fees, messages or
+  records.
 - On a phone, tap **☰** (top left) to open the menu.
+- The sun or moon beside your initials changes between light, dark and your device's setting.
 
 ### Put EduBridge on your phone or computer
 
@@ -49,7 +53,7 @@ Click your initials → **Sign out**. Always sign out on a shared computer.
 
 ### Set up the school (first days)
 
-1. On the **Command Center**, click **Continue setup**.
+1. On **Home**, click **Continue setup**.
 2. Do each step in order: calendar, classes, fees, staff, students. Each step shows who can do it.
 
 ### Invite your staff
@@ -59,22 +63,22 @@ Click your initials → **Sign out**. Always sign out on a shared computer.
 3. Choose **All campuses** or **Only selected campuses**. Click **Create invitation**.
 4. Send them the **Invitation link**. Click **Done**.
 
-To change someone's role, click **Edit access** on their row. To stop someone, click **Suspend**.
+To change someone's role, click **⋯** on their row → **Edit access**. To stop someone: **⋯** → **Suspend**.
 
 ### Other things only you do
 
-| To…                                      | Go to                                                          |
-| ---------------------------------------- | -------------------------------------------------------------- |
-| Add or rename a campus                   | **Administration → Campuses**                                  |
-| See your plan, SMS use and pay invoices  | **Administration → Plan**                                      |
-| See who changed what                     | **Administration → Audit log**                                 |
-| Change the school name, logo or contacts | **Settings → School → Profile**                                |
-| Require two-step verification for roles  | **Settings → Security and privacy → Security**                 |
-| Let EduBridge support look in, for a while | **Settings → Security and privacy → Support access**         |
-| Turn the assistant on or off             | **Settings → Preferences → Assistant**                         |
-| Download all the school's records        | **Settings → Data export**                                     |
-| Approve the month's pay                  | **Finance → Payroll** → open the month → **Approve**           |
-| Approve refunds and other requests       | **Finance → Fees → Controls → Refunds and approvals**          |
+| To…                                        | Go to                                                 |
+| ------------------------------------------ | ----------------------------------------------------- |
+| Add or rename a campus                     | **Administration → Campuses**                         |
+| See your plan, SMS use and pay invoices    | **Administration → Plan**                             |
+| See who changed what                       | **Administration → Audit log**                        |
+| Change the school name, logo or contacts   | **Settings → Profile**                                |
+| Require two-step verification for roles    | **Settings → Security**                               |
+| Let EduBridge support look in, for a while | **Settings → More → Support access**                  |
+| Turn the assistant on or off               | **Settings → More → Assistant**                       |
+| Download all the school's records          | **Settings → More → Data export**                     |
+| Approve the month's pay                    | **Finance → Payroll** → open the month → **Approve**  |
+| Approve refunds and other requests         | **Finance → Fees → More → Refunds and approvals**     |
 
 ---
 
@@ -82,15 +86,17 @@ To change someone's role, click **Edit access** on their row. To stop someone, c
 
 ### Set up the school year
 
-**Settings → Calendar** (Proprietors: **Settings → School → Calendar**) → **Add academic year** → fill in the
-terms → save. Add holidays on the same page.
+**Settings → Calendar** → **Add academic year** → fill in the
+terms → save. Then **Holidays** → **Public holidays** adds Ghana's holidays for a year, and **Add holiday** adds your
+own. When a new term starts, click **⋯** beside it → **Make current**.
 
 ### Approve and print report cards
 
-1. **Academics → Assessment** → click the class → click the student.
-2. Check the marks. Type **Conduct** and the **Head teacher's remark**. Click **Save report card**.
+1. **Academics → Assessment** → click the class → **Report cards** → click the student.
+2. Check the marks. Type **Conduct** and the **Head teacher's remark**. Click **Save**.
 3. Click **Publish this report card** → **Publish**. Families can now see it.
-4. To print a whole class: open the class → **Print report cards** → **Prepare PDF** → download the PDF.
+4. To correct a published card: open it → **⋯** → **Withdraw report card**. Publish it again when ready.
+5. To print a whole class: open the class → **Print report cards** → **Prepare PDF** → download the PDF.
 
 ### Post an announcement
 
@@ -100,7 +106,7 @@ terms → save. Add holidays on the same page.
 
 ### Decide on leave
 
-**People → Leave** → under **Waiting for a decision**, click **Approve** or **Decline**.
+**People → Leave** → **Staff** → under **Waiting for a decision**, click **Approve** or **Decline**.
 
 ---
 
@@ -115,7 +121,7 @@ terms → save. Add holidays on the same page.
 
 ### Add many students at once
 
-**Students** → **Import** → **Download template** → fill it in Excel → **Spreadsheet file** → **Read file** →
+**Students** → **More** → **Import** → **Download template** → fill it in Excel → **Spreadsheet file** → **Read file** →
 **Check rows** → **Import**.
 
 ### Add a parent or guardian
@@ -125,16 +131,17 @@ parent signs in.
 
 ### Change a student's class or status
 
-Open the student → **Change class**, or **Change status** (for example **Withdrawn**, with a reason).
+Open the student → **⋯** beside **Edit details** → **Change class**, or **Change status** (for example **Withdrawn**,
+with a reason).
 
 ### ID cards
 
 1. Check that the school's phone number is set (**Settings → Profile**). It is printed on the back of every card.
-2. **Students** → **ID cards** → choose the class → **Show**. Students who need a photo are marked; add it on the
-   student's page first.
+2. **Students** → **More** → **ID cards** → choose the class. Students who need a photo are marked; add it
+   on the student's page first (**Records**).
 3. Click **Issue cards**, then **Print**. Choose **For a card printer or print shop**, or **On A4 paper at school**
    (cut out, fold and laminate). The file is in your downloads.
-4. Card lost or damaged? Click **Block** next to the student, say why, and leave **Issue a new card** ticked. The old
+4. Card lost or damaged? Click **⋯** next to the student → **Block card**, say why, and leave **Issue a new card** ticked. The old
    card never works again. If the school charges for a new one, the Accountant adds it to the student's fee account.
 
 **Cards that children tap** (schools with Transport). The printed square code already works on the bus. To use NFC
@@ -142,14 +149,14 @@ cards too, open **ID cards** in Chrome on an Android phone with NFC:
 
 1. Click **Write** next to the student → **Write a card**. Hold a blank card (NTAG213 or NTAG215) flat against the back
    of the phone.
-2. Lift it, then hold it there again. Wait for "reads back correctly".
+2. Lift it, then hold it there again. Wait for "Card checked and ready".
 3. **Lock the card** stops anyone changing it. This is permanent, so use it only when the card is right.
 
 ### Visitors and pickup
 
 - **Operations → Gate → Visitors** → **Sign in a visitor** → name, purpose, who they visit → **Sign in**. When
   they leave, click **Sign out** on their row.
-- **Gate → Pickup** → choose the class → **Show** → click **Release** next to the child when they are collected.
+- **Gate → Pickup** → choose the class → click **Release** next to the child when they are collected.
   Only people on the child's list may collect them.
 
 ### School buses
@@ -170,8 +177,8 @@ cards too, open **ID cards** in Chrome on an Android phone with NFC:
 
 ### Set the fees (start of term)
 
-1. **Finance → Fees → Fee structure → Fee items**: add each fee (tuition, PTA…).
-2. **Fee structure → Fees by level**: set the amount for each level.
+1. **Finance → Fees → More → Fee items**: add each fee (tuition, PTA…).
+2. **Fees → Fees by level**: set the amount for each level.
 3. Under **Billing**, click **Bill … students** and confirm. Each student now owes the term's fees.
 
 ### Record a payment (cash, bank, Mobile Money)
@@ -184,24 +191,32 @@ cards too, open **ID cards** in Chrome on an Android phone with NFC:
 
 ### Ask a parent to pay by Mobile Money
 
-Open the student → **Request Mobile Money** → amount and the **Payer's Mobile Money number** → **Send prompt**.
+Open the student → **Fees** → **Request Mobile Money** → amount and the **Payer's Mobile Money number** → **Send prompt**.
 The parent approves on their phone; the receipt is made by itself.
 
 ### Remind families who owe
 
-1. **Fees → Balances → Owing**. Choose a **Class** and click **Filter** if you want.
-2. Tick the students. Click **Send SMS reminder** → **Send reminder**. (One reminder per family per day.)
+1. **Fees → Owing**. Choose a **Class** if you want.
+2. Tick the students. Click **Send reminder** at the top right and confirm. (One reminder per family per day.)
 
 ### Mistakes and refunds
 
-- Wrong charge: on the student's statement click **Reverse** and give a reason. Nothing is deleted.
-- Wrong receipt: open it → **Void receipt** (if the Proprietor allows you). The record stays, marked void.
-- Refund: open the student → **Request a refund**. The Proprietor approves it.
+- Wrong charge: open the student → **Fees**; in the statement click **Reverse** and give a reason. Nothing is deleted.
+- Wrong receipt: open it → **⋯** → **Void receipt** (if the Proprietor allows you). The record stays, marked void.
+- Refund: open the student → **Fees** → **Request a refund**. The Proprietor approves it.
 
 ### Reports
 
-**Fees → Reports** for what is owed and collected. **Fees → Payments** for each day's money.
+**Fees → Reports** for what is **Owed**, **Collected** and **Billed**. **Fees → Payments** for each day's money, or
+**Period** for totals.
 Money paid between terms counts towards the next term.
+
+### The school's own money
+
+- **Finance → Finances → Cash to bank**: tick the receipts you banked, choose the account → **Record deposit**.
+- **Expenses** → **Record an expense**. From the Proprietor's **Approval limit** up, it waits for approval.
+- **Bank statements** → **Import statement** (CSV). Then **Match** or **Explain** any line left over.
+- **Finance → Payroll** → **Prepare payroll** → choose the month → **Prepare**. The Proprietor approves it.
 
 ---
 
@@ -221,11 +236,11 @@ Money paid between terms counts towards the next term.
 
 ### Write report card remarks
 
-**Assessment** → your class → the student → **Class teacher's remark** → **Save report card**.
+**Assessment** → your class → **Report cards** → the student → **Class teacher's remark** → **Save**.
 
 ### Ask for leave
 
-**People → Leave** → **Ask for leave** → dates and type → **Send request**.
+**People → Leave** → **Ask for leave** (under **Yours** if you see tabs) → dates and type → **Send request**.
 
 ### On the school bus
 
@@ -242,7 +257,7 @@ Money paid between terms counts towards the next term.
 
 ### Worried about a child?
 
-**Operations → Safeguarding** → fill in **Report a concern** → **Send to the safeguarding leads**. Only the
+**Operations → Safeguarding** → fill in **Report a concern** → **Send report**. Only the
 safeguarding leads can read it.
 
 ### Your payslip
@@ -264,11 +279,11 @@ To install it like an app: in your browser menu choose **Add to Home Screen**.
 
 ## 8. When something goes wrong
 
-| Problem                               | What to do                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------------- |
-| "Page not found" on a page you used to open | Your role does not allow it. Ask your Proprietor or administrator.           |
-| You cannot sign in                    | Click **Forgotten your password?**. Lost your phone? Use a recovery code.          |
-| A parent gets no code                 | Check the guardian's phone number on the student's page.                           |
-| **Not sent yet** stays on the screen  | Wait for the internet to return, keep the page open. It sends by itself.           |
-| A payment was recorded twice          | Do not record again. Void one receipt (see section 5) and tell the Proprietor.     |
-| Anything else                         | Tell your Proprietor. They can let EduBridge support look in (section 2).          |
+| Problem                                     | What to do                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| "Page not found" on a page you used to open | Your role does not allow it. Ask your Proprietor or administrator.             |
+| You cannot sign in                          | Click **Forgotten your password?**. Lost your phone? Use a recovery code.      |
+| A parent gets no code                       | Check the guardian's phone number on the student's page.                       |
+| **Not sent yet** stays on the screen        | Wait for the internet to return, keep the page open. It sends by itself.       |
+| A payment was recorded twice                | Do not record again. Void one receipt (see section 5) and tell the Proprietor. |
+| Anything else                               | Tell your Proprietor. They can let EduBridge support look in (section 2).      |

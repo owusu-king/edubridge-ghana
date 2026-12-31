@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, openStudentTab, signIn } from "./helpers";
 
 const cedis = (text: string) => Number(text.replace(/[^\d.]/g, ""));
 
@@ -11,20 +11,28 @@ test("the head teacher sees balances but cannot record payments", async ({ page 
   // Seeded: Kwame paid the full term by Mobile Money. Search, as other tests add students to the list.
   const search = page.getByLabel("Search by name or admission number");
   await search.fill("Kwame Mensah");
-  await page.getByRole("button", { name: "Search" }).click();
   await expect(balances.getByRole("row", { name: /Kwame Mensah.*Paid up/ })).toBeVisible();
   await search.fill("Fiifi");
-  await page.getByRole("button", { name: "Search" }).click();
   await expect(balances.getByRole("row")).toHaveCount(2);
 
   await page.goto(`${SCHOOL.path}/fees/payments?date=2026-09-10`);
   await expect(page.getByRole("heading", { name: "Received 10 Sept 2026: GH₵1,140.00" })).toBeVisible();
+  // Another day, or a period, shows as soon as it is chosen.
+  await page.getByLabel("Day", { exact: true }).fill("2026-09-14");
+  await expect(page.getByRole("heading", { name: /^Received 14 Sept 2026/ })).toBeVisible();
+  await page.getByRole("link", { name: "Period", exact: true }).click();
+  await page.getByLabel("To", { exact: true }).fill("2026-09-15");
+  await page.getByLabel("From", { exact: true }).fill("2026-09-10");
+  await expect(page.getByRole("heading", { name: /^Received 10 Sept 2026 to 15 Sept 2026/ })).toBeVisible();
+  await page.getByRole("link", { name: "10 Sept 2026" }).click();
   await page.getByRole("link", { name: "R000002" }).click();
   await expect(page.getByRole("heading", { name: /Payment receipt R000002/ })).toBeVisible();
   await expect(page.getByText("MM260910.0931.C11427")).toBeVisible();
   await expect(page.getByRole("button", { name: "Void receipt" })).toHaveCount(0);
 
+  // The receipt leads to the student's fees, read-only here.
   await page.getByRole("link", { name: "Kwame Mensah" }).click();
+  await expect(page.getByRole("table", { name: "Fee statement for Kwame Mensah" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Record payment" })).toHaveCount(0);
 });
 
@@ -34,6 +42,7 @@ test.describe("as the accountant", () => {
   test("an accountant records a Mobile Money payment and gets a receipt", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/students?q=Yaw%20Darko`);
     await page.getByRole("link", { name: "Yaw Darko" }).click();
+    await openStudentTab(page, "Fees");
     const owed = page.getByText(/^GH₵[\d,]+\.\d{2} owed$|^Nothing owed$|in credit$/);
     const before = (await owed.innerText()).includes("credit")
       ? -cedis(await owed.innerText())

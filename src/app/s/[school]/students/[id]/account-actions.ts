@@ -135,7 +135,7 @@ export async function addConcessionAction(
         kind: formData.get("kind"),
         value: formData.get("value") ?? "",
       }),
-    "Discount added. It applies when the term is next billed.",
+    "Discount added. It applies at the next billing.",
   );
 }
 
@@ -214,14 +214,14 @@ export async function requestMobileMoneyAction(
   return {
     status: "success",
     message: unconfirmed
-      ? "The network did not confirm the prompt was sent. Check its status in a few minutes."
-      : "Prompt sent. Check its status once the payer has approved it.",
+      ? "The network did not confirm the prompt. Check again in a few minutes."
+      : "Prompt sent. Check again once the payer approves.",
   };
 }
 
 const CHECK_MESSAGES = {
-  pending: "Still waiting for the payer to approve.",
-  expired: "No answer yet. You can send a new prompt.",
+  pending: "Still waiting for approval.",
+  expired: "No answer. You can send a new prompt.",
   successful: "Paid.",
   failed: "Not paid.",
   needs_review: "Held for review.",

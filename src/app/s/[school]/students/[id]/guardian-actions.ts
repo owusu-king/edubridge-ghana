@@ -48,9 +48,7 @@ export async function addGuardianAction(
       relationship: formData.get("relationship"),
       isPrimary: formData.get("isPrimary"),
     });
-    return result.linkedExisting
-      ? "Linked to the existing guardian with this phone number."
-      : "Guardian added.";
+    return result.linkedExisting ? "Linked to the guardian who has this number." : "Guardian added.";
   });
 }
 
@@ -95,7 +93,7 @@ export async function setParentAccessAction(
 ) {
   return run(slug, null, async (ctx) => {
     await setParentAccess(db(), ctx, guardianId, { blocked });
-    return blocked ? "They can no longer use the parent view." : "They can use the parent view again.";
+    return blocked ? "Parent view blocked." : "Parent view allowed.";
   });
 }
 

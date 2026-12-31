@@ -10,9 +10,10 @@ test("the class teacher's report card says suggestions are not available while A
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/assessment`);
   await page.goto(`${SCHOOL.path}/assessment`);
   await page.getByRole("link", { name: "Basic 4A" }).click();
+  await page.getByRole("link", { name: "Report cards" }).click();
   await page.getByRole("link", { name: "Esi Quaye" }).click();
   await expect(page.getByRole("heading", { name: /Esi Quaye/ })).toBeVisible();
-  await expect(page.getByText(/Suggested remarks are not available: AI is not switched on/)).toBeVisible();
+  await expect(page.getByText(/Suggestions unavailable: AI is not switched on/)).toBeVisible();
   await expect(page.getByLabel("Class teacher's remark")).toBeEditable();
 });
 
@@ -21,8 +22,8 @@ test("the announcement form offers drafting, and says why it is not available", 
   await page.goto(`${SCHOOL.path}/announcements`);
   await page.getByRole("button", { name: "New announcement" }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByText("Draft it from a few points").click();
-  await expect(dialog.getByText(/Drafting is not available: AI is not switched on/)).toBeVisible();
+  await dialog.getByText("Draft with AI").click();
+  await expect(dialog.getByText(/Drafting is unavailable: AI is not switched on/)).toBeVisible();
   await expect(dialog.getByLabel("Title", { exact: true })).toBeEditable();
 });
 

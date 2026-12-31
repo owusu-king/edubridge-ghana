@@ -2,9 +2,11 @@
 
 import { Plus } from "lucide-react";
 import { STATUS_CHANGES, STUDENT_STATUS_LABELS, type StudentStatus } from "@/lib/students";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Disclosure } from "@/components/ui/disclosure";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { useLinkedDialog } from "@/components/ui/use-linked-dialog";
 import type { ReactNode } from "react";
 import type { FormState } from "@/web/forms";
 import type { RegisterState } from "./actions";
@@ -105,10 +107,10 @@ function StudentFields({
         </Field>
         <Field label="Date of birth" optional error={e.dateOfBirth}>
           {(p) => (
-            <Input
+            <DateInput
+              birthday
               {...p}
               name="dateOfBirth"
-              type="date"
               defaultValue={v.dateOfBirth ?? defaults.dateOfBirth ?? ""}
             />
           )}
@@ -205,7 +207,7 @@ export function GuardianFields({
         )}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Phone number" description="For example 024 123 4567." error={e[name("phone")]}>
+        <Field label="Phone number" description="Such as 024 123 4567." error={e[name("phone")]}>
           {(p) => (
             <Input
               {...p}
@@ -277,13 +279,15 @@ export function AddStudentDialog({
   defaultClassId?: string;
 }) {
   const queue = useRegistrationQueue();
+  // "Add student" in the search opens this form (?add=1).
+  const linked = useLinkedDialog("add");
   async function submit(prev: RegisterState, formData: FormData): Promise<RegisterState> {
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     if (!queue || formData.get("registerOffline") !== "on") {
       if (offline)
         return {
           status: "error",
-          message: "There is no connection. Tick “Register offline” to keep this child on this device.",
+          message: "No connection. Tick “Register offline” to keep this child on this device.",
           values: typedValues(formData),
         };
       return action(prev, formData);
@@ -296,9 +300,9 @@ export function AddStudentDialog({
     const guardianName = text("guardianFullName");
     const guardianPhone = text("guardianPhone");
     if (guardianName && !guardianPhone)
-      fieldErrors.guardianPhone = "Enter the guardian's phone number, or leave the guardian empty.";
+      fieldErrors.guardianPhone = "Enter the phone number, or leave the guardian empty.";
     if (guardianPhone && !guardianName)
-      fieldErrors.guardianFullName = "Enter the guardian's name, or leave the guardian empty.";
+      fieldErrors.guardianFullName = "Enter the name, or leave the guardian empty.";
     if (Object.keys(fieldErrors).length)
       return {
         status: "error",
@@ -331,7 +335,7 @@ export function AddStudentDialog({
       status: "success",
       message: navigator.onLine
         ? `${name} is being registered.`
-        : `${name} is kept on this device and will be registered when you are back online.`,
+        : `${name} is kept on this device and will be registered when you reconnect.`,
     };
   }
 
@@ -345,6 +349,7 @@ export function AddStudentDialog({
       }
       triggerVariant="primary"
       title="Add a student"
+      {...linked}
       submitLabel="Add student"
       size="lg"
       action={submit}
@@ -354,7 +359,7 @@ export function AddStudentDialog({
           {state.data?.duplicates.length ? (
             <div className="space-y-3 rounded-lg border border-caution/25 bg-caution-soft px-4 py-3">
               <p className="text-sm text-ink">
-                <strong className="font-semibold">This child may already be on record:</strong>
+                <strong className="font-semibold">Possible duplicate:</strong>
               </p>
               <ul className="space-y-0.5 text-sm text-ink-2">
                 {state.data.duplicates.map((d) => (
@@ -366,8 +371,8 @@ export function AddStudentDialog({
                 ))}
               </ul>
               <label className="flex items-start gap-2.5 text-sm text-ink">
-                <input type="checkbox" name="confirmDuplicate" className="mt-0.5 size-4 accent-accent" />
-                This is a different child. Add them anyway.
+                <input type="checkbox" name="confirmDuplicate" className="mt-0.5 size-4 accent-accent" />A
+                different child: add anyway
               </label>
             </div>
           ) : null}
@@ -396,8 +401,7 @@ export function AddStudentDialog({
               <span>
                 Register offline
                 <span className="block text-sm text-ink-3">
-                  Keep this child on this device and send them to the school when there is a connection, for a
-                  weak connection or an admissions day. The school gives the admission number.
+                  Kept on this device until you reconnect. The school then gives the admission number.
                 </span>
               </span>
             </label>
@@ -427,14 +431,20 @@ export function ChangeClassDialog({
   action,
   classes,
   currentClassId,
+  open,
+  onOpenChange,
 }: {
   action: Action;
   classes: ClassOption[];
   currentClassId?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   return (
     <FormDialog
-      trigger={currentClassId ? "Change class" : "Place in a class"}
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
       title={currentClassId ? "Change class" : "Place in a class"}
       submitLabel="Save"
       action={action}
@@ -455,18 +465,23 @@ export function StatusDialog({
   action,
   status,
   name,
+  open,
+  onOpenChange,
 }: {
   action: Action;
   status: StudentStatus;
   name: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   const choices = STATUS_CHANGES[status];
   return (
     <FormDialog
-      trigger={status === "active" ? "Change status" : "Reactivate or change"}
-      triggerVariant="ghost"
-      title={`Change the status of ${name}`}
-      description="Suspended students stay in their class. Students who leave (withdrawn, transferred, graduated) leave this term's class; their records are kept."
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Change ${name}'s status`}
+      description="Suspended students stay in their class. Leavers leave this term's class; their records are kept."
       submitLabel="Change status"
       action={action}
     >

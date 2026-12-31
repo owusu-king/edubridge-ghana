@@ -17,6 +17,15 @@ export const metadata: Metadata = {
  */
 export default async function ParentLayout({ children }: { children: ReactNode }) {
   const session = await getParentSession();
+  const notice = <OfflineNotice renderedAt={new Date().toISOString()} />;
+  // Signed out, only the sign-in pages open (every other page sends the parent there), and they have their own frame.
+  if (!session)
+    return (
+      <>
+        {notice}
+        {children}
+      </>
+    );
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line bg-surface">
@@ -24,23 +33,19 @@ export default async function ParentLayout({ children }: { children: ReactNode }
           <Link href={"/p" as Route} className="rounded-md" aria-label="EduBridge for parents, home">
             <Wordmark />
           </Link>
-          {session && (
-            <form action={signOutParentAction}>
-              <button
-                type="submit"
-                className="-mr-2 inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-critical hover:bg-critical-soft"
-              >
-                Sign out
-              </button>
-            </form>
-          )}
+          <form action={signOutParentAction}>
+            <button
+              type="submit"
+              className="-mr-2 inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-critical hover:bg-critical-soft"
+            >
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
-      <OfflineNotice renderedAt={new Date().toISOString()} />
+      {notice}
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:py-8">{children}</main>
-      <footer className="mx-auto w-full max-w-xl px-4 pb-6 text-xs text-ink-3">
-        EduBridge · Fees and school information for parents
-      </footer>
+      <footer className="mx-auto w-full max-w-xl px-4 pb-6 text-xs text-ink-3">EduBridge for parents</footer>
     </div>
   );
 }

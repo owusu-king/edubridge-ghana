@@ -33,10 +33,7 @@ export async function queueBillingNotices(
     .where(eq(tenants.id, tenantId));
   if (!tenant || tenant.isDemo) return 0;
   if ((await readBillingState(tx, tenant)).state === "limited")
-    throw new DomainError(
-      "sms_paused",
-      "SMS to families are paused while an EduBridge invoice is overdue. Bill without SMS.",
-    );
+    throw new DomainError("sms_paused", "SMS are paused: an EduBridge invoice is overdue. Bill without SMS.");
   const contacts = await contactsFor(tx, { tenant }, studentIds);
   const reach = studentIds.filter((id) => contacts.get(id)?.phone);
   if (reach.length === 0) return 0;
@@ -72,7 +69,7 @@ export async function queueBillingNotices(
   if (left !== null && left < need)
     throw new DomainError(
       "sms_limit",
-      `Telling every family needs ${need} SMS, and your plan has ${left} left this month. Bill without SMS.`,
+      `This needs ${need} SMS; your plan has ${left} left this month. Bill without SMS.`,
     );
   for (const row of rows) {
     const outboxId = await enqueue(tx, {

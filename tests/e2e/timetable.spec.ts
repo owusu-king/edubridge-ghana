@@ -25,6 +25,9 @@ test("the head teacher sets up the school day and plans a JHS 1 lesson", async (
   await page.goto(`${SCHOOL.path}/timetable`);
   await expect(page.getByRole("heading", { level: 1, name: "Timetable" })).toBeVisible();
 
+  const parts = page.getByRole("navigation", { name: "Timetable" });
+  await parts.getByRole("link", { name: "School day" }).click();
+  await expect(page.getByRole("button", { name: "Add period" })).toBeVisible();
   const day = page.getByRole("table", { name: "The school day" });
   if ((await day.getByRole("row").filter({ hasText: "Period 1" }).count()) === 0) {
     await page.getByRole("button", { name: "Add period" }).click();
@@ -47,6 +50,7 @@ test("the head teacher sets up the school day and plans a JHS 1 lesson", async (
   await expect(overlap.getByText(/This overlaps Period 1/)).toBeVisible();
   await overlap.getByRole("button", { name: "Cancel" }).click();
 
+  await parts.getByRole("link", { name: "Classes" }).click();
   await page.getByRole("link", { name: "JHS 1", exact: true }).click();
   await expect(page.getByRole("heading", { name: "JHS 1 timetable" })).toBeVisible();
   const slotDay = weekend ? "Monday" : today;
@@ -61,7 +65,7 @@ test("the head teacher sets up the school day and plans a JHS 1 lesson", async (
   // Lesson registers are a school's choice (Settings, Attendance).
   await page.goto(`${SCHOOL.path}/settings/attendance`);
   const choice = page.locator("form").filter({ has: page.getByRole("group", { name: "Lesson registers" }) });
-  await choice.getByRole("radio", { name: /Also a register in every timetabled lesson/ }).check();
+  await choice.getByRole("radio", { name: /Also in every timetabled lesson/ }).check();
   await choice.getByRole("button", { name: "Save" }).click();
   // Confirmed by a short message at the bottom of the page.
   await expect(page.getByRole("status").getByText("Saved.")).toBeVisible();
@@ -89,6 +93,7 @@ test("the teacher sees the lesson and takes its register", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Efua Ofori: Absent" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "Mathematics this term" })).toBeVisible();
 
+  // A teacher's timetable opens on their own week.
   await page.goto(`${SCHOOL.path}/timetable`);
   await expect(page.getByRole("table", { name: /Yaw Boateng's lessons/ }).getByText("JHS 1")).toBeVisible();
 });

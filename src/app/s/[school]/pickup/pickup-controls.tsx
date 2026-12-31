@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -28,11 +29,10 @@ export function ReleaseDialog({
   return (
     <FormDialog
       trigger="Release"
-      triggerVariant="primary"
       triggerSize="sm"
       triggerLabel={`Release ${child}`}
       title={`Release ${child}`}
-      description="Only to someone on this list. Check their face against the photo where there is one."
+      description="Only people on this list. Check their face against the photo."
       submitLabel="Release"
       action={action}
     >
@@ -88,10 +88,11 @@ export function RefuseDialog({ action, child }: { action: Action; child: string 
   return (
     <FormDialog
       trigger="Refuse"
+      triggerVariant="danger-quiet"
       triggerSize="sm"
-      triggerLabel={`Record a refusal for ${child}`}
-      title={`Record a refusal for ${child}`}
-      description="The child stays at school. Tell the office or the head teacher, and contact a guardian."
+      triggerLabel={`Record refusal for ${child}`}
+      title={`Refuse pickup of ${child}`}
+      description="Keep the child at school, tell the office or head teacher, and contact a guardian."
       submitLabel="Record refusal"
       danger
       action={action}
@@ -107,14 +108,14 @@ export function RefuseDialog({ action, child }: { action: Action; child: string 
             <Field label="Who they said they are" optional error={e.relationship}>
               {(p) => <Input {...p} name="relationship" maxLength={60} defaultValue={v.relationship} />}
             </Field>
-            <Field label="Why the child was not released" error={e.reason} className="sm:col-span-2">
+            <Field label="Reason" error={e.reason} className="sm:col-span-2">
               {(p) => (
                 <Textarea
                   {...p}
                   name="reason"
                   rows={2}
                   maxLength={500}
-                  defaultValue={v.reason ?? "Not on the child's list of people who may collect them."}
+                  defaultValue={v.reason ?? "Not on the child's pickup list."}
                   required
                 />
               )}
@@ -182,8 +183,8 @@ export function AddCollectorDialog({ action, today }: { action: Action; today: s
     <FormDialog
       trigger="Add a collector"
       triggerVariant="primary"
-      title="Add someone who may collect this child"
-      description="For a driver, relative or family friend. Guardians are allowed on the student record. For one day only, set the last day to today."
+      title="Add a collector"
+      description="A driver, relative or friend. For one day only, set the last day to today. Guardians are set on the student record."
       submitLabel="Add"
       size="lg"
       action={action}
@@ -196,7 +197,7 @@ export function AddCollectorDialog({ action, today }: { action: Action; today: s
             <Field label="Full name" error={e.fullName}>
               {(p) => <Input {...p} name="fullName" maxLength={120} defaultValue={v.fullName} required />}
             </Field>
-            <Field label="Who they are to the child" error={e.relationship}>
+            <Field label="Relationship to child" error={e.relationship}>
               {(p) => (
                 <Input
                   {...p}
@@ -212,12 +213,12 @@ export function AddCollectorDialog({ action, today }: { action: Action; today: s
               {(p) => <Input {...p} name="phone" type="tel" inputMode="tel" defaultValue={v.phone} />}
             </Field>
             <Field label="Last day" optional error={e.validUntil}>
-              {(p) => <Input {...p} name="validUntil" type="date" min={today} defaultValue={v.validUntil} />}
+              {(p) => <DateInput {...p} name="validUntil" min={today} defaultValue={v.validUntil} />}
             </Field>
             <Field
               label="Photo"
               optional
-              description="A PNG, JPEG or WebP image up to 500 KB, shown to staff at the gate."
+              description="PNG, JPEG or WebP, up to 500 KB. Shown at the gate."
               error={e.photo}
               className="sm:col-span-2"
             >

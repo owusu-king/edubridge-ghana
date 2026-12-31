@@ -265,10 +265,7 @@ export async function updateMember(
     const wasOwner = member.roles.includes("owner");
     const isOwner = data.roles.includes("owner");
     if ((wasOwner || isOwner) && !ctx.roles.includes("owner")) {
-      throw new DomainError(
-        "owner_required",
-        "Only a proprietor can change a proprietor's access or make someone a proprietor.",
-      );
+      throw new DomainError("owner_required", "Only a proprietor can change a proprietor's access.");
     }
     if (
       wasOwner &&

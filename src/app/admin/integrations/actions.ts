@@ -56,7 +56,7 @@ export async function saveAiKeyAction(
     return toFormError(error);
   }
   revalidatePath(PATH);
-  return { status: "success", message: "API key saved. It is stored encrypted and is not shown again." };
+  return { status: "success", message: "API key saved, encrypted. It is not shown again." };
 }
 
 export async function removeAiKeyAction(provider: AiProviderId, _prev: FormState): Promise<FormState> {
@@ -77,7 +77,7 @@ export async function rotateSigningKeyAction(_prev: FormState): Promise<FormStat
     revalidatePath(PATH);
     return {
       status: "success",
-      message: `New signing key ${keyId} is active. Earlier records still verify.`,
+      message: `Signing key ${keyId} is active. Earlier records still verify.`,
     };
   } catch (error) {
     return toFormError(error);

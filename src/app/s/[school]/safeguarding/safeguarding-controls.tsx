@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import {
@@ -76,7 +77,7 @@ export function ReportForm({
       </div>
       <Field
         label="What you saw or were told"
-        description="In the child's own words where you can. Facts, not opinions. It cannot be changed after you send it."
+        description="The child's own words where you can. Facts, not opinions. It cannot be changed after sending."
         error={e.description}
       >
         {(p) => (
@@ -92,15 +93,13 @@ export function ReportForm({
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="When it happened" error={e.occurredOn}>
-          {(p) => (
-            <Input {...p} name="occurredOn" type="date" max={today} defaultValue={v.occurredOn ?? today} />
-          )}
+          {(p) => <DateInput {...p} name="occurredOn" max={today} defaultValue={v.occurredOn ?? today} />}
         </Field>
         <Field label="Where" optional error={e.location}>
           {(p) => <Input {...p} name="location" maxLength={200} defaultValue={v.location} />}
         </Field>
       </div>
-      <Field label="Anything you did at once" optional error={e.immediateAction}>
+      <Field label="What you did at once" optional error={e.immediateAction}>
         {(p) => (
           <Textarea
             {...p}
@@ -112,7 +111,7 @@ export function ReportForm({
         )}
       </Field>
       <Button type="submit" variant="primary" pending={pending}>
-        Send to the safeguarding leads
+        Send report
       </Button>
     </form>
   );
@@ -124,7 +123,7 @@ export function EntryDialog({ action }: { action: Action }) {
       trigger="Record"
       triggerVariant="primary"
       title="Record on this case"
-      description="Kept in the case history for good: it cannot be edited or removed."
+      description="Cannot be edited or removed."
       submitLabel="Record"
       action={action}
     >
@@ -145,7 +144,7 @@ export function EntryDialog({ action }: { action: Action }) {
               )}
             </Field>
             <Field label="Due (actions only)" error={e.dueOn}>
-              {(p) => <Input {...p} name="dueOn" type="date" defaultValue={v.dueOn} />}
+              {(p) => <DateInput {...p} name="dueOn" defaultValue={v.dueOn} />}
             </Field>
             <Field label="Details" error={e.body} className="sm:col-span-2">
               {(p) => (
@@ -183,7 +182,7 @@ export function StatusDialog({ action, status }: { action: Action; status: keyof
   );
 }
 
-export function AssignLeadForm({
+export function AssignLeadDialog({
   action,
   leads,
   current,
@@ -192,25 +191,23 @@ export function AssignLeadForm({
   leads: { membershipId: string; name: string }[];
   current: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   return (
-    <form action={formAction} className="flex flex-wrap items-start gap-2" noValidate>
-      <Field label="Lead responsible" error={state.fieldErrors?.membershipId}>
-        {(p) => (
-          <Select {...p} name="membershipId" defaultValue={current ?? ""}>
-            <option value="">Not assigned</option>
-            {leads.map((l) => (
-              <option key={l.membershipId} value={l.membershipId}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      <Button type="submit" variant="secondary" className={besideField} pending={pending}>
-        Save
-      </Button>
-    </form>
+    <FormDialog trigger="Assign lead" title="Assign a lead" submitLabel="Save" action={action}>
+      {(state) => (
+        <Field label="Lead responsible" error={state.fieldErrors?.membershipId}>
+          {(p) => (
+            <Select {...p} name="membershipId" defaultValue={current ?? ""}>
+              <option value="">Not assigned</option>
+              {leads.map((l) => (
+                <option key={l.membershipId} value={l.membershipId}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
 
@@ -223,18 +220,18 @@ export function AppointLeadForm({
 }) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   if (!members.length)
-    return <p className="text-base text-ink-3">Every active member of staff is already a lead.</p>;
+    return <p className="text-base text-ink-3">Every active staff member is already a lead.</p>;
   return (
     <form action={formAction} className="flex flex-wrap items-start gap-3" noValidate>
       <Field
         label="Appoint a lead"
         error={state.fieldErrors?.membershipId}
-        className="min-w-0 grow basis-64 sm:max-w-sm"
+        className="min-w-0 grow basis-40 sm:max-w-sm"
       >
         {(p) => (
           <Select {...p} name="membershipId" defaultValue="" required>
             <option value="" disabled>
-              Choose a member of staff
+              Choose a staff member
             </option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>

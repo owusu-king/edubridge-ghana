@@ -39,17 +39,17 @@ export function AbsenceAlertsForm({
           className="mt-1 size-4 accent-accent"
         />
         <span>
-          Send families an SMS about absences
+          Text families about absences
           <span className="block text-sm text-ink-3">
-            Sent to the student&apos;s primary contact when a register is saved. Each SMS is charged to the
-            school{smsPrice ? ` (${smsPrice} each)` : ""}. Excused absences do not count.
+            To the primary contact when a register is saved. Charged to the school
+            {smsPrice ? ` (${smsPrice} each)` : ""}. Excused absences do not count.
           </span>
         </span>
       </label>
       <fieldset disabled={!enabled} className="grid gap-5 disabled:opacity-60 sm:grid-cols-2">
         <Field
-          label="After this many school days absent in a row"
-          description="Once per run of absences. Empty to not use."
+          label="Days absent in a row"
+          description="Once per run. Empty: off."
           error={errors.consecutiveDays}
         >
           {(p) => (
@@ -65,11 +65,7 @@ export function AbsenceAlertsForm({
             />
           )}
         </Field>
-        <Field
-          label="After this many school days absent in a term"
-          description="Once per term. Empty to not use."
-          error={errors.termDays}
-        >
+        <Field label="Days absent in a term" description="Once per term. Empty: off." error={errors.termDays}>
           {(p) => (
             <Input
               {...p}
@@ -83,17 +79,15 @@ export function AbsenceAlertsForm({
           )}
         </Field>
       </fieldset>
-      <figure className="rounded-lg border border-line bg-subtle px-4 py-3">
+      <figure className="rounded-lg bg-subtle px-4 py-3">
         <figcaption className="mb-1 text-sm text-ink-3">The message, for example</figcaption>
         <p className="text-base text-ink">
           {absenceAlertSms({ schoolName, studentFirstName: "Ama", days: example, kind: "consecutive" })}
         </p>
       </figure>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save
+      </Button>
     </form>
   );
 }

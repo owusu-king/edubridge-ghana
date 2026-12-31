@@ -28,8 +28,7 @@ export async function uploadStaffAction(
   formData: FormData,
 ): Promise<FormState<Uploaded>> {
   const { ctx } = await requireTenant(slug);
-  if (!allowed(ctx, "staff.manage"))
-    return { status: "error", message: "You do not have permission to import staff." };
+  if (!allowed(ctx, "staff.manage")) return { status: "error", message: "You cannot import staff." };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0)
     return {
@@ -61,12 +60,8 @@ export async function checkStaffAction(
     const result = await checkStaffImport(db(), ctx, parsed, mapping as StaffMapping);
     const list = (names: string[]) => names.map((n) => `“${n}”`).join(", ");
     const notes = [
-      ...(result.newPositions.length
-        ? [`These positions will be added to your list: ${list(result.newPositions)}.`]
-        : []),
-      ...(result.newDepartments.length
-        ? [`These departments will be added to your list: ${list(result.newDepartments)}.`]
-        : []),
+      ...(result.newPositions.length ? [`New positions to add: ${list(result.newPositions)}.`] : []),
+      ...(result.newDepartments.length ? [`New departments to add: ${list(result.newDepartments)}.`] : []),
     ];
     return { ok: true, data: { total: result.total, valid: result.valid, problems: result.problems, notes } };
   } catch (error) {

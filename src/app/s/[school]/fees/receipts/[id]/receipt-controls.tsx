@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import type { FormState } from "@/web/forms";
 
 export function PrintButton() {
@@ -15,32 +17,44 @@ export function PrintButton() {
   );
 }
 
-export function VoidReceiptDialog({
+/** The receipt's "⋯" menu: voiding is rare and cannot be undone, so it is not a button beside Print. */
+export function ReceiptMenu({
   action,
   receiptNumber,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   receiptNumber: string;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <FormDialog
-      trigger="Void receipt"
-      triggerVariant="ghost"
-      title={`Void receipt ${receiptNumber}?`}
-      description="The payment is removed from the student's account. The receipt keeps its number and is marked void, so it can still be accounted for."
-      submitLabel="Void receipt"
-      danger
-      action={action}
-    >
-      {(state) => (
-        <Field
-          label="Reason"
-          description="Shown on the receipt and in the audit log."
-          error={state.fieldErrors?.reason}
-        >
-          {(p) => <Input {...p} name="reason" defaultValue={state.values?.reason} required maxLength={120} />}
-        </Field>
-      )}
-    </FormDialog>
+    <>
+      <RowMenu
+        size="md"
+        label={`More actions for receipt ${receiptNumber}`}
+        items={[{ label: "Void receipt", danger: true, onSelect: () => setOpen(true) }]}
+      />
+      <FormDialog
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        title={`Void receipt ${receiptNumber}?`}
+        description="Removes the payment from the student's account. The receipt keeps its number, marked void."
+        submitLabel="Void receipt"
+        danger
+        action={action}
+      >
+        {(state) => (
+          <Field
+            label="Reason"
+            description="Shown on the receipt and audit log."
+            error={state.fieldErrors?.reason}
+          >
+            {(p) => (
+              <Input {...p} name="reason" defaultValue={state.values?.reason} required maxLength={120} />
+            )}
+          </Field>
+        )}
+      </FormDialog>
+    </>
   );
 }

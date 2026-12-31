@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { besideField, Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { SuccessToast } from "@/components/ui/toast";
@@ -22,10 +23,10 @@ export function HouseDialog({
 }) {
   return (
     <FormDialog
-      trigger={house ? "Edit house" : "Add a house"}
+      trigger={house ? "Edit house" : "Add house"}
       triggerVariant={house ? "secondary" : "primary"}
       title={house ? "Edit house" : "Add a house"}
-      description={house ? undefined : "Then add its rooms and how many beds each has."}
+      description={house ? undefined : "Then add rooms and beds."}
       submitLabel="Save"
       action={action}
     >
@@ -63,7 +64,7 @@ export function HouseDialog({
 export function RoomDialog({ action }: { action: Action }) {
   return (
     <FormDialog
-      trigger="Add a room"
+      trigger="Add room"
       title="Add a room"
       description="Beds are numbered Bed 1, Bed 2, …"
       submitLabel="Add"
@@ -128,10 +129,10 @@ export function PlaceDialog({
   const classes = [...new Set(students.map((s) => s.className))];
   return (
     <FormDialog
-      trigger="Give a student a bed"
+      trigger="Give bed"
       triggerVariant="primary"
-      title="Give a student a bed"
-      description="For this term. Term billing charges the boarding fee to boarders."
+      title="Give a bed"
+      description="For this term. Boarders are charged the boarding fee at term billing."
       submitLabel="Save"
       action={action}
     >
@@ -196,12 +197,12 @@ export function AppointStaffForm({
       <Field
         label="Appoint house staff"
         error={err(state).membershipId}
-        className="min-w-0 grow basis-64 sm:max-w-sm"
+        className="min-w-0 grow basis-40 sm:max-w-sm"
       >
         {(p) => (
           <Select {...p} name="membershipId" defaultValue="" required>
             <option value="" disabled>
-              Choose a member of staff
+              Choose a staff member
             </option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -231,10 +232,10 @@ export function ExeatDialog({
   const houses = [...new Set(boarders.map((b) => b.house))];
   return (
     <FormDialog
-      trigger="Sign a boarder out"
+      trigger="Sign out"
       triggerVariant="primary"
       title="Sign a boarder out"
-      description="Sign them back in when they return. Both are kept as recorded."
+      description="Sign them back in when they return."
       submitLabel="Sign out"
       action={action}
     >
@@ -289,10 +290,9 @@ export function ExeatDialog({
             </Field>
             <Field label="Due back" error={e.expectedBackOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
                   name="expectedBackOn"
-                  type="date"
                   min={today}
                   defaultValue={v.expectedBackOn}
                   required
@@ -330,11 +330,11 @@ export function FeeItemForm({
       <Field
         label="Boarding fee item"
         error={err(state).feeItemId}
-        className="min-w-0 grow basis-64 sm:max-w-sm"
+        className="min-w-0 grow basis-40 sm:max-w-sm"
       >
         {(p) => (
           <Select {...p} name="feeItemId" defaultValue={current ?? ""}>
-            <option value="">None: boarding is not billed from beds</option>
+            <option value="">None: not billed</option>
             {items.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}

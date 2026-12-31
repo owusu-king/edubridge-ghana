@@ -45,8 +45,7 @@ export function InstallNote() {
           {install === "safari-mac" ? "Add EduBridge to your Dock" : "Add EduBridge to your home screen"}
         </h2>
         <p className="mt-1 text-sm text-ink-2">
-          Open your children&apos;s fees, receipts and report cards in one tap. Pages you have opened also
-          work when the network is weak.
+          Fees, receipts and report cards in one tap, even on a weak network.
         </p>
         {install !== "prompt" && <p className="mt-2 text-sm text-ink">{INSTALL_HELP[install]}</p>}
         <div className="mt-3 flex flex-wrap gap-2">

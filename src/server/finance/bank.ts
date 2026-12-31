@@ -35,7 +35,7 @@ function assertManager(ctx: TenantContext) {
   if (ctx.campusIds !== null)
     throw new DomainError(
       "campus_restricted",
-      "Bank statements cover the whole school. Ask a colleague with access to every campus.",
+      "Bank statements need access to every campus. Ask a colleague who has it.",
     );
 }
 

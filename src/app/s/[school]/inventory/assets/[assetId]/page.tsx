@@ -1,8 +1,7 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { StatusText } from "@/components/ui/badge";
-import { DescriptionList, Section } from "@/components/ui/layout";
+import { Facts, PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getAsset, listCustodianOptions } from "@/server/inventory/assets";
@@ -46,86 +45,100 @@ export default async function AssetPage({
     : [[], []];
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "inventory/assets") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Assets
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">
-            <span className="tabular-nums">{asset.tag}</span> · {asset.name}
-          </h2>
-          {asset.status === "disposed" ? (
-            <StatusText tone="neutral">Disposed of: {asset.disposalReason}</StatusText>
-          ) : (
-            <p className="mt-1 text-base text-ink-2">{CONDITION_LABELS[asset.condition]} condition</p>
-          )}
-        </div>
-        {manage && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ChangeAssetDialog
-              action={changeAssetAction.bind(null, slug, asset.id)}
-              asset={{
-                location: asset.location,
-                custodianMembershipId: asset.custodianMembershipId,
-                custodianName: asset.custodianMembershipId ? null : asset.custodian,
-                condition: asset.condition,
-              }}
-              custodians={custodians}
-            />
-            <AssetDetailsDialog
-              action={updateAssetAction.bind(null, slug, asset.id)}
-              asset={{ ...asset, cost: minorToInput(asset.costMinor, currency) }}
-              suppliers={suppliers.filter((s) => s.status === "active" || s.id === asset.supplierId)}
-              currency={currency}
-            />
-            <NoteDialog
-              action={disposeAssetAction.bind(null, slug, asset.id)}
-              trigger="Dispose of"
-              title={`Dispose of ${asset.tag}`}
-              description="Sold, scrapped, lost or stolen. It stays in the register, marked disposed of, and cannot be changed after."
-              label="Why"
-              name="reason"
-              required
-              submitLabel="Dispose of"
-              danger
-            />
-          </div>
-        )}
-      </div>
-
-      <DescriptionList
-        items={[
-          { term: "Location", detail: asset.location ?? "—" },
-          { term: "Custodian", detail: asset.custodian ?? "—" },
-          { term: "Category", detail: asset.category ?? "—" },
-          { term: "Serial number", detail: asset.serialNumber ?? "—" },
-          { term: "Acquired", detail: asset.acquiredOn ? formatCalendarDate(asset.acquiredOn) : "—" },
-          { term: "Cost", detail: asset.costMinor === null ? "—" : formatMoney(asset.costMinor, currency) },
-          { term: "Supplier", detail: asset.supplier ?? "—" },
-          ...(asset.note ? [{ term: "Note", detail: asset.note }] : []),
-        ]}
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "inventory/assets"), label: "Assets" }}
+        title={`${asset.tag} · ${asset.name}`}
+        description={
+          asset.status === "disposed"
+            ? `Disposed of: ${asset.disposalReason}`
+            : `${CONDITION_LABELS[asset.condition]} condition`
+        }
+        actions={
+          manage && (
+            <>
+              <ChangeAssetDialog
+                action={changeAssetAction.bind(null, slug, asset.id)}
+                asset={{
+                  location: asset.location,
+                  custodianMembershipId: asset.custodianMembershipId,
+                  custodianName: asset.custodianMembershipId ? null : asset.custodian,
+                  condition: asset.condition,
+                }}
+                custodians={custodians}
+              />
+              <RowActionMenu
+                label={`More actions for ${asset.tag}`}
+                size="md"
+                items={[
+                  {
+                    label: "Edit details",
+                    dialog: (
+                      <AssetDetailsDialog
+                        action={updateAssetAction.bind(null, slug, asset.id)}
+                        asset={{ ...asset, cost: minorToInput(asset.costMinor, currency) }}
+                        suppliers={suppliers.filter(
+                          (s) => s.status === "active" || s.id === asset.supplierId,
+                        )}
+                        currency={currency}
+                      />
+                    ),
+                  },
+                  {
+                    label: "Dispose of",
+                    danger: true,
+                    dialog: (
+                      <NoteDialog
+                        action={disposeAssetAction.bind(null, slug, asset.id)}
+                        trigger="Dispose of"
+                        title={`Dispose of ${asset.tag}`}
+                        description="Sold, scrapped, lost or stolen. It stays on the register but cannot be changed after."
+                        label="Why"
+                        name="reason"
+                        required
+                        submitLabel="Dispose of"
+                        danger
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </>
+          )
+        }
       />
 
-      <Section
-        title="History"
-        description="Every move, hand-over and change of condition. None can be edited."
-      >
-        <ul className="divide-y divide-line border-y border-line">
-          {events.map((e) => (
-            <li key={e.id} className="py-3 text-base text-ink">
-              <span className="font-medium">{EVENT_LABELS[e.kind]}</span>: {e.detail}
-              {e.note && <span className="block text-sm text-ink-2">{e.note}</span>}
-              <span className="block text-sm text-ink-3">
-                {formatDateTime(e.at, tz)} · {e.by}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Section title="Details">
+          <Facts
+            items={[
+              { term: "Location", detail: asset.location },
+              { term: "Custodian", detail: asset.custodian },
+              { term: "Category", detail: asset.category },
+              { term: "Serial number", detail: asset.serialNumber },
+              { term: "Acquired", detail: asset.acquiredOn && formatCalendarDate(asset.acquiredOn) },
+              { term: "Cost", detail: asset.costMinor !== null && formatMoney(asset.costMinor, currency) },
+              { term: "Supplier", detail: asset.supplier },
+              { term: "Note", detail: asset.note },
+            ].filter((fact) => fact.detail)}
+          />
+        </Section>
+
+        <Section title="History" description="Entries cannot be edited.">
+          <ul className="divide-y divide-line border-y border-line">
+            {events.map((e) => (
+              <li key={e.id} className="py-3 text-base text-ink">
+                <span className="font-medium">{EVENT_LABELS[e.kind]}</span>: {e.detail}
+                {e.note && <span className="block text-sm text-ink-2">{e.note}</span>}
+                <span className="block text-sm text-ink-3">
+                  {formatDateTime(e.at, tz)} · {e.by}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
     </div>
   );
 }

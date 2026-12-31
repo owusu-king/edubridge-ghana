@@ -124,12 +124,10 @@ export async function moveStudentsAction(
     revalidatePath(schoolPath(slug, "classes"));
     revalidatePath(schoolPath(slug));
     const parts = [
-      `${result.placed} ${result.placed === 1 ? "student" : "students"} placed in classes`,
+      `${result.placed} ${result.placed === 1 ? "student" : "students"} placed`,
       result.graduated ? `${result.graduated} graduated` : "",
-      result.leftOut.length ? `${result.leftOut.length} kept back to place by hand` : "",
-      result.alreadyPlaced.length
-        ? `${result.alreadyPlaced.length} already had a class and were left as they are`
-        : "",
+      result.leftOut.length ? `${result.leftOut.length} kept back` : "",
+      result.alreadyPlaced.length ? `${result.alreadyPlaced.length} already in a class` : "",
     ].filter(Boolean);
     return { status: "success", message: `${parts.join("; ")}.` };
   } catch (error) {

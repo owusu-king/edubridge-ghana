@@ -24,7 +24,7 @@ export async function saveSiblingRuleAction(
     return toFormError(error, formData);
   }
   revalidatePath(schoolPath(slug, "fees/families"));
-  return { status: "success", message: "Rule saved. Apply it to update each child's discount." };
+  return { status: "success", message: "Rule saved. Apply it to update discounts." };
 }
 
 export async function applySiblingDiscountsAction(slug: string): Promise<FormState> {
@@ -35,7 +35,7 @@ export async function applySiblingDiscountsAction(slug: string): Promise<FormSta
     revalidatePath(schoolPath(slug, "students"), "layout");
     return {
       status: "success",
-      message: `Sibling discounts: ${r.added} added, ${r.replaced} changed, ${r.ended} ended. They apply to charges when the term is next billed.`,
+      message: `Sibling discounts: ${r.added} added, ${r.replaced} changed, ${r.ended} ended. They apply at the next billing.`,
     };
   } catch (error) {
     return toFormError(error);

@@ -1,10 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileText } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { DescriptionList, Section } from "@/components/ui/layout";
+import { DescriptionList, PageHeader, Section } from "@/components/ui/layout";
 import { admissionOptions, getApplication } from "@/server/admissions/service";
 import { db } from "@/server/db/client";
 import { APPLICATION_SOURCE_LABELS, APPLICATION_STATUS_LABELS } from "@/lib/admissions";
@@ -23,6 +23,7 @@ import {
 } from "../actions";
 import {
   AssessmentDialog,
+  CloseApplicationMenu,
   EditApplicationDialog,
   EnrolDialog,
   NoteDialog,
@@ -71,55 +72,45 @@ export default async function ApplicationPage({
   const s = app.status;
 
   return (
-    <div className="space-y-10">
-      <div>
-        <Link
-          href={schoolPath(slug, "admissions") as Route}
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Applications
-        </Link>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm text-ink-3">
-              {app.reference} · {APPLICATION_SOURCE_LABELS[app.source]}
-            </p>
-            <h2 className="font-display text-xl font-medium tracking-tight text-ink">{app.child.name}</h2>
-            <p className="mt-1">
-              <StatusText tone={s === "enrolled" ? "positive" : s === "declined" ? "critical" : "neutral"}>
-                {APPLICATION_STATUS_LABELS[s]}
-              </StatusText>
-            </p>
-          </div>
-          {app.canManage && (
-            <div className="flex flex-wrap gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "admissions"), label: "Applications" }}
+        title={app.child.name}
+        status={
+          <StatusText tone={s === "enrolled" ? "positive" : s === "declined" ? "critical" : "neutral"}>
+            {APPLICATION_STATUS_LABELS[s]}
+          </StatusText>
+        }
+        description={`${app.reference} · ${APPLICATION_SOURCE_LABELS[app.source]}`}
+        actions={
+          app.canManage && (
+            <>
               {s === "inquiry" && (
                 <NoteDialog
                   action={move("applied")}
                   trigger="Mark as applied"
                   title="The family has applied"
-                  description="The inquiry becomes an application."
                   submitLabel="Mark as applied"
                   required={false}
                 />
               )}
               {(s === "applied" || s === "assessment") && (
-                <AssessmentDialog
-                  action={recordAssessmentAction.bind(null, slug, app.id)}
-                  at={localInput(app.assessment.at, tz)}
-                  note={app.assessment.note ?? ""}
-                  rescheduling={s === "assessment"}
-                />
-              )}
-              {(s === "applied" || s === "assessment") && (
-                <OfferDialog
-                  action={makeOfferAction.bind(null, slug, app.id)}
-                  terms={options.terms}
-                  classes={levelClasses}
-                  entryTermId={app.entryTerm?.id ?? ""}
-                  fees={pendingFees}
-                />
+                <>
+                  <AssessmentDialog
+                    action={recordAssessmentAction.bind(null, slug, app.id)}
+                    at={localInput(app.assessment.at, tz)}
+                    note={app.assessment.note ?? ""}
+                    rescheduling={s === "assessment"}
+                  />
+                  <OfferDialog
+                    action={makeOfferAction.bind(null, slug, app.id)}
+                    terms={options.terms}
+                    classes={levelClasses}
+                    entryTermId={app.entryTerm?.id ?? ""}
+                    fees={pendingFees}
+                  />
+                </>
               )}
               {s === "offered" && (
                 <>
@@ -127,7 +118,7 @@ export default async function ApplicationPage({
                     href={`${schoolPath(slug, `admissions/${app.id}/offer-letter`)}`}
                     className={buttonStyles("secondary")}
                   >
-                    <FileText aria-hidden="true" className="size-4" />
+                    <FileDown aria-hidden="true" />
                     Offer letter (PDF)
                   </a>
                   <EnrolDialog
@@ -138,33 +129,19 @@ export default async function ApplicationPage({
                   />
                 </>
               )}
-              <NoteDialog
-                action={move("withdrawn")}
-                trigger="Family withdrew"
-                title="The family withdrew"
-                description="The application closes. A family that comes back starts a new one."
-                submitLabel="Close the application"
-                required
-                danger
+              <CloseApplicationMenu
+                name={app.child.name}
+                withdraw={move("withdrawn")}
+                decline={move("declined")}
               />
-              <NoteDialog
-                action={move("declined")}
-                trigger="Decline"
-                title="Decline the application"
-                description="The application closes. The reason is kept with it."
-                submitLabel="Decline"
-                required
-                danger
-              />
-            </div>
-          )}
-        </div>
-      </div>
+            </>
+          )
+        }
+      />
 
       {app.erased && (
         <p className="text-base text-ink-3">
-          The personal details were removed 12 months after the application closed. What remains is kept for
-          the admissions report.
+          Personal details were removed 12 months after closing. The rest is kept for the report.
         </p>
       )}
 
@@ -181,7 +158,7 @@ export default async function ApplicationPage({
         </p>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section
           title="Details"
           aside={
@@ -227,11 +204,13 @@ export default async function ApplicationPage({
                 term: "Date of birth",
                 detail: app.child.dateOfBirth ? formatCalendarDate(app.child.dateOfBirth) : "—",
               },
-              { term: "Previous school", detail: app.child.previousSchool ?? "—" },
+              ...(app.child.previousSchool
+                ? [{ term: "Previous school", detail: app.child.previousSchool }]
+                : []),
               { term: "Parent or guardian", detail: app.guardian.name ?? "—" },
               { term: "Phone", detail: app.guardian.phone ? formatPhone(app.guardian.phone) : "—" },
-              { term: "Email", detail: app.guardian.email ?? "—" },
-              { term: "Notes", detail: app.notes ?? "—" },
+              ...(app.guardian.email ? [{ term: "Email", detail: app.guardian.email }] : []),
+              ...(app.notes ? [{ term: "Notes", detail: app.notes }] : []),
               ...(app.assessment.at
                 ? [
                     {

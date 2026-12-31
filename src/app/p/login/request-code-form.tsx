@@ -12,7 +12,7 @@ export function RequestCodeForm({ next }: { next?: string }) {
     status: "idle",
   });
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <FormError state={state} />
       {next && <input type="hidden" name="next" value={next} />}
       <Field label="Mobile number" error={state.fieldErrors?.phone}>

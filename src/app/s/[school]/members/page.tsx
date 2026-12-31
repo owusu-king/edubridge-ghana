@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
 import { Badge, StatusText } from "@/components/ui/badge";
-import { Avatar, EmptyState, PageHeader, Section } from "@/components/ui/layout";
-import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Avatar, EmptyState, PageHeader } from "@/components/ui/layout";
+import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { allowed, isRole, ROLE_LABELS } from "@/server/authz/permissions";
 import { listCampuses } from "@/server/campuses/service";
 import { db } from "@/server/db/client";
 import { ASSIGNABLE_ROLES, listPendingInvitations } from "@/server/members/service";
 import { listMembers } from "@/server/tenancy/service";
 import { formatDate, formatDateTime, initials } from "@/lib/format";
+import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import {
   inviteMemberAction,
@@ -22,8 +24,14 @@ import { InvitationActions, InviteMemberDialog, MemberActions } from "./member-c
 
 export const metadata: Metadata = { title: "Members" };
 
-export default async function MembersPage({ params }: { params: Promise<{ school: string }> }) {
-  const { school } = await params;
+export default async function MembersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "members.view")) notFound();
   const [members, invitations, campuses] = await Promise.all([
@@ -33,6 +41,8 @@ export default async function MembersPage({ params }: { params: Promise<{ school
   ]);
   const tz = ctx.tenant.timezone;
   const slug = ctx.tenant.slug;
+  const base = schoolPath(slug, "members");
+  const view = search.view === "invitations" ? "invitations" : "members";
   const active = members.filter((m) => m.status === "active").length;
 
   const isOwner = ctx.roles.includes("owner");
@@ -49,10 +59,10 @@ export default async function MembersPage({ params }: { params: Promise<{ school
   const roleLabel = (r: string) => (isRole(r) ? ROLE_LABELS[r] : r);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <PageHeader
         title="Members"
-        description={`Everyone with access to ${ctx.tenant.name}. ${active} active of ${members.length}.`}
+        description={`${active} active of ${members.length}`}
         actions={
           canManage && (
             <InviteMemberDialog
@@ -64,11 +74,28 @@ export default async function MembersPage({ params }: { params: Promise<{ school
         }
       />
 
-      {members.length === 0 ? (
+      {/* The second tab stays while it is open, so revoking the last invitation does not empty the page. */}
+      {(invitations.length > 0 || view === "invitations") && (
+        <Tabs
+          label="Members"
+          current={view}
+          tabs={[
+            { id: "members", label: "Members", href: base },
+            {
+              id: "invitations",
+              label: "Invitations",
+              href: `${base}?view=invitations`,
+              count: invitations.length || undefined,
+            },
+          ]}
+        />
+      )}
+
+      {view === "invitations" ? null : members.length === 0 ? (
         <EmptyState
           icon={<Users />}
           title="No members yet"
-          description="People appear here once they accept an invitation."
+          description="People appear once they accept an invitation."
         />
       ) : (
         <TableFrame>
@@ -77,11 +104,11 @@ export default async function MembersPage({ params }: { params: Promise<{ school
             <THead>
               <tr>
                 <TH>Name</TH>
-                <TH>Roles</TH>
-                {campuses.length > 1 && <TH className="hidden xl:table-cell">Campuses</TH>}
+                <TH className="hidden sm:table-cell">Roles</TH>
+                {campuses.length > 1 && <TH className="hidden md:table-cell">Campuses</TH>}
                 <TH className="hidden md:table-cell">Status</TH>
                 <TH className="hidden lg:table-cell">Last sign-in</TH>
-                <TH className="hidden sm:table-cell" numeric>
+                <TH className="hidden xl:table-cell" numeric>
                   Joined
                 </TH>
                 {canManage && (
@@ -106,11 +133,24 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                         <Avatar label={member.name} initials={initials(member.name)} size="sm" />
                         <div className="min-w-0">
                           <p className="truncate font-medium text-ink">{member.name}</p>
-                          <p className="truncate text-sm text-ink-3">{member.email}</p>
+                          {/* A long address breaks after its @, not anywhere. */}
+                          <p className="text-sm break-words text-ink-3 sm:truncate">
+                            {member.email.split("@")[0]}@<wbr />
+                            {member.email.split("@")[1]}
+                          </p>
+                          <p className="text-sm text-ink-2 sm:hidden">
+                            {member.roles.map((role) => ROLE_LABELS[role]).join(", ")}
+                          </p>
+                          {/* On a phone only what is unusual is said. */}
+                          {member.status !== "active" && (
+                            <span className="text-sm md:hidden">
+                              <StatusText tone="neutral">Suspended</StatusText>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </TD>
-                    <TD>
+                    <TD className="hidden sm:table-cell">
                       <span className="flex flex-wrap gap-1">
                         {member.roles.map((role) => (
                           <Badge key={role}>{ROLE_LABELS[role]}</Badge>
@@ -118,7 +158,7 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                       </span>
                     </TD>
                     {campuses.length > 1 && (
-                      <TD className="hidden xl:table-cell">{scopeLabel(member.campusIds)}</TD>
+                      <TD className="hidden md:table-cell">{scopeLabel(member.campusIds)}</TD>
                     )}
                     <TD className="hidden md:table-cell">
                       {member.status === "active" ? (
@@ -134,32 +174,30 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                         <span className="text-ink-3">Never</span>
                       )}
                     </TD>
-                    <TD className="hidden sm:table-cell" numeric>
+                    <TD className="hidden xl:table-cell" numeric>
                       {formatDate(member.joinedAt, tz)}
                     </TD>
                     {canManage && (
-                      <TD className="text-right whitespace-nowrap">
-                        <RowActions>
-                          <MemberActions
-                            name={member.name}
-                            status={member.status}
-                            roles={member.roles.filter((r) =>
-                              (ASSIGNABLE_ROLES as readonly string[]).includes(r),
-                            )}
-                            campusIds={member.campusIds}
-                            canEdit={editable && hasStaffRole}
-                            canChangeStatus={editable && member.userId !== ctx.userId}
-                            roleOptions={roleOptions}
-                            campusOptions={campusOptions}
-                            update={updateMemberAction.bind(null, slug, member.membershipId)}
-                            toggleStatus={setMemberStatusAction.bind(
-                              null,
-                              slug,
-                              member.membershipId,
-                              member.status === "active" ? "suspended" : "active",
-                            )}
-                          />
-                        </RowActions>
+                      <TD className="w-px py-1.5 text-right">
+                        <MemberActions
+                          name={member.name}
+                          status={member.status}
+                          roles={member.roles.filter((r) =>
+                            (ASSIGNABLE_ROLES as readonly string[]).includes(r),
+                          )}
+                          campusIds={member.campusIds}
+                          canEdit={editable && hasStaffRole}
+                          canChangeStatus={editable && member.userId !== ctx.userId}
+                          roleOptions={roleOptions}
+                          campusOptions={campusOptions}
+                          update={updateMemberAction.bind(null, slug, member.membershipId)}
+                          toggleStatus={setMemberStatusAction.bind(
+                            null,
+                            slug,
+                            member.membershipId,
+                            member.status === "active" ? "suspended" : "active",
+                          )}
+                        />
                       </TD>
                     )}
                   </TR>
@@ -170,10 +208,16 @@ export default async function MembersPage({ params }: { params: Promise<{ school
         </TableFrame>
       )}
 
-      {invitations.length > 0 && (
-        <Section title="Pending invitations" description="Links expire after 7 days and work once.">
+      {view === "invitations" &&
+        (invitations.length === 0 ? (
+          <EmptyState
+            title="No invitations waiting"
+            description="An invitation is listed until it is used."
+          />
+        ) : (
           <TableFrame>
             <Table>
+              <caption className="sr-only">Pending invitations, single use, valid for 7 days</caption>
               <THead>
                 <tr>
                   <TH>Email</TH>
@@ -206,15 +250,13 @@ export default async function MembersPage({ params }: { params: Promise<{ school
                       {formatDate(invite.expiresAt, tz)}
                     </TD>
                     {canManage && (
-                      <TD className="text-right whitespace-nowrap">
+                      <TD className="w-px py-1.5 text-right">
                         {(!invite.roles.includes("owner") || isOwner) && (
-                          <RowActions>
-                            <InvitationActions
-                              email={invite.email}
-                              reissue={reissueInvitationAction.bind(null, slug, invite.id)}
-                              revoke={revokeInvitationAction.bind(null, slug, invite.id)}
-                            />
-                          </RowActions>
+                          <InvitationActions
+                            email={invite.email}
+                            reissue={reissueInvitationAction.bind(null, slug, invite.id)}
+                            revoke={revokeInvitationAction.bind(null, slug, invite.id)}
+                          />
                         )}
                       </TD>
                     )}
@@ -223,8 +265,7 @@ export default async function MembersPage({ params }: { params: Promise<{ school
               </TBody>
             </Table>
           </TableFrame>
-        </Section>
-      )}
+        ))}
     </div>
   );
 }

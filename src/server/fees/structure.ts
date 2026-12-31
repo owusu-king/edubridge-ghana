@@ -161,7 +161,7 @@ export async function setupFeeItems(database: Database, ctx: TenantContext, inpu
       .from(feeItems)
       .where(eq(feeItems.tenantId, ctx.tenant.id));
     if ((existing?.n ?? 0) > 0)
-      throw new DomainError("items_exist", "Fee items are already set up. Add items one at a time instead.");
+      throw new DomainError("items_exist", "Fee items already exist. Add items one at a time.");
     const chosen = SUGGESTED_FEE_ITEMS.filter((n) => names.includes(n));
     await tx
       .insert(feeItems)
@@ -294,7 +294,7 @@ export async function setStudentFeeOption(
     if ((await transportFeeItemId(tx, ctx)) === data.feeItemId)
       throw new DomainError(
         "transport_item",
-        "Transport is charged from the student's route. Put them on a route under Transport.",
+        "Transport is charged from the route. Add the student under Transport.",
       );
     if ((await boardingFeeItemId(tx, ctx)) === data.feeItemId)
       throw new DomainError(

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SettingRow } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { listDeviceTokens } from "@/server/auth/device-tokens";
 import { db } from "@/server/db/client";
@@ -17,20 +17,20 @@ export default async function DevicesPage() {
   const devices = await listDeviceTokens(db(), user.id);
   const when = (d: Date) => formatDateTime(d, "Africa/Accra");
   return (
-    <div className="divide-y divide-line">
+    <SettingRows>
       <SettingRow
         title="Other browser sessions"
-        description="If you signed in on a shared or lost device, end every session except this one."
+        description="Use this if you signed in on a shared or lost device."
       >
         <SignOutOthersForm />
       </SettingRow>
       <SettingRow
         title="Apps and devices"
-        description="Apps and devices that use EduBridge with your account, such as a phone app or a device that syncs registers. Sign out any you do not recognise. Changing your password signs them all out."
+        description="Phone apps and synced devices. Sign out any you do not recognise. Changing your password signs them all out."
         wide
       >
         {devices.length === 0 ? (
-          <p className="text-base text-ink-2">No apps or devices are signed in with your account.</p>
+          <p className="text-base text-ink-2">None signed in.</p>
         ) : (
           <TableFrame>
             <Table>
@@ -60,6 +60,6 @@ export default async function DevicesPage() {
           </TableFrame>
         )}
       </SettingRow>
-    </div>
+    </SettingRows>
   );
 }

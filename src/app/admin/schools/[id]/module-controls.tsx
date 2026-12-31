@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { ActionButton } from "@/components/ui/action-forms";
@@ -29,9 +30,10 @@ export function GrantModuleDialog({
   const choices = PLAN_CHOICES.filter((id) => !exclude.includes(id));
   return (
     <FormDialog
-      trigger="Add a module"
-      title="Add a module for this school"
-      description="On top of its plan. A trial or promotion usually has an end date and no price; the module is read-only for a while after it ends (R4 modules), then off. Records are always kept."
+      trigger="Add module"
+      triggerVariant="primary"
+      title="Add a module"
+      description="On top of its plan. After it ends, the module is read-only for a while (R4 modules), then off. Records are kept."
       submitLabel="Add module"
       size="lg"
       action={action}
@@ -58,7 +60,7 @@ export function GrantModuleDialog({
                 </Select>
               )}
             </Field>
-            <Field label="Why the school has it" error={e.source}>
+            <Field label="Reason" error={e.source}>
               {(p) => (
                 <Select {...p} name="source" defaultValue={v.source ?? "addon"}>
                   {ENTITLEMENT_SOURCES.map((s) => (
@@ -73,14 +75,14 @@ export function GrantModuleDialog({
               {(p) => <Input {...p} name="note" maxLength={300} defaultValue={v.note ?? ""} />}
             </Field>
             <Field label="First day" error={e.startsOn}>
-              {(p) => <Input {...p} name="startsOn" type="date" defaultValue={v.startsOn ?? today} />}
+              {(p) => <DateInput {...p} name="startsOn" defaultValue={v.startsOn ?? today} />}
             </Field>
-            <Field label="Last day" description="Empty: until ended. A trial needs one." error={e.endsOn}>
-              {(p) => <Input {...p} name="endsOn" type="date" defaultValue={v.endsOn ?? ""} />}
+            <Field label="Last day" description="Empty: until ended. Required for a trial." error={e.endsOn}>
+              {(p) => <DateInput {...p} name="endsOn" defaultValue={v.endsOn ?? ""} />}
             </Field>
             <Field
               label={`Agreed price (${currencySymbol(currency)})`}
-              description="Empty: no charge. The catalogue price is a starting point."
+              description="Empty: no charge."
               error={e.price}
             >
               {(p) => <Input {...p} name="price" inputMode="decimal" defaultValue={v.price ?? ""} />}
@@ -124,15 +126,15 @@ export function ScheduleEndDialog({
     <FormDialog
       trigger="Set end date"
       triggerSize="sm"
-      triggerLabel={`Set an end date for ${moduleName}`}
+      triggerLabel={`Set end date for ${moduleName}`}
       title={`End ${moduleName} on a date`}
-      description="The last day the school has it. This can be set once; to end it sooner, end it now."
+      description="The school's last day with it. Can be set once; to end sooner, end it now."
       submitLabel="Set end date"
       action={action}
     >
       {(state) => (
         <Field label="Last day" error={state.fieldErrors?.endsOn}>
-          {(p) => <Input {...p} name="endsOn" type="date" min={today} defaultValue={today} required />}
+          {(p) => <DateInput {...p} name="endsOn" min={today} defaultValue={today} required />}
         </Field>
       )}
     </FormDialog>
@@ -147,7 +149,7 @@ export function EndModuleDialog({ action, moduleName }: { action: Action; module
       triggerVariant="secondary"
       triggerLabel={`End ${moduleName} now`}
       title={`End ${moduleName} now`}
-      description="From today the school can no longer use it (R4 modules stay read-only for a while). Nothing the school recorded is deleted, and it comes back if the module is added again."
+      description="The school loses it today (R4 modules stay read-only for a while). Nothing is deleted."
       submitLabel="End now"
       danger
       action={action}

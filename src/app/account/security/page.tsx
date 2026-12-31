@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
-import { SettingRow } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { getMfaStatus } from "@/server/auth/mfa";
 import { PASSWORD_MIN_LENGTH } from "@/server/auth/password";
 import { db } from "@/server/db/client";
@@ -22,7 +22,7 @@ export default async function SecurityPage({
   const mfa = (
     <SettingRow
       title="Two-step verification"
-      description="After your password, sign-in asks for a code from an authenticator app on your phone."
+      description="Sign-in also asks for a code from an app on your phone."
       aside={
         status.enabled ? (
           <StatusText tone="positive">On</StatusText>
@@ -32,26 +32,22 @@ export default async function SecurityPage({
       }
     >
       {!status.enabled && required === "platform" && (
-        <Alert tone="info">
-          Platform administration requires two-step verification. Set it up to continue.
-        </Alert>
+        <Alert tone="info">Required for platform administration. Set it up to continue.</Alert>
       )}
       {!status.enabled && required === "school" && (
-        <Alert tone="info">
-          Your school requires two-step verification for your role. Set it up to continue.
-        </Alert>
+        <Alert tone="info">Your school requires this for your role. Set it up to continue.</Alert>
       )}
       {status.enabled ? <ManageMfa remaining={status.recoveryCodesRemaining} /> : <EnableMfa />}
     </SettingRow>
   );
   const password = (
-    <SettingRow title="Password" description="Changing your password signs you out on your other devices.">
+    <SettingRow title="Password" description="Changing it signs out your other devices.">
       <PasswordForm minLength={PASSWORD_MIN_LENGTH} email={user.email} />
     </SettingRow>
   );
   // When two-step verification is what stands between the person and their school, it comes first.
   return (
-    <div className="divide-y divide-line">
+    <SettingRows>
       {required && !status.enabled ? (
         <>
           {mfa}
@@ -63,6 +59,6 @@ export default async function SecurityPage({
           {mfa}
         </>
       )}
-    </div>
+    </SettingRows>
   );
 }

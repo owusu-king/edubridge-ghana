@@ -136,7 +136,7 @@ export async function resetPassword(
       )
       .returning({ userId: passwordResets.userId });
     if (!claimed)
-      throw new DomainError("reset_invalid", "This reset link is invalid or has expired. Request a new one.");
+      throw new DomainError("reset_invalid", "This link is invalid or expired. Request a new one.");
     const [user] = await tx
       .update(users)
       .set({ passwordHash, updatedAt: now })

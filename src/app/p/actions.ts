@@ -27,9 +27,7 @@ export async function setAnnouncementSmsAction(
     revalidatePath(`/p/${slug}/news`);
     return {
       status: "success",
-      message: on
-        ? "Announcements will come by SMS."
-        : "No more announcement SMS. You can still read them here.",
+      message: on ? "Announcements will come by SMS." : "Announcement SMS stopped. Read them here.",
     };
   } catch (error) {
     return toFormError(error);
@@ -63,7 +61,7 @@ export async function setWhatsAppAction(on: boolean, _prev: FormState): Promise<
     revalidatePath("/p");
     return {
       status: "success",
-      message: on ? "Messages will come on WhatsApp." : "WhatsApp messages stopped. Messages come by SMS.",
+      message: on ? "Messages will come on WhatsApp." : "WhatsApp stopped. Messages come by SMS.",
     };
   } catch (error) {
     return toFormError(error);

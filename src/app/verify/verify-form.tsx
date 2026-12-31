@@ -18,7 +18,7 @@ export function VerifyForm({
         <Field label="Record file (.json)">
           {(p) => <Input {...p} name="file" type="file" accept="application/json,.json" />}
         </Field>
-        <Field label="Or paste the file's contents">{(p) => <Textarea {...p} name="text" rows={4} />}</Field>
+        <Field label="Or paste its contents">{(p) => <Textarea {...p} name="text" rows={4} />}</Field>
         <Button type="submit" pending={pending}>
           Check record
         </Button>
@@ -31,7 +31,7 @@ export function VerifyForm({
               ? ` on ${new Date(state.issuedAt).toLocaleDateString("en-GB", { dateStyle: "long" })}`
               : ""}
             , and not changed since.
-            {state.development ? " (Signed with a development key: for testing only.)" : ""}
+            {state.development ? " (Development key: testing only.)" : ""}
           </Alert>
         )}
         {state.status === "revoked" && (
@@ -42,8 +42,8 @@ export function VerifyForm({
         )}
         {state.status === "unsigned" && (
           <Alert tone="info">
-            <strong>Not signed.</strong> This file says it is from {state.issuer} for {state.student}, but it
-            carries no EduBridge signature, so it cannot be checked.
+            <strong>Not signed.</strong> It says it is from {state.issuer} for {state.student}, but has no
+            EduBridge signature, so it cannot be checked.
           </Alert>
         )}
         {state.status === "invalid" && (

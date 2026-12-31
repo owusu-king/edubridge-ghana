@@ -1,11 +1,12 @@
 import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn, openSidebar } from "./helpers";
+import { SCHOOL, signIn, sidebarLink } from "./helpers";
 
-test("the current term shows on the Command Center", async ({ page }) => {
+test("the current term shows on Home", async ({ page }) => {
   await signIn(page, "teacher@example.test");
   await page.goto(SCHOOL.path);
-  await expect(page.getByText("Term 1, 2026/2027 · 8 Sept 2026 – 18 Dec 2026")).toBeVisible();
+  // The seed moves the end of term so that today is always in it.
+  await expect(page.getByText(/Term 1, 2026\/2027 · 8 Sept 2026 – \d{1,2} \w+ \d{4}/)).toBeVisible();
 });
 
 test("a head teacher manages the academic calendar", async ({ page }) => {
@@ -13,7 +14,7 @@ test("a head teacher manages the academic calendar", async ({ page }) => {
   const y = 2100 + randomInt(0, 7800);
   await signIn(page, "head@example.test");
   await page.goto(SCHOOL.path);
-  await (await openSidebar(page)).getByRole("link", { name: "Settings" }).click();
+  await (await sidebarLink(page, "Settings")).click();
   await expect(page).toHaveURL(`${SCHOOL.path}/settings/calendar`);
   await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link")).toHaveText([
     "Calendar",
@@ -47,7 +48,8 @@ test("a head teacher manages the academic calendar", async ({ page }) => {
     .getByRole("rowgroup")
     .filter({ hasText: `${y}/${y + 1}` });
   await expect(table.getByRole("cell", { name: new RegExp(`^${y}/${y + 1}`) })).toBeVisible();
-  await table.getByRole("button", { name: "Edit Term 3" }).click();
+  await table.getByRole("button", { name: "More actions for Term 3" }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByLabel("Ends")

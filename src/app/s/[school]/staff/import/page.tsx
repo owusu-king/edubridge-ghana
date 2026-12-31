@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { ImportWizard } from "@/components/imports/import-wizard";
+import { PageHeader } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { STAFF_FIELDS } from "@/server/imports/staff";
 import { schoolPath } from "@/lib/routes";
@@ -18,33 +17,22 @@ export default async function ImportStaffPage({ params }: { params: Promise<{ sc
   if (!allowed(ctx, "staff.manage") || ctx.campusIds !== null) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <Link
-          href={schoolPath(slug, "staff")}
-          className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Staff
-        </Link>
-        {/* Under the Staff page's own title (layout), so a section heading, not a second page title (2026-12-02 QA). */}
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Import staff</h2>
-          <p className="mt-1 max-w-2xl text-base text-ink-2">
-            Bring in your staff list from a spreadsheet: names, contacts, positions, departments and when each
-            person started. This adds staff records; invite the people who will sign in from Members.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "staff"), label: "Staff" }}
+        title="Import staff"
+        description="Adds staff records only. Invite people who sign in from Members."
+      />
       <ImportWizard
         fields={STAFF_FIELDS.map(({ key, label, required }) => ({ key, label, required }))}
         noun={{ one: "staff member", many: "staff members" }}
         tips={[
-          "One person per row, with a heading row at the top. Only first name and surname are needed.",
-          "Teaching and support staff alike: cooks, drivers and security staff can be imported too.",
-          "Staff numbers from your old system are kept; people without one get the next number.",
-          "Positions and departments not yet on your lists are added, and you see which before importing.",
-          "Write dates as day/month/year. Without a start date, today's date is used.",
+          "One person per row, under a heading row. Only first name and surname are required.",
+          "Include support staff such as cooks, drivers and security.",
+          "Old staff numbers are kept; others get the next number.",
+          "New positions and departments are shown before importing.",
+          "Dates as day/month/year. No start date means today.",
         ]}
         templateHref="/templates/staff-import.csv"
         done={{ href: schoolPath(slug, "staff"), label: "View staff" }}

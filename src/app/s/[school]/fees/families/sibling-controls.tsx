@@ -34,11 +34,7 @@ export function SiblingRuleForm({
     <form action={formAction} className="space-y-5" noValidate>
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          label="Pays in full"
-          description="The child who counts as the first."
-          error={errors.firstChild}
-        >
+        <Field label="Pays in full" description="Who counts as the first child." error={errors.firstChild}>
           {(p) => (
             // Named paysInFull, not firstChild: a form exposes its controls as properties by name, and that
             // one would hide form.firstChild, which React reads while hydrating (form-field-names.test.ts).
@@ -51,7 +47,7 @@ export function SiblingRuleForm({
             </Select>
           )}
         </Field>
-        <Field label="On" error={errors.feeItemId}>
+        <Field label="Applies to" error={errors.feeItemId}>
           {(p) => (
             <Select {...p} name="feeItemId" defaultValue={v?.feeItemId ?? defaults.feeItemId}>
               <option value="">Every fee item</option>
@@ -74,8 +70,8 @@ export function SiblingRuleForm({
           )}
         </Field>
         <Field
-          label="Third child and later (%)"
-          description="Empty to use the second child's discount."
+          label="Third and later (%)"
+          description="Empty: same as the second."
           error={errors.laterPercent}
         >
           {(p) => (
@@ -112,8 +108,8 @@ export function ApplySiblingDiscounts({
     <FormDialog
       trigger="Apply to this term"
       triggerVariant="primary"
-      title="Apply the sibling discount rule?"
-      description={`${added} ${added === 1 ? "child gets" : "children get"} a sibling discount, ${replaced} ${replaced === 1 ? "has theirs" : "have theirs"} changed and ${ended} ${ended === 1 ? "loses theirs" : "lose theirs"}. Discounts added by hand are not touched. Charges already billed change only when the term is billed again.`}
+      title="Apply sibling discounts?"
+      description={`${added} added, ${replaced} changed, ${ended} ended. Discounts added by hand stay. Existing charges change only at the next billing.`}
       submitLabel="Apply rule"
       action={action}
     />

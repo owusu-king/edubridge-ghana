@@ -27,15 +27,12 @@ export default async function LibraryLayout({
       : []),
   ];
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Library"
-        description="The school's books and their copies, who has what and until when, and who is waiting for a book."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Library" />
       {ctx.modules.library?.state === "read_only" && (
         <Alert tone="info">
-          The library has ended for this school. Books and loans can be viewed and exported, but nothing can
-          be changed. Ask EduBridge to add it again to carry on.
+          The library has ended for this school. You can view and export, but not change. Ask EduBridge to add
+          it again.
         </Alert>
       )}
       {/* In a block of its own: the tab bar's negative margin would otherwise cancel the space below it. */}

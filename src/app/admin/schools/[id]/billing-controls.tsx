@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import {
@@ -81,7 +82,7 @@ export function EntitlementsForm({ action, defaults }: { action: Action; default
         </Field>
         <Field
           label="SMS per month"
-          description="Reminders and absence SMS. Empty for no limit."
+          description="Reminders and absence SMS. Empty: no limit."
           error={errors.maxSmsPerMonth}
         >
           {(p) => (
@@ -98,11 +99,9 @@ export function EntitlementsForm({ action, defaults }: { action: Action; default
       </div>
       {errors.features && <p className="text-sm text-critical">{errors.features}</p>}
       <ModuleChoices chosen={chosen} describe />
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save plan
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save plan
+      </Button>
     </form>
   );
 }
@@ -168,18 +167,18 @@ export function SubscriptionForm({
           )}
         </Field>
         <Field
-          label={`Agreed price per period (${currencySymbol(currency)})`}
-          description="Empty: priced by the plan for the school's size."
+          label={`Agreed price (${currencySymbol(currency)})`}
+          description="Per period. Empty: plan price for the school's size."
           error={errors.price}
         >
           {(p) => <Input {...p} name="price" inputMode="decimal" defaultValue={v?.price ?? defaults.price} />}
         </Field>
         <Field
-          label={`SMS price (${currencySymbol(currency)} per message)`}
+          label={`SMS price (${currencySymbol(currency)})`}
           description={
             defaults.platformSmsPrice
-              ? `Empty uses the platform price, GH₵${defaults.platformSmsPrice} (schools billed in cedis only).`
-              : "Empty uses the platform price (not set yet)."
+              ? `Per message. Empty: platform price, GH₵${defaults.platformSmsPrice} (cedi schools only).`
+              : "Empty: platform price (not set yet)."
           }
           error={errors.smsPrice}
         >
@@ -194,7 +193,7 @@ export function SubscriptionForm({
         </Field>
         <Field
           label="Mobile Money provider"
-          description="Prompts this school sends from now on. Prompts already sent are still checked with the provider that sent them."
+          description="For new prompts. Sent prompts stay with their provider."
           error={errors.mobileMoneyProvider}
         >
           {(p) => (
@@ -213,7 +212,7 @@ export function SubscriptionForm({
         </Field>
         <Field
           label="Paystack subaccount"
-          description="Where this school's Mobile Money payments settle (ACCT_…). Required before live payments."
+          description="Where Mobile Money settles (ACCT_…). Required before live payments."
           error={errors.settlementAccount}
         >
           {(p) => (
@@ -229,27 +228,21 @@ export function SubscriptionForm({
         </Field>
         <Field label="Trial ends" error={errors.trialEndsOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
               name="trialEndsOn"
-              type="date"
               defaultValue={v?.trialEndsOn ?? defaults.trialEndsOn ?? ""}
             />
           )}
         </Field>
         <Field label="Paid until" error={errors.paidUntil}>
           {(p) => (
-            <Input
-              {...p}
-              name="paidUntil"
-              type="date"
-              defaultValue={v?.paidUntil ?? defaults.paidUntil ?? ""}
-            />
+            <DateInput {...p} name="paidUntil" defaultValue={v?.paidUntil ?? defaults.paidUntil ?? ""} />
           )}
         </Field>
         <Field
           label="Discount (%)"
-          description="On the plan and add-ons. Empty for none."
+          description="On the plan and add-ons. Empty: none."
           error={errors.discountPercent}
         >
           {(p) => (
@@ -263,7 +256,7 @@ export function SubscriptionForm({
         </Field>
         <Field
           label="Discount name"
-          description="On invoices, like “Founding school”."
+          description="Printed on invoices, like “Founding school”."
           error={errors.discountLabel}
         >
           {(p) => (
@@ -277,17 +270,16 @@ export function SubscriptionForm({
         </Field>
         <Field label="Discount until" description="Empty: until removed." error={errors.discountUntil}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
               name="discountUntil"
-              type="date"
               defaultValue={v?.discountUntil ?? defaults.discountUntil}
             />
           )}
         </Field>
         <Field
           label="Notes"
-          description="Seen by EduBridge staff only."
+          description="Only EduBridge staff see this."
           error={errors.notes}
           className="sm:col-span-2"
         >
@@ -302,11 +294,9 @@ export function SubscriptionForm({
           )}
         </Field>
       </div>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save subscription
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save subscription
+      </Button>
     </form>
   );
 }
@@ -340,7 +330,7 @@ export function IssueInvoiceDialog({
       trigger="Issue invoice"
       triggerVariant="primary"
       title="Issue an invoice"
-      description="Once issued, an invoice cannot be changed: it can only be marked paid, or voided with a reason. Each line is quantity × unit price."
+      description="An issued invoice cannot be changed, only marked paid or voided. Each line is quantity × unit price."
       submitLabel="Issue invoice"
       size="lg"
       action={action}
@@ -353,10 +343,9 @@ export function IssueInvoiceDialog({
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Period from" error={errors.periodStartsOn}>
                 {(p) => (
-                  <Input
+                  <DateInput
                     {...p}
                     name="periodStartsOn"
-                    type="date"
                     defaultValue={v?.periodStartsOn ?? suggestion.periodStartsOn}
                     required
                   />
@@ -364,10 +353,9 @@ export function IssueInvoiceDialog({
               </Field>
               <Field label="Period to" error={errors.periodEndsOn}>
                 {(p) => (
-                  <Input
+                  <DateInput
                     {...p}
                     name="periodEndsOn"
-                    type="date"
                     defaultValue={v?.periodEndsOn ?? suggestion.periodEndsOn}
                     required
                   />
@@ -375,13 +363,7 @@ export function IssueInvoiceDialog({
               </Field>
               <Field label="Due on" error={errors.dueOn}>
                 {(p) => (
-                  <Input
-                    {...p}
-                    name="dueOn"
-                    type="date"
-                    defaultValue={v?.dueOn ?? suggestion.dueOn}
-                    required
-                  />
+                  <DateInput {...p} name="dueOn" defaultValue={v?.dueOn ?? suggestion.dueOn} required />
                 )}
               </Field>
             </div>
@@ -420,80 +402,73 @@ export function IssueInvoiceDialog({
   );
 }
 
-/** Settling an invoice: recording the school's payment, or voiding it. Each happens once. */
-export function InvoiceActions({
+/** An unpaid invoice that has been paid, on the day the money came. */
+export function RecordInvoicePaymentDialog({
   invoiceNumber,
-  markPaid,
-  markVoid,
   today,
+  action,
 }: {
   invoiceNumber: string;
-  markPaid: Action;
-  markVoid: Action;
   today: string;
+  action: Action;
 }) {
   return (
-    <div className="flex justify-end gap-1">
-      <FormDialog
-        trigger="Record payment"
-        triggerSize="sm"
-        triggerLabel={`Record payment of ${invoiceNumber}`}
-        title={`Record payment of ${invoiceNumber}`}
-        submitLabel="Record payment"
-        action={markPaid}
-      >
-        {(state) => (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Paid on" error={state.fieldErrors?.paidOn}>
-              {(p) => (
-                <Input
-                  {...p}
-                  name="paidOn"
-                  type="date"
-                  max={today}
-                  defaultValue={state.values?.paidOn ?? today}
-                  required
-                />
-              )}
-            </Field>
-            <Field
-              label="Reference"
-              description="Bank, Mobile Money or cheque."
-              error={state.fieldErrors?.reference}
-            >
-              {(p) => (
-                <Input
-                  {...p}
-                  name="reference"
-                  maxLength={60}
-                  defaultValue={state.values?.reference}
-                  required
-                />
-              )}
-            </Field>
-          </div>
-        )}
-      </FormDialog>
-      <FormDialog
-        trigger="Void"
-        triggerSize="sm"
-        triggerVariant="ghost"
-        triggerLabel={`Void ${invoiceNumber}`}
-        title={`Void ${invoiceNumber}?`}
-        description="The invoice stays on record, marked void. This cannot be undone."
-        submitLabel="Void invoice"
-        danger
-        action={markVoid}
-      >
-        {(state) => (
-          <Field label="Reason" error={state.fieldErrors?.reason}>
+    <FormDialog
+      trigger="Record payment"
+      triggerSize="sm"
+      triggerLabel={`Record payment of ${invoiceNumber}`}
+      title={`Record payment of ${invoiceNumber}`}
+      submitLabel="Record payment"
+      action={action}
+    >
+      {(state) => (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Paid on" error={state.fieldErrors?.paidOn}>
             {(p) => (
-              <Input {...p} name="reason" maxLength={200} defaultValue={state.values?.reason} required />
+              <DateInput
+                {...p}
+                name="paidOn"
+                max={today}
+                defaultValue={state.values?.paidOn ?? today}
+                required
+              />
             )}
           </Field>
-        )}
-      </FormDialog>
-    </div>
+          <Field
+            label="Reference"
+            description="Bank, Mobile Money or cheque."
+            error={state.fieldErrors?.reference}
+          >
+            {(p) => (
+              <Input {...p} name="reference" maxLength={60} defaultValue={state.values?.reference} required />
+            )}
+          </Field>
+        </div>
+      )}
+    </FormDialog>
+  );
+}
+
+/** Chosen from an unpaid invoice's "⋯" menu. */
+export function VoidInvoiceDialog({ invoiceNumber, action }: { invoiceNumber: string; action: Action }) {
+  return (
+    <FormDialog
+      trigger="Void"
+      triggerSize="sm"
+      triggerVariant="ghost"
+      triggerLabel={`Void ${invoiceNumber}`}
+      title={`Void ${invoiceNumber}?`}
+      description="It stays on record, marked void. This cannot be undone."
+      submitLabel="Void invoice"
+      danger
+      action={action}
+    >
+      {(state) => (
+        <Field label="Reason" error={state.fieldErrors?.reason}>
+          {(p) => <Input {...p} name="reason" maxLength={200} defaultValue={state.values?.reason} required />}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
 
@@ -538,10 +513,10 @@ export function ApplyPresetForm({
 export function SmsTopUpDialog({ action, currency }: { action: Action; currency: string }) {
   return (
     <FormDialog
-      trigger="Add SMS for this month"
+      trigger="Add SMS"
       triggerSize="sm"
-      title="Add SMS for this month"
-      description="Raises this month's allowance at once; the price is charged on the school's next invoice."
+      title="Add SMS this month"
+      description="Available at once; charged on the next invoice."
       submitLabel="Add SMS"
       action={action}
     >

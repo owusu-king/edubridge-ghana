@@ -1,8 +1,7 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { DescriptionList, Section } from "@/components/ui/layout";
+import { DescriptionList, PageHeader, Section } from "@/components/ui/layout";
 import { db } from "@/server/db/client";
 import { getSupportPlan } from "@/server/early-warning/plans";
 import { RULE_LABELS, type EarlyWarningRule } from "@/lib/early-warning";
@@ -11,7 +10,7 @@ import { schoolPath } from "@/lib/routes";
 import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
 import { addPlanUpdateAction, closePlanAction } from "../../actions";
-import { ClosePlanDialog, PlanUpdateDialog } from "../../controls";
+import { ClosePlanMenu, PlanUpdateDialog } from "../../controls";
 
 export const metadata: Metadata = { title: "Early warning · Support plan" };
 
@@ -30,83 +29,75 @@ export default async function SupportPlanPage({
   if (!plan) notFound();
   const tz = ctx.tenant.timezone;
   return (
-    <div className="space-y-10">
-      <Section
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "early-warning/plans"), label: "Support plans" }}
         title={`Support plan for ${plan.student.name}`}
-        description={`${plan.student.className}. Opened by ${plan.openedBy}, ${formatDateTime(plan.openedAt, tz)}.`}
-        aside={
-          <Link
-            href={schoolPath(slug, "early-warning/plans") as Route}
-            className="text-sm font-medium text-accent hover:underline"
-          >
-            All plans
-          </Link>
+        status={
+          plan.closed ? <Badge>Closed</Badge> : plan.overdue ? <Badge tone="caution">Overdue</Badge> : null
         }
-      >
-        <DescriptionList
-          items={[
-            { term: "Goal", detail: plan.goal },
-            {
-              term: "What will be done",
-              detail: <span className="whitespace-pre-line">{plan.actions}</span>,
-            },
-            { term: "Who is responsible", detail: plan.responsible },
-            {
-              term: "Review",
-              detail: plan.closed ? (
-                <Badge>Closed</Badge>
-              ) : (
-                <span className="flex flex-wrap items-center gap-2">
-                  {formatCalendarDate(plan.reviewOn)}
-                  {plan.overdue && <Badge tone="caution">Overdue</Badge>}
-                </span>
-              ),
-            },
-            ...(plan.closed
-              ? [
-                  {
-                    term: "Outcome",
-                    detail: `${plan.outcome} (closed by ${plan.closedBy ?? "someone"}, ${formatDateTime(plan.closedAt!, tz)})`,
-                  },
-                ]
-              : []),
-          ]}
-        />
-        {plan.canChange && (
-          <div className="flex flex-wrap gap-2">
-            <PlanUpdateDialog action={addPlanUpdateAction.bind(null, slug, plan.id)} today={todayIn(tz)} />
-            <ClosePlanDialog action={closePlanAction.bind(null, slug, plan.id)} />
-          </div>
-        )}
-      </Section>
+        description={`${plan.student.className} · Opened by ${plan.openedBy}, ${formatDateTime(plan.openedAt, tz)}`}
+        actions={
+          plan.canChange && (
+            <>
+              <PlanUpdateDialog action={addPlanUpdateAction.bind(null, slug, plan.id)} today={todayIn(tz)} />
+              <ClosePlanMenu name={plan.student.name} action={closePlanAction.bind(null, slug, plan.id)} />
+            </>
+          )
+        }
+      />
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Section title="The plan">
+          <DescriptionList
+            items={[
+              { term: "Goal", detail: plan.goal },
+              {
+                term: "What will be done",
+                detail: <span className="whitespace-pre-line">{plan.actions}</span>,
+              },
+              { term: "Who is responsible", detail: plan.responsible },
+              ...(plan.closed ? [] : [{ term: "Review on", detail: formatCalendarDate(plan.reviewOn) }]),
+              ...(plan.closed
+                ? [
+                    {
+                      term: "Outcome",
+                      detail: `${plan.outcome} (closed by ${plan.closedBy ?? "someone"}, ${formatDateTime(plan.closedAt!, tz)})`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Section>
 
-      <Section title="History" description="Everything added to the plan, as written.">
-        <ol className="divide-y divide-line border-y border-line">
-          {plan.reasons.map((r) => (
-            <li key={`r-${r.at.toISOString()}`} className="space-y-1 py-3">
+        <Section title="History">
+          <ol className="divide-y divide-line border-y border-line">
+            {plan.reasons.map((r) => (
+              <li key={`r-${r.at.toISOString()}`} className="space-y-1 py-3">
+                <p className="text-sm text-ink-3">
+                  {formatDateTime(r.at, tz)} · {r.by} · review of “{RULE_LABELS[r.rule as EarlyWarningRule]}”
+                </p>
+                <p className="text-base text-ink">{r.reason}</p>
+              </li>
+            ))}
+            <li className="space-y-1 py-3">
               <p className="text-sm text-ink-3">
-                {formatDateTime(r.at, tz)} · {r.by} · review of “{RULE_LABELS[r.rule as EarlyWarningRule]}”
+                {formatDateTime(plan.openedAt, tz)} · {plan.openedBy}
               </p>
-              <p className="text-base text-ink">{r.reason}</p>
+              <p className="text-base text-ink">Plan opened.</p>
             </li>
-          ))}
-          <li className="space-y-1 py-3">
-            <p className="text-sm text-ink-3">
-              {formatDateTime(plan.openedAt, tz)} · {plan.openedBy}
-            </p>
-            <p className="text-base text-ink">Plan opened.</p>
-          </li>
-          {plan.updates.map((u) => (
-            <li key={u.id} className="space-y-1 py-3">
-              <p className="text-sm text-ink-3">
-                {formatDateTime(u.at, tz)} · {u.by}
-                {u.reviewOn ? ` · next review ${formatCalendarDate(u.reviewOn)}` : ""}
-              </p>
-              <p className="text-base whitespace-pre-line text-ink">{u.note}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
+            {plan.updates.map((u) => (
+              <li key={u.id} className="space-y-1 py-3">
+                <p className="text-sm text-ink-3">
+                  {formatDateTime(u.at, tz)} · {u.by}
+                  {u.reviewOn ? ` · next review ${formatCalendarDate(u.reviewOn)}` : ""}
+                </p>
+                <p className="text-base whitespace-pre-line text-ink">{u.note}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      </div>
     </div>
   );
 }

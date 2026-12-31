@@ -83,7 +83,7 @@ function Problems({ problems }: { problems: Problem[] }) {
         </Table>
       </TableFrame>
       {problems.length > SHOW_PROBLEMS && (
-        <p className="text-sm text-ink-3">And {problems.length - SHOW_PROBLEMS} more problems not shown.</p>
+        <p className="text-sm text-ink-3">And {problems.length - SHOW_PROBLEMS} more.</p>
       )}
     </div>
   );
@@ -118,7 +118,7 @@ export function ImportWizard({ fields, noun, tips, templateHref, done, upload, c
 
   if (step === "upload" || !file || !parsed) {
     return (
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Section
           title="1. Upload your file"
           description={`Excel (.xlsx) or CSV, up to 2,000 ${noun.many} and 2 MB.`}
@@ -157,7 +157,7 @@ export function ImportWizard({ fields, noun, tips, templateHref, done, upload, c
     return (
       <Section
         title="2. Match your columns"
-        description={`${file.fileName} · ${file.rows.length} ${file.rows.length === 1 ? "row" : "rows"}. We matched what we could; check each one.`}
+        description={`${file.fileName} · ${file.rows.length} ${file.rows.length === 1 ? "row" : "rows"}. Check each match.`}
       >
         <TableFrame>
           <Table>
@@ -243,7 +243,7 @@ export function ImportWizard({ fields, noun, tips, templateHref, done, upload, c
         <Alert tone={bad ? "info" : "positive"}>
           {checked.valid} of {checked.total} {checked.total === 1 ? "row is" : "rows are"} ready to import.
           {bad > 0 &&
-            ` ${bad} ${bad === 1 ? "row has" : "rows have"} problems and will be left out. Fix them in your file and import it again; rows already imported will be reported as existing.`}
+            ` ${bad} ${bad === 1 ? "row has" : "rows have"} problems and will be skipped. Fix them and import the file again; existing rows are not repeated.`}
         </Alert>
         {checked.notes && checked.notes.length > 0 && (
           <ul className="list-disc space-y-1 pl-5 text-base text-ink-2">
@@ -283,7 +283,7 @@ export function ImportWizard({ fields, noun, tips, templateHref, done, upload, c
         {result && count(result.imported)} imported.
         {result &&
           result.skipped > 0 &&
-          ` ${result.skipped} ${result.skipped === 1 ? "row was" : "rows were"} left out.`}
+          ` ${result.skipped} ${result.skipped === 1 ? "row was" : "rows were"} skipped.`}
       </Alert>
       {result && <Problems problems={result.problems} />}
       <div className="flex gap-2">
@@ -291,7 +291,7 @@ export function ImportWizard({ fields, noun, tips, templateHref, done, upload, c
           {done.label}
         </Link>
         <Button variant="secondary" onClick={restart}>
-          Import another file
+          Import another
         </Button>
       </div>
     </Section>

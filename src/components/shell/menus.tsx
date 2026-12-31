@@ -2,17 +2,13 @@
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
-  Building2,
   Check,
   ChevronsUpDown,
   LogOut,
   Monitor,
   MonitorDown,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Sun,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,7 +17,6 @@ import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/layout";
 import { SchoolMonogram } from "@/components/ui/monogram";
 import { menuContent, menuItem, menuItemDanger, useFocusReturn } from "@/components/ui/menu";
-import { cn } from "@/lib/cn";
 import { initials } from "@/lib/format";
 import { THEME_CANVAS, THEME_COOKIE, type ThemeChoice } from "@/lib/theme";
 import { Wordmark } from "@/components/ui/wordmark";
@@ -31,16 +26,7 @@ import { clearOfflineData } from "@/components/attendance/offline";
 import { toast } from "@/components/ui/toast";
 import { INSTALL_HELP, promptInstall, useInstall } from "./install";
 
-export function SchoolSwitcher({
-  current,
-  schools,
-  compact = false,
-}: {
-  current: SchoolOption;
-  schools: SchoolOption[];
-  /** The narrowed sidebar: the logo or monogram alone. */
-  compact?: boolean;
-}) {
+export function SchoolSwitcher({ current, schools }: { current: SchoolOption; schools: SchoolOption[] }) {
   const identity = (
     <>
       {current.logoUrl ? (
@@ -49,40 +35,22 @@ export function SchoolSwitcher({
       ) : (
         <SchoolMonogram name={current.name} />
       )}
-      {compact ? (
-        <span className="sr-only">{current.name}</span>
-      ) : (
-        <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm leading-snug font-semibold text-ink">
-          {current.name}
-        </span>
-      )}
+      <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm leading-snug font-semibold text-ink">
+        {current.name}
+      </span>
     </>
   );
   const focus = useFocusReturn();
-  if (schools.length <= 1)
-    return (
-      <div
-        title={compact ? current.name : undefined}
-        className={cn("flex items-center gap-2.5 py-1", compact ? "justify-center" : "px-1.5")}
-      >
-        {identity}
-      </div>
-    );
+  if (schools.length <= 1) return <div className="flex items-center gap-2.5 px-1.5 py-1">{identity}</div>;
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         {...focus.trigger}
-        className={cn(
-          "flex w-full items-center gap-2.5 rounded-md py-1 transition-colors hover:bg-subtle",
-          compact ? "justify-center" : "px-1.5",
-        )}
+        className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle"
         aria-label={`Current school: ${current.name}. Switch school`}
-        title={compact ? current.name : undefined}
       >
         {identity}
-        {!compact && (
-          <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
-        )}
+        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content {...focus.content} align="start" sideOffset={6} className={menuContent}>
@@ -157,81 +125,59 @@ function paintThemeColor(choice: ThemeChoice) {
   }
 }
 
-function ThemeItems({ theme, onChoose }: { theme: ThemeChoice; onChoose: (value: string) => void }) {
-  return (
-    <DropdownMenu.RadioGroup value={theme} onValueChange={onChoose}>
-      {THEMES.map(({ value, label, Icon }) => (
-        <DropdownMenu.RadioItem key={value} value={value} className={menuItem}>
-          <Icon aria-hidden="true" className="size-4" strokeWidth={1.75} />
-          <span className="flex-1">{label}</span>
-          <DropdownMenu.ItemIndicator>
-            <Check aria-hidden="true" className="size-4 text-ink" />
-          </DropdownMenu.ItemIndicator>
-        </DropdownMenu.RadioItem>
-      ))}
-    </DropdownMenu.RadioGroup>
-  );
-}
-
-const iconButton =
-  "inline-flex size-9 items-center justify-center rounded-lg text-ink-2 transition-colors " +
-  "hover:bg-subtle hover:text-ink data-[state=open]:bg-subtle data-[state=open]:text-ink [&_svg]:size-4";
-
-/** Choosing System, Light or Dark (the sidebar's bottom-left button). */
+/** The theme, one small button beside the person: a sun in the light, a moon in the dark, and the three choices behind it. */
 export function ThemeMenu({ theme: initial }: { theme: ThemeChoice }) {
   const [theme, choose] = useThemeChoice(initial);
-  const { Icon, label } = THEMES.find((t) => t.value === theme) ?? THEMES[0]!;
   const focus = useFocusReturn();
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         {...focus.trigger}
-        aria-label={`Theme: ${label}`}
+        aria-label={`Theme: ${THEMES.find((t) => t.value === theme)!.label}`}
         title="Theme"
-        className={`${iconButton} bg-subtle text-ink ring-1 ring-line ring-inset`}
+        className="grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-subtle hover:text-ink data-[state=open]:bg-subtle data-[state=open]:text-ink"
       >
-        <Icon aria-hidden="true" strokeWidth={1.75} />
+        <Sun aria-hidden="true" className="size-[1.125rem] dark:hidden" strokeWidth={1.75} />
+        <Moon aria-hidden="true" className="hidden size-[1.125rem] dark:block" strokeWidth={1.75} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           {...focus.content}
-          side="top"
-          align="start"
+          align="end"
           sideOffset={6}
-          className={`${menuContent} min-w-40`}
+          className={`${menuContent} min-w-40!`}
         >
-          <ThemeItems theme={theme} onChoose={choose} />
+          <DropdownMenu.RadioGroup value={theme} onValueChange={choose}>
+            {THEMES.map(({ value, label, Icon }) => (
+              <DropdownMenu.RadioItem key={value} value={value} className={menuItem}>
+                <Icon aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                <span className="flex-1">{label}</span>
+                <DropdownMenu.ItemIndicator>
+                  <Check aria-hidden="true" className="size-4 text-ink" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
   );
 }
 
-interface UserMenuProps {
+export interface UserMenuProps {
   name: string;
   /** The person's role in this area, e.g. "Proprietor" (shown under their name). */
   role: string;
   signOut: () => Promise<void>;
   isPlatformAdmin?: boolean;
-  theme: ThemeChoice;
-  /** The mobile top bar: an avatar, with All schools and the theme inside the menu. */
-  compact?: boolean;
 }
 
-export function UserMenu({
-  name,
-  role,
-  signOut,
-  isPlatformAdmin = false,
-  theme: initialTheme,
-  compact = false,
-}: UserMenuProps) {
+/** The person, at the right end of the top bar: their account, their schools and signing out. */
+export function UserMenu({ name, role, signOut, isPlatformAdmin = false }: UserMenuProps) {
   // The form lives outside the menu: Radix unmounts menu content on select, before a nested form submits.
   const signOutForm = useRef<HTMLFormElement>(null);
-  const [theme, chooseTheme] = useThemeChoice(initialTheme);
   const focus = useFocusReturn();
   const install = useInstall();
-  // On the account pages the profile button shows as the current place, like a sidebar link.
   const onAccount = usePathname().startsWith("/account");
   return (
     <DropdownMenu.Root>
@@ -239,21 +185,15 @@ export function UserMenu({
       <DropdownMenu.Trigger
         {...focus.trigger}
         aria-label={`Profile: ${name}`}
-        title={compact ? undefined : "Profile"}
         aria-current={onAccount ? "page" : undefined}
-        className={compact ? "rounded-full" : cn(iconButton, onAccount && "bg-accent-soft/60 text-accent")}
+        className="rounded-full transition-shadow hover:ring-2 hover:ring-accent aria-[current]:ring-2 aria-[current]:ring-accent data-[state=open]:ring-2 data-[state=open]:ring-accent"
       >
-        {compact ? (
-          <Avatar label={name} initials={initials(name)} />
-        ) : (
-          <UserRound aria-hidden="true" strokeWidth={1.75} />
-        )}
+        <Avatar initials={initials(name)} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           {...focus.content}
-          align={compact ? "end" : "start"}
-          side={compact ? "bottom" : "top"}
+          align="end"
           sideOffset={6}
           className={`${menuContent} max-w-64`}
         >
@@ -268,24 +208,13 @@ export function UserMenu({
           <DropdownMenu.Item asChild className={menuItem}>
             <Link href="/account">Your account</Link>
           </DropdownMenu.Item>
-          {compact && (
-            <DropdownMenu.Item asChild className={menuItem}>
-              <Link href="/schools">All schools</Link>
-            </DropdownMenu.Item>
-          )}
+          <DropdownMenu.Item asChild className={menuItem}>
+            <Link href="/schools">All schools</Link>
+          </DropdownMenu.Item>
           {isPlatformAdmin && (
             <DropdownMenu.Item asChild className={menuItem}>
               <Link href="/admin">Platform administration</Link>
             </DropdownMenu.Item>
-          )}
-          {compact && (
-            <>
-              <DropdownMenu.Separator className="my-1 h-px bg-line" />
-              <DropdownMenu.Label className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-ink-3">
-                Theme
-              </DropdownMenu.Label>
-              <ThemeItems theme={theme} onChoose={chooseTheme} />
-            </>
           )}
           {install && (
             <>
@@ -295,8 +224,7 @@ export function UserMenu({
                 onSelect={() => {
                   if (install === "prompt") {
                     void promptInstall().then((done) => {
-                      if (done)
-                        toast("EduBridge is installed. Open it from your Start menu, Dock or home screen.");
+                      if (done) toast("Installed. Open EduBridge from your Start menu, Dock or home screen.");
                     });
                   } else toast(INSTALL_HELP[install], "positive", 10_000);
                 }}
@@ -320,67 +248,17 @@ export function UserMenu({
   );
 }
 
-export type SidebarFooterProps = Omit<UserMenuProps, "compact">;
-
-/**
- * The bottom of the sidebar: the theme and the button that narrows the sidebar to icons on the left, the profile menu
- * and all schools on the right. Narrowed, they stand in a column.
- */
-export function SidebarFooter({
-  rail = false,
-  onToggleRail,
-  ...props
-}: SidebarFooterProps & { rail?: boolean; onToggleRail?: () => void }) {
-  const railLabel = rail ? "Show the full sidebar" : "Narrow the sidebar to icons";
-  const RailIcon = rail ? PanelLeftOpen : PanelLeftClose;
-  const toggle = onToggleRail && (
-    <button
-      type="button"
-      onClick={onToggleRail}
-      aria-label={railLabel}
-      aria-pressed={rail}
-      title={railLabel}
-      className={iconButton}
-    >
-      <RailIcon aria-hidden="true" strokeWidth={1.75} />
-    </button>
-  );
-  // Narrowed: the profile menu (which then also holds All schools and the theme) and the button to widen again.
-  if (rail)
-    return (
-      <div className="flex flex-col items-center gap-2">
-        <UserMenu {...props} compact />
-        {toggle}
-      </div>
-    );
-  return (
-    <div className="flex items-center gap-1">
-      <ThemeMenu theme={props.theme} />
-      {toggle}
-      <span className="flex-1" />
-      <UserMenu {...props} />
-      <Link href="/schools" aria-label="All schools" title="All schools" className={iconButton}>
-        <Building2 aria-hidden="true" strokeWidth={1.75} />
-      </Link>
-    </div>
-  );
-}
-
-/** Top-left identity: the school (with switcher) or the platform; `compact` for the narrowed sidebar. */
-export function ShellIdentity({ area, compact = false }: { area: ShellArea; compact?: boolean }) {
+/** Top-left identity: the school (with switcher) or the platform. */
+export function ShellIdentity({ area }: { area: ShellArea }) {
   if (area.kind === "platform") {
-    if (compact)
-      return (
-        <div className="flex justify-center py-1" title="EduBridge Platform">
-          <Wordmark compact />
-        </div>
-      );
     return (
       <div className="flex items-center justify-between gap-2 px-1.5 py-1">
         <Wordmark />
-        <span className="text-xs font-medium tracking-wide text-ink-3 uppercase">Platform</span>
+        <span className="hidden text-xs font-medium tracking-wide text-ink-3 uppercase sm:inline">
+          Platform
+        </span>
       </div>
     );
   }
-  return <SchoolSwitcher current={area.school} schools={area.schools} compact={compact} />;
+  return <SchoolSwitcher current={area.school} schools={area.schools} />;
 }

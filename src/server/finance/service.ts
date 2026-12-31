@@ -42,7 +42,7 @@ function assertSchoolWide(ctx: TenantContext): void {
   if (ctx.campusIds !== null)
     throw new DomainError(
       "campus_restricted",
-      "The school's accounts and spending cover every campus. Ask a colleague with access to every campus.",
+      "Finances need access to every campus. Ask a colleague who has it.",
     );
 }
 
@@ -409,7 +409,7 @@ export async function cancelDeposit(
     if (matched)
       throw new DomainError(
         "deposit_matched",
-        "This deposit is matched to a bank statement line. Unmatch it under Bank statements first.",
+        "Matched to a bank statement line. Unmatch it under Bank statements first.",
       );
     await tx
       .update(bankDeposits)
@@ -654,7 +654,7 @@ export async function voidExpense(
     if (matched)
       throw new DomainError(
         "expense_matched",
-        "This expense is matched to a bank statement line. Unmatch it under Bank statements first.",
+        "Matched to a bank statement line. Unmatch it under Bank statements first.",
       );
     const [row] = await tx
       .update(expenses)

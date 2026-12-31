@@ -7,12 +7,8 @@ import { PageHeader } from "@/components/ui/layout";
  */
 export default function AuditLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Audit log"
-        description="Sensitive changes at this school, newest first. Entries cannot be edited or deleted."
-        bordered={false}
-      />
+    <div className="space-y-6">
+      <PageHeader title="Audit log" description="Newest first. Entries cannot be edited or deleted." />
       {children}
     </div>
   );

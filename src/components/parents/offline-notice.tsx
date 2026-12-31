@@ -48,8 +48,8 @@ export function OfflineNotice({ renderedAt }: { renderedAt: string }) {
   return (
     <div role="status" className="border-b border-caution/30 bg-caution-soft">
       <p className="mx-auto max-w-xl px-4 py-2 text-sm text-ink">
-        <strong className="font-semibold">You are offline.</strong> This is the copy saved on this phone, as
-        of {when}. Balances may have changed since; payments need a connection.
+        <strong className="font-semibold">You are offline.</strong> Saved copy from {when}. Balances may have
+        changed; payments need a connection.
       </p>
     </div>
   );

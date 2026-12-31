@@ -37,7 +37,7 @@ export function StudentCardSection({
         <div className="space-y-3">
           <p className="text-base text-ink">
             {current.state === "left" ? (
-              <StatusText tone="neutral">Not in use: the student has left</StatusText>
+              <StatusText tone="neutral">Not in use: student has left</StatusText>
             ) : current.printedAt ? (
               <StatusText tone="positive">Printed {formatDate(current.printedAt, timezone)}</StatusText>
             ) : (
@@ -82,7 +82,7 @@ export function StudentCardSection({
           <ActionButton action={issueStudentCardAction.bind(null, slug, studentId)} label="Issue a card" />
         </div>
       ) : (
-        <p className="text-base text-ink-3">No card. The student has left the school.</p>
+        <p className="text-base text-ink-3">No card. Student has left.</p>
       )}
       {blocked.length > 0 && (
         <ul className="divide-y divide-line border-y border-line text-sm" aria-label="Blocked cards">

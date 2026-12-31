@@ -55,7 +55,7 @@ describe("the module registry (MOD-01)", () => {
 
   it("releases every module to every school that has it (founder, 2026-11-18; REL-01)", () => {
     for (const m of MODULE_LIST) expect(m.stage).toBe("general");
-    // The Command Center is the overview (D-R5-9); it can be named in a plan but is never sold on its own.
+    // Home is the overview (D-R5-9); it can be named in a plan but is never sold on its own.
     expect(PLAN_CHOICES).toContain("command_center");
     expect(MODULES.command_center.purchasable).toBe(false);
     // D-R4-4: safeguarding is in plans, never sold on its own.

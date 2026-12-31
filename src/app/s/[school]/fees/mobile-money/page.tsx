@@ -5,8 +5,7 @@ import { Smartphone } from "lucide-react";
 import { MobileMoneyStatus } from "@/components/fees/mobile-money-status";
 import { Alert } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
-import { buttonStyles } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { PageNav } from "@/components/ui/page-nav";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
@@ -18,7 +17,6 @@ import {
   mobileMoneySetup,
   type MobileMoneyFilter,
 } from "@/server/mobile-money/requests";
-import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { NETWORK_LABELS } from "@/lib/mobile-money";
 import { moneyFormatter } from "@/lib/money";
@@ -27,6 +25,7 @@ import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { countOpenDifferences } from "@/server/mobile-money/reconciliation";
 import { markMobileMoneyReviewedAction } from "../actions";
+import { MobileMoneyViews } from "./request-views";
 import { ReviewDialog } from "./review-dialog";
 
 export const metadata: Metadata = { title: "Fees · Mobile Money" };
@@ -35,14 +34,14 @@ type Search = { show?: string; page?: string };
 
 const EMPTY: Record<MobileMoneyFilter, { title: string; description: string }> = {
   all: {
-    title: "No Mobile Money requests yet",
-    description: "Send a payment prompt from a student's page. Every prompt and its outcome is listed here.",
+    title: "No Mobile Money requests",
+    description: "Send a prompt from a student's page.",
   },
   attention: {
     title: "Nothing to review",
-    description: "Payments the network reports differently from what was requested appear here.",
+    description: "Payments the network reports differently appear here.",
   },
-  waiting: { title: "Nothing waiting", description: "Every prompt has been answered." },
+  waiting: { title: "Nothing waiting", description: "Every prompt is answered." },
 };
 
 export default async function MobileMoneyPage({
@@ -79,23 +78,20 @@ export default async function MobileMoneyPage({
       typeof Link
     >[0]["href"];
   };
-  const tabs: { show: MobileMoneyFilter; label: string }[] = [
-    { show: "all", label: "All" },
-    {
-      show: "attention",
-      label: result.attentionCount ? `Needs review (${result.attentionCount})` : "Needs review",
-    },
-    { show: "waiting", label: "Waiting" },
-  ];
 
   return (
     <div className="space-y-6">
+      <PageBar>
+        <MobileMoneyViews
+          slug={slug}
+          current={filter}
+          toReview={result.attentionCount}
+          differences={differences}
+        />
+      </PageBar>
       {result.rows.some((r) => r.status === "pending") && <AutoRefresh />}
       {!setup.enabled ? (
-        <Alert>
-          Mobile Money is not set up for this school, so no new prompts can be sent. Earlier requests stay
-          listed here.
-        </Alert>
+        <Alert>Mobile Money is not set up, so no prompts can be sent.</Alert>
       ) : (
         setup.testMode && <Alert>{setup.testHint ?? "Test mode: no money moves."}</Alert>
       )}
@@ -103,7 +99,7 @@ export default async function MobileMoneyPage({
         <Alert tone="critical">
           {result.attentionCount === 1
             ? "1 payment is held because the network reported a different amount."
-            : `${result.attentionCount} payments are held because the network reported a different amount.`}{" "}
+            : `${result.attentionCount} payments held: the network reported a different amount.`}{" "}
           <Link href={href("attention")} className="font-medium underline">
             Review them
           </Link>
@@ -112,37 +108,16 @@ export default async function MobileMoneyPage({
 
       {differences > 0 && (
         <Alert tone="critical">
-          The daily check found {differences === 1 ? "1 payment" : `${differences} payments`} that the
-          provider reports differently from EduBridge.{" "}
+          {differences === 1 ? "1 payment differs" : `${differences} payments differ`} from the
+          provider&apos;s records.{" "}
           <Link
             href={schoolPath(slug, "fees/mobile-money/reconciliation") as Route}
             className="font-medium underline"
           >
-            Review the differences
+            Review
           </Link>
         </Alert>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Show requests" className="flex flex-wrap gap-1">
-          {tabs.map((t) => (
-            <Link
-              key={t.show}
-              href={href(t.show)}
-              aria-current={filter === t.show ? "page" : undefined}
-              className={cn(buttonStyles(filter === t.show ? "secondary" : "ghost", "sm"))}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-        <Link
-          href={schoolPath(slug, "fees/mobile-money/reconciliation") as Route}
-          className={buttonStyles("ghost", "sm")}
-        >
-          Daily reconciliation
-        </Link>
-      </div>
 
       {result.rows.length === 0 ? (
         <EmptyState icon={<Smartphone />} {...EMPTY[filter]} />
@@ -169,7 +144,7 @@ export default async function MobileMoneyPage({
                     </TD>
                     <TD className="whitespace-nowrap">
                       <Link
-                        href={schoolPath(slug, `students/${r.studentId}`)}
+                        href={schoolPath(slug, `students/${r.studentId}?view=fees`)}
                         className="font-medium text-ink hover:underline"
                       >
                         {r.studentName}

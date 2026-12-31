@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IdCard } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { buttonStyles } from "@/components/ui/button";
+import { FilterForm, FilterSearch } from "@/components/ui/filters";
+import { EmptyState, PageBar } from "@/components/ui/layout";
+import { ListCard, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { listCampuses } from "@/server/campuses/service";
 import { db } from "@/server/db/client";
@@ -18,7 +19,6 @@ import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { createStaffAction } from "./actions";
 import { AddStaffDialog } from "./staff-controls";
-import { ExpandingSearch } from "@/components/ui/expanding-search";
 
 export const metadata: Metadata = { title: "Staff" };
 
@@ -48,65 +48,69 @@ export default async function StaffPage({
       .filter((c) => c.status === "active" && (ctx.campusIds === null || ctx.campusIds.includes(c.id)))
       .map((c) => ({ value: c.id, label: c.name })),
   };
-  const filtered = Boolean(search.q) || status !== "active";
+  const base = schoolPath(slug, "staff");
+  const statusHref = (id: string) => (id === "active" ? base : `${base}?status=${id}`);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <form
-          id="staff-filters"
-          method="get"
-          className="flex flex-col gap-2 sm:flex-row"
-          role="search"
-          aria-label="Find staff"
-        >
-          <label htmlFor="staff-status" className="sr-only">
-            Status
-          </label>
-          <Select id="staff-status" name="status" defaultValue={status} className="sm:max-w-[10rem]">
-            <option value="active">Working here</option>
-            <option value="left">Left</option>
-            <option value="all">Everyone</option>
-          </Select>
-          <Button type="submit" variant="secondary">
-            Find
-          </Button>
-        </form>
-        <div className="flex items-center justify-end gap-2">
-          <ExpandingSearch
-            form="staff-filters"
-            defaultValue={search.q}
-            placeholder="Name or staff number"
-            label="Search by name or staff number"
-            buttonLabel="Look up staff"
-          />
-          {canManage && ctx.campusIds === null && (
-            <Link href={schoolPath(slug, "staff/import")} className={buttonStyles("secondary")}>
-              Import from a spreadsheet
-            </Link>
-          )}
-          {canManage && (
-            <AddStaffDialog
-              action={createStaffAction.bind(null, slug)}
-              options={options}
-              today={todayIn(ctx.tenant.timezone)}
-            />
-          )}
-        </div>
-      </div>
-
-      {people.length === 0 ? (
-        <EmptyState
-          icon={<IdCard />}
-          title={filtered ? "No one matches" : "No staff records yet"}
-          description={
-            filtered
-              ? "Try another name, or look among everyone."
-              : "Add the people who work at the school, including those without an EduBridge account."
-          }
+      <PageBar
+        actions={
+          canManage && (
+            <>
+              {ctx.campusIds === null && (
+                <Link href={schoolPath(slug, "staff/import")} className={buttonStyles("secondary")}>
+                  Import
+                </Link>
+              )}
+              <AddStaffDialog
+                action={createStaffAction.bind(null, slug)}
+                options={options}
+                today={todayIn(ctx.tenant.timezone)}
+              />
+            </>
+          )
+        }
+      >
+        <Views
+          label="Staff shown"
+          current={status}
+          views={[
+            { id: "active", label: "Working here", href: statusHref("active") },
+            { id: "left", label: "Left", href: statusHref("left") },
+            { id: "all", label: "Everyone", href: statusHref("all") },
+          ]}
         />
-      ) : (
-        <TableFrame>
+      </PageBar>
+
+      <ListCard
+        toolbar={
+          <FilterForm action={base} label="Find staff">
+            {status !== "active" && <input type="hidden" name="status" value={status} />}
+            <FilterSearch label="Name or staff number" placeholder="Name or staff number" value={search.q} />
+            {search.q && (
+              <Link href={statusHref(status) as Route} className={buttonStyles("ghost")}>
+                Clear
+              </Link>
+            )}
+          </FilterForm>
+        }
+      >
+        {people.length === 0 ? (
+          <EmptyState
+            plain
+            icon={<IdCard />}
+            title={
+              search.q ? "No one matches" : status === "left" ? "No one has left" : "No staff records yet"
+            }
+            description={
+              search.q
+                ? "Try another name or number."
+                : status === "left"
+                  ? "People who leave are listed here."
+                  : "Add everyone who works at the school, with or without an account."
+            }
+          />
+        ) : (
           <Table>
             <caption className="sr-only">Staff of {ctx.tenant.name}</caption>
             <THead>
@@ -115,43 +119,46 @@ export default async function StaffPage({
                 <TH className="hidden sm:table-cell">Position</TH>
                 <TH className="hidden md:table-cell">Employment</TH>
                 <TH className="hidden lg:table-cell">Phone</TH>
-                <TH>Status</TH>
+                {status === "all" && <TH>Status</TH>}
               </tr>
             </THead>
             <TBody>
               {people.map((p) => (
-                <TR key={p.id}>
+                <TR key={p.id} className="relative">
                   <TD>
                     <Link
-                      href={`${schoolPath(slug, "staff")}/${p.id}` as Route}
-                      className="font-medium text-ink hover:underline"
+                      href={`${base}/${p.id}` as Route}
+                      className="font-medium text-ink after:absolute after:inset-0 hover:underline"
                     >
                       {p.name}
                     </Link>
                     <span className="block text-sm text-ink-3">
                       {p.staffNumber}
                       {p.department ? ` · ${p.department}` : ""}
-                      {p.campus ? ` · ${p.campus}` : ""}
+                      {p.campus && campuses.length > 1 ? ` · ${p.campus}` : ""}
                     </span>
+                    {p.position && <span className="block text-sm text-ink-3 sm:hidden">{p.position}</span>}
                   </TD>
                   <TD className="hidden sm:table-cell">
                     {p.position ?? <span className="text-ink-3">Not set</span>}
                   </TD>
                   <TD className="hidden md:table-cell">{EMPLOYMENT_TYPE_LABELS[p.employmentType]}</TD>
                   <TD className="hidden tabular-nums lg:table-cell">{p.phone ? formatPhone(p.phone) : ""}</TD>
-                  <TD>
-                    {p.status === "active" ? (
-                      <StatusText tone="positive">Working here</StatusText>
-                    ) : (
-                      <StatusText tone="neutral">Left</StatusText>
-                    )}
-                  </TD>
+                  {status === "all" && (
+                    <TD>
+                      {p.status === "active" ? (
+                        <StatusText tone="positive">Working here</StatusText>
+                      ) : (
+                        <StatusText tone="neutral">Left</StatusText>
+                      )}
+                    </TD>
+                  )}
                 </TR>
               ))}
             </TBody>
           </Table>
-        </TableFrame>
-      )}
+        )}
+      </ListCard>
     </div>
   );
 }

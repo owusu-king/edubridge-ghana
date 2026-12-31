@@ -28,15 +28,12 @@ export default async function TransportLayout({
     ...(view ? [{ label: "Settings", href: schoolPath(slug, "transport/settings") }] : []),
   ];
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Transport"
-        description="School buses: routes and stops, who rides them, fares through the term's fees, and each day's trips."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Transport" />
       {ctx.modules.transport?.state === "read_only" && (
         <Alert tone="info">
-          Transport has ended for this school. Routes, students and trips can be viewed and exported, but
-          nothing can be changed. Ask EduBridge to add it again to carry on.
+          Transport has ended for this school. You can view and export, but not change. Ask EduBridge to add
+          it again.
         </Alert>
       )}
       {items.length > 1 && (

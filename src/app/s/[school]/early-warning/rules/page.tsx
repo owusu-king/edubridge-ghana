@@ -22,8 +22,9 @@ export default async function RulesPage({ params }: { params: Promise<{ school: 
   const off = "Off";
   return (
     <Section
-      title="Rules"
-      description="What the records must show for a student to be listed. Late counts as attending. Changes apply at once and are recorded."
+      title="What lists a student"
+      description="Changes apply at once and are recorded."
+      help="Late counts as attending."
     >
       {allowed(ctx, "early_warning.manage") ? (
         <RulesForm action={saveRulesAction.bind(null, slug)} settings={s} />

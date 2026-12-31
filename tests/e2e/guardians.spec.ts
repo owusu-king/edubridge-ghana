@@ -39,7 +39,6 @@ test("siblings are linked through their guardian's phone number", async ({ page 
   await page.goto(`${SCHOOL.path}/students`);
 
   await page.getByRole("searchbox", { name: "Search by name or admission number" }).fill(`Esi ${surname}`);
-  await page.getByRole("button", { name: "Search" }).click();
   // "Esi" also matches "Kwesi"; both siblings share the same primary contact.
   await expect(page.getByRole("row", { name: /Maame Synthetic/ })).toHaveCount(2);
   await page.getByRole("link", { name: `Esi ${surname}`, exact: true }).click();

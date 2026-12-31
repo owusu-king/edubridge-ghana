@@ -167,7 +167,7 @@ export async function addSuggestedComponentsAction(slug: string, _prev: FormStat
     revalidatePath(`${base(slug)}/components`);
     return {
       status: "success",
-      message: added ? `${added} components added.` : "The school has them all already.",
+      message: added ? `${added} components added.` : "All added already.",
     };
   } catch (error) {
     return toFormError(error);

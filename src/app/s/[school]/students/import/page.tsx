@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { IMPORT_FIELDS } from "@/server/imports/students";
@@ -18,29 +16,17 @@ export default async function ImportPage({ params }: { params: Promise<{ school:
   if (!allowed(ctx, "students.manage")) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <Link
-          href={schoolPath(slug, "students")}
-          className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Students
-        </Link>
-        <PageHeader
-          title="Import students"
-          description="Bring in students, their class this term and their primary guardian from a spreadsheet."
-        />
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Import students" back={{ href: schoolPath(slug, "students"), label: "Students" }} />
       <ImportWizard
         fields={IMPORT_FIELDS.map(({ key, label, required }) => ({ key, label, required }))}
         noun={{ one: "student", many: "students" }}
         tips={[
-          "One student per row, with a heading row at the top.",
-          "First name, surname and sex are needed. Sex can be F or M.",
-          "Class names must match the names on your Classes page.",
-          "Write dates as day/month/year, e.g. 14/03/2018.",
-          "Brothers and sisters with the same guardian phone number are linked automatically.",
+          "One student per row, under a heading row.",
+          "First name, surname and sex (F or M) are required.",
+          "Class names must match your Classes page.",
+          "Dates as day/month/year, such as 14/03/2018.",
+          "Children with the same guardian phone are linked.",
         ]}
         templateHref="/templates/students-import.csv"
         done={{ href: schoolPath(slug, "students"), label: "View students" }}

@@ -30,12 +30,15 @@ export function CommentsForm({
   return (
     <form key={version} onSubmit={onSubmit} className="space-y-4" noValidate>
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-raised">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
         {students.map((s) => (
           <CommentRow key={s.id} student={s} max={max} />
         ))}
       </ul>
-      <div className="sticky bottom-0 -mx-4 flex justify-end border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+      <div
+        data-page-bar
+        className="sticky bottom-0 -mx-4 flex justify-end border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border"
+      >
         <Button type="submit" pending={pending}>
           Save comments
         </Button>
@@ -54,30 +57,32 @@ function CommentRow({
   const [value, setValue] = useState(student.comment);
   const id = `comment-${student.id}`;
   return (
-    <li className="space-y-2 px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <li className="grid gap-x-6 gap-y-2 px-5 py-3 md:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 md:flex-col md:justify-start md:gap-1">
         <label htmlFor={id}>
           <span className="font-medium text-ink">{student.name}</span>{" "}
-          <span className="text-sm text-ink-3">{student.admissionNumber}</span>
+          <span className="text-sm text-ink-3 md:block">{student.admissionNumber}</span>
         </label>
         {student.locked ? (
-          <Badge tone="neutral">Report card published</Badge>
+          <Badge>Report card published</Badge>
         ) : (
           <span className={value.length > max ? "text-sm text-critical" : "text-sm text-ink-3"}>
             {value.length}/{max}
           </span>
         )}
       </div>
-      <input type="hidden" name={`o:${student.id}`} value={student.comment} />
-      <Textarea
-        id={id}
-        name={`c:${student.id}`}
-        rows={2}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={student.locked}
-        placeholder="A sentence or two on progress and next steps"
-      />
+      <div>
+        <input type="hidden" name={`o:${student.id}`} value={student.comment} />
+        <Textarea
+          id={id}
+          name={`c:${student.id}`}
+          rows={2}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={student.locked}
+          placeholder="Progress and next steps"
+        />
+      </div>
     </li>
   );
 }

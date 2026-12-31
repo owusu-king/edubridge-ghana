@@ -67,7 +67,7 @@ export async function submitEnquiry(
     if ((recent?.n ?? 0) >= ENQUIRIES_PER_HOUR)
       throw new DomainError(
         "enquiry_busy",
-        "We have several requests from this connection already. Try again in an hour, or call us.",
+        "Too many requests from this connection. Try again in an hour, or call us.",
       );
   }
   await database.insert(salesEnquiries).values({

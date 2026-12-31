@@ -14,7 +14,7 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
   const { token } = await params;
   if (!(await isResetTokenValid(db(), token))) {
     return (
-      <AuthFrame title="Link expired" intro="This reset link is invalid, has been used, or has expired.">
+      <AuthFrame title="Link expired" intro="This link is invalid, used or expired.">
         <Link href={"/forgot-password" as Route} className={buttonStyles("primary", "md", "w-full")}>
           Request a new link
         </Link>
@@ -22,10 +22,7 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
     );
   }
   return (
-    <AuthFrame
-      title="Choose a new password"
-      intro="You will be signed out everywhere and asked to sign in again."
-    >
+    <AuthFrame title="Choose a new password" intro="You will be signed out everywhere.">
       <ResetForm action={resetPasswordAction.bind(null, token)} minLength={PASSWORD_MIN_LENGTH} />
     </AuthFrame>
   );

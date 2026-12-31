@@ -30,8 +30,8 @@ export function ModuleChoices({
     <fieldset className="space-y-3">
       <legend className="text-sm font-medium text-ink">Included</legend>
       <p className="text-sm text-ink-3">
-        School administration, students, classes, fees, payments, receipts, announcements, timetable and
-        insights are in every plan. A module that is not released yet stays unavailable until it is.
+        Every plan includes students, classes, fees, receipts, announcements, timetable and insights.
+        Unreleased modules start when released.
       </p>
       {categories.map((category) => (
         <div key={category} className="space-y-2">

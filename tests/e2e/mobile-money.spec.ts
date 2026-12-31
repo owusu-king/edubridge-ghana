@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, openStudentTab, signIn } from "./helpers";
 
 // The mock provider runs in test mode (see src/server/mobile-money/mock.ts) and posts a signed callback
 // shortly after each answered prompt. Numbers ending 1111 decline, 2222 never answer, 3333 report a
@@ -9,6 +9,7 @@ async function openStudent(page: Page, name: string) {
   await page.goto(`${SCHOOL.path}/students?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
+  await openStudentTab(page, "Fees");
 }
 
 /** Amounts unique to this run, so rows left by earlier runs on the same database never match. */
@@ -87,7 +88,7 @@ test.describe("as the accountant", () => {
     // The end-to-end server delays mock callbacks by 4 seconds, leaving time to check by hand.
     await openStudent(page, "Kweku Amponsah");
     const row = await sendPrompt(page, 12, "024 123 4567");
-    await expect(row).toContainText("Waiting for the payer to approve");
+    await expect(row).toContainText("Waiting for approval on the phone");
     await row.getByRole("button", { name: /Check status/ }).click();
     await expect(page.getByRole("heading", { name: /Payment receipt R\d{6}/ })).toBeVisible();
     await expect(page.getByRole("article")).toContainText(amount(12).shown);

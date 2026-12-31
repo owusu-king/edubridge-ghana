@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, lte, sql } from "drizzle-orm";
 import type { Database, Queryable } from "../db/client";
 import { notificationOutbox, pushSubscriptions, whatsappContacts } from "../db/schema";
 import { DeliveryError, providersFromEnv, type Providers } from "./providers";
@@ -8,6 +8,17 @@ import { appUrl, isTemplate, TEMPLATES, type TemplateName } from "./templates";
 import { fillTemplate, WHATSAPP_TEMPLATES, whatsappLanguage, WhatsAppError } from "./whatsapp";
 
 export const MAX_ATTEMPTS = 5;
+
+/**
+ * Messages a person is waiting for on screen, and which soon expire (sign-in codes last 10 minutes). They
+ * are sent before anything else, so a large announcement or a run of reminders never holds them up.
+ */
+const URGENT_TEMPLATES: TemplateName[] = [
+  "phone_code",
+  "application_code",
+  "password_reset",
+  "password_reset_sms",
+];
 
 export interface EnqueueInput<T extends TemplateName> {
   /** For push, the recipient is a push subscription id. */
@@ -68,8 +79,9 @@ export async function enqueue<T extends TemplateName>(
 const backoffMs = (attempts: number) => 60_000 * 2 ** Math.max(0, attempts - 1);
 
 /**
- * Claims due messages (SKIP LOCKED, so several dispatchers never send the same message), sends them,
- * and records the outcome. Payloads are cleared after sending; failures keep only a safe error message.
+ * Claims due messages (SKIP LOCKED, so several dispatchers never send the same message), urgent ones first
+ * and then the oldest, sends them, and records the outcome. Payloads are cleared after sending; failures keep
+ * only a safe error message.
  */
 export async function dispatchPending(
   database: Database,
@@ -94,7 +106,10 @@ export async function dispatchPending(
           opts.ids ? inArray(notificationOutbox.id, [...opts.ids]) : undefined,
         ),
       )
-      .orderBy(notificationOutbox.createdAt)
+      .orderBy(
+        desc(inArray(notificationOutbox.template, URGENT_TEMPLATES)),
+        asc(notificationOutbox.createdAt),
+      )
       .limit(opts.limit ?? 20)
       .for("update", { skipLocked: true });
     if (due.length === 0) return [];

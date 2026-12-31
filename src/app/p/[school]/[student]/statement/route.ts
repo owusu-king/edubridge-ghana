@@ -20,7 +20,7 @@ export async function GET(
   if (!child) return new Response("Not found", { status: 404 });
   const asOf = todayIn(child.school.timezone);
   const range = statementRange(request, asOf);
-  if (!range) return new Response("Choose a start date on or before the end date.", { status: 400 });
+  if (!range) return new Response("Start date must be on or before the end date.", { status: 400 });
   const pdf = await renderStatementPdf({
     ...range,
     account: child.account,

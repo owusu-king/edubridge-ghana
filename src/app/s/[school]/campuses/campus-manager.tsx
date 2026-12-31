@@ -5,9 +5,11 @@ import { StatusText } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
-import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
+import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { FormState } from "@/web/forms";
-import { FormError, FormMessage } from "@/components/ui/toast";
+import { FormError } from "@/components/ui/toast";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -22,31 +24,21 @@ export interface CampusRow {
 
 const initial: FormState = { status: "idle" };
 
-export function AddCampusForm({ action, disabledReason }: { action: Action; disabledReason?: string }) {
-  const [state, formAction, pending] = useActionState(action, initial);
+export function AddCampusDialog({ action }: { action: Action }) {
   return (
-    <form action={formAction} className="space-y-3" noValidate>
-      {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Field label="New campus name" error={state.fieldErrors?.name} className="flex-1">
-          {(props) => (
-            <Input
-              {...props}
-              name="name"
-              defaultValue={state.values?.name}
-              required
-              maxLength={80}
-              disabled={Boolean(disabledReason)}
-              placeholder="e.g. East Legon"
-            />
-          )}
+    <FormDialog
+      trigger="Add campus"
+      triggerVariant="primary"
+      title="Add a campus"
+      submitLabel="Add campus"
+      action={action}
+    >
+      {(state) => (
+        <Field label="Campus name" description="Such as East Legon." error={state.fieldErrors?.name}>
+          {(p) => <Input {...p} name="name" defaultValue={state.values?.name} required maxLength={80} />}
         </Field>
-        <Button type="submit" pending={pending} disabled={Boolean(disabledReason)} className="sm:mt-6.5">
-          Add campus
-        </Button>
-      </div>
-      {disabledReason && <p className="text-sm text-ink-3">{disabledReason}</p>}
-    </form>
+      )}
+    </FormDialog>
   );
 }
 
@@ -115,8 +107,8 @@ function StatusDialog({
       title={archiving ? `Archive ${campus.name}?` : `Restore ${campus.name}?`}
       description={
         archiving
-          ? "Archived campuses are hidden from day-to-day work and do not count towards your plan. Nothing is deleted, and you can restore it later."
-          : "The campus becomes active again and counts towards your plan's campus limit."
+          ? "Hidden from daily work and not counted in your plan. Nothing is deleted; you can restore it."
+          : "Active again and counted in your plan."
       }
     >
       <form action={formAction} className="space-y-5">
@@ -163,25 +155,18 @@ export function CampusTable({ campuses }: { campuses: CampusRow[] }) {
                 )}
               </TD>
               <TD className="hidden sm:table-cell">{campus.createdLabel}</TD>
-              <TD className="text-right whitespace-nowrap">
-                <RowActions>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRenaming(campus.id)}
-                    aria-label={`Rename ${campus.name}`}
-                  >
-                    Rename
-                  </Button>
-                  <Button
-                    variant={campus.status === "active" ? "danger-outline" : "ghost"}
-                    size="sm"
-                    onClick={() => setToggling(campus.id)}
-                    aria-label={`${campus.status === "active" ? "Archive" : "Restore"} ${campus.name}`}
-                  >
-                    {campus.status === "active" ? "Archive" : "Restore"}
-                  </Button>
-                </RowActions>
+              <TD className="w-px py-1.5 text-right">
+                <RowMenu
+                  label={`More actions for ${campus.name}`}
+                  items={[
+                    { label: "Rename", onSelect: () => setRenaming(campus.id) },
+                    {
+                      label: campus.status === "active" ? "Archive" : "Restore",
+                      danger: campus.status === "active",
+                      onSelect: () => setToggling(campus.id),
+                    },
+                  ]}
+                />
                 {renaming === campus.id && (
                   <RenameDialog campus={campus} open onOpenChange={(o) => !o && setRenaming(null)} />
                 )}

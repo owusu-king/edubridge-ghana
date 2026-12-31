@@ -26,7 +26,7 @@ export async function requestPlanChangeAction(
     });
     dispatchAfterResponse();
     revalidatePath(schoolPath(slug, "plan"));
-    return { status: "success", message: "Request sent. EduBridge will confirm the change and its price." };
+    return { status: "success", message: "Request sent. EduBridge will confirm the change and price." };
   } catch (error) {
     return toFormError(error, formData);
   }
@@ -45,7 +45,7 @@ export async function requestModuleAction(
     await requestPlanChange(db(), ctx, { kind, module, message: formData.get("message") });
     dispatchAfterResponse();
     revalidatePath(schoolPath(slug, "plan"));
-    return { status: "success", message: "Request sent. EduBridge will confirm it with you." };
+    return { status: "success", message: "Request sent. EduBridge will confirm it." };
   } catch (error) {
     return toFormError(error, formData);
   }

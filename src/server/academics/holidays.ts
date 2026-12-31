@@ -72,7 +72,7 @@ const holidaySchema = z
     path: ["endsOn"],
   })
   .refine((v) => Date.parse(v.endsOn) - Date.parse(v.startsOn) <= 60 * 86_400_000, {
-    message: "A holiday can last up to 60 days. Holidays between terms need no entry.",
+    message: "A holiday lasts up to 60 days. Days between terms need no entry.",
     path: ["endsOn"],
   });
 

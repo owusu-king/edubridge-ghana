@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useActionState } from "react";
 import { FormError } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ApplyState } from "./actions";
 
@@ -94,7 +95,7 @@ export function ApplyForm({
             )}
           </Field>
           <Field label="Date of birth" error={errors.dateOfBirth}>
-            {(p) => <Input {...p} name="dateOfBirth" type="date" defaultValue={v.dateOfBirth} required />}
+            {(p) => <DateInput birthday {...p} name="dateOfBirth" defaultValue={v.dateOfBirth} required />}
           </Field>
           <Field label="Current or last school" optional error={errors.previousSchool}>
             {(p) => <Input {...p} name="previousSchool" maxLength={120} defaultValue={v.previousSchool} />}
@@ -157,7 +158,7 @@ export function ApplyForm({
           </Field>
           <Field
             label="Mobile number"
-            description="We text a code to this number to confirm it is yours."
+            description="We text it a code to confirm it is yours."
             error={errors.guardianPhone}
           >
             {(p) => (
@@ -184,7 +185,7 @@ export function ApplyForm({
             )}
           </Field>
         </div>
-        <Field label="Anything the school should know" optional error={errors.notes}>
+        <Field label="Anything else? (optional)" optional error={errors.notes}>
           {(p) => <Textarea {...p} name="notes" rows={3} maxLength={1000} defaultValue={v.notes} />}
         </Field>
       </fieldset>
@@ -196,11 +197,11 @@ export function ApplyForm({
         </label>
       </div>
       <p className="text-sm text-ink-3">
-        {schoolName} uses these details only for your child&apos;s application. If the application does not go
-        ahead, they are removed after 12 months.
+        {schoolName} uses these details only for this application. If it does not go ahead, they are removed
+        after 12 months.
       </p>
       <Button type="submit" pending={pending} className="w-full sm:w-auto">
-        Send the code to my phone
+        Text me the code
       </Button>
     </form>
   );
@@ -222,17 +223,15 @@ function ConfirmStep({
         <CheckCircle2 aria-hidden="true" className="size-6 text-positive" />
         <h2 className="text-md font-semibold text-ink">Application sent</h2>
         <p className="text-base text-ink-2">
-          Your reference is <strong className="font-semibold text-ink">{state.data.reference}</strong>.{" "}
-          {schoolName} will contact you on the number you gave.
+          Your reference is <strong>{state.data.reference}</strong>. {schoolName} will contact you on your
+          number.
         </p>
       </div>
     );
   return (
     <form action={formAction} className="max-w-sm space-y-5" noValidate>
       <input type="hidden" name="verificationId" value={verificationId} />
-      <p className="text-base text-ink-2">
-        We sent a 6-digit code by SMS. Enter it to send your application.
-      </p>
+      <p className="text-base text-ink-2">Enter the 6-digit code we texted you.</p>
       <FormError state={state} />
       <Field label="Code" error={state.fieldErrors?.code}>
         {(p) => (

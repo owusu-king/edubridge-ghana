@@ -17,7 +17,7 @@ export function MfaPolicyForm({
   const { state, pending, onSubmit } = useFormAction(action);
   const current = state.values ? (state.values.roles?.split(",") ?? []) : selected;
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-4">
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
       <fieldset className="space-y-2">
         <legend className="mb-1.5 text-sm font-medium text-ink">Require two-step verification for</legend>
@@ -28,20 +28,16 @@ export function MfaPolicyForm({
               name="roles"
               value={option.value}
               defaultChecked={current.includes(option.value)}
-              className="size-4 accent-ink"
+              className="size-4 accent-accent"
             />
             {option.label}
           </label>
         ))}
       </fieldset>
-      <p className="text-sm text-ink-3">
-        Members with a selected role must set up two-step verification before they can use this school.
-      </p>
-      <div className="flex justify-end border-t border-line pt-5">
-        <Button type="submit" pending={pending}>
-          Save policy
-        </Button>
-      </div>
+      <p className="text-sm text-ink-3">Selected roles must set it up before using this school.</p>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save policy
+      </Button>
     </form>
   );
 }

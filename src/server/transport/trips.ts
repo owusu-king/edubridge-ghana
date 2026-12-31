@@ -306,16 +306,13 @@ function madeAtFor(ctx: TenantContext, date: string, recordedAt: Date, now: Date
   if (recordedAt.getTime() > now.getTime() + CLOCK_SLACK_MS)
     throw new DomainError(
       "time_in_future",
-      "This phone's clock is ahead of the real time. Set it to automatic, then mark again.",
+      "This phone's clock is ahead. Set it to automatic, then mark again.",
     );
   if (date < addDays(todayIn(ctx.tenant.timezone, now), -TRIP_DAYS_KEPT))
-    throw new DomainError(
-      "trip_too_old",
-      "This trip was more than two days ago, so it can no longer be changed from the bus. Tell the office.",
-    );
+    throw new DomainError("trip_too_old", "This trip was over two days ago. Tell the office about changes.");
   const madeAt = recordedAt > now ? now : recordedAt;
   if (todayIn(ctx.tenant.timezone, madeAt) !== date)
-    throw new DomainError("wrong_day", "This was marked on a different day from the trip. Tell the office.");
+    throw new DomainError("wrong_day", "Marked on a different day from the trip. Tell the office.");
   return madeAt;
 }
 
@@ -582,7 +579,7 @@ export async function finishTrip(
   if (marks.some((x) => x.m.boardedAt > at || x.m.leftAt! > at))
     throw new DomainError(
       "marked_since",
-      "Children were marked on this trip after it was finished. Check the bus and finish it again.",
+      "Children were marked after this trip was finished. Check the bus and finish it again.",
     );
   await tx
     .update(transportTrips)

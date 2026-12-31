@@ -1,10 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
+import { Figures } from "@/components/overview/figures";
+import { FilterDate, FilterForm } from "@/components/ui/filters";
+import { PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
 import { getCurrentTerm } from "@/server/academics/calendar";
 import { db } from "@/server/db/client";
 import { METHOD_LABELS, type PaymentMethod } from "@/server/fees/payments";
@@ -24,34 +24,6 @@ const monthName = (ym: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-
-/*
- * Each figure has its own hairline colour, from the design tokens, with a matching dot by its label: money in is
- * green, refunds amber, spending the deep accent (spending is normal, not an alarm), and the net a strong neutral
- * that turns red only when more went out than came in.
- */
-type Tone = "in" | "refunds" | "spent" | "net" | "loss";
-const TONES: Record<Tone, { card: string; dot: string }> = {
-  in: { card: "border-positive/60", dot: "bg-positive" },
-  refunds: { card: "border-caution/60", dot: "bg-caution" },
-  spent: { card: "border-accent/60", dot: "bg-accent" },
-  net: { card: "border-ink/45", dot: "bg-ink" },
-  loss: { card: "border-critical/60", dot: "bg-critical" },
-};
-
-function figures(t: {
-  incomePesewas: number;
-  refundsPesewas: number;
-  spendingPesewas: number;
-  netPesewas: number;
-}): { label: string; value: number; tone: Tone }[] {
-  return [
-    { label: "Money in", value: t.incomePesewas, tone: "in" },
-    { label: "Refunds paid", value: t.refundsPesewas, tone: "refunds" },
-    { label: "Spent", value: t.spendingPesewas, tone: "spent" },
-    { label: "Net", value: t.netPesewas, tone: t.netPesewas < 0 ? "loss" : "net" },
-  ];
-}
 
 /**
  * Money in against money out for a period (the current term by default): receipts that stand, less refunds paid out,
@@ -80,64 +52,64 @@ export default async function IncomeAndSpendingPage({
   const t = report.totals;
 
   return (
-    <div className="space-y-12">
-      <form className="flex flex-wrap items-end gap-3" method="get">
-        <Field label="From">
-          {(p) => <Input {...p} type="date" name="from" defaultValue={report.from} />}
-        </Field>
-        <Field label="To">{(p) => <Input {...p} type="date" name="to" defaultValue={report.to} />}</Field>
-        <Button type="submit" variant="secondary">
-          Show
-        </Button>
-      </form>
+    <div className="space-y-6">
+      <PageBar>
+        <FilterForm action={schoolPath(slug, "finance")} label="Choose period">
+          <FilterDate name="from" label="From" showLabel value={report.from} />
+          <FilterDate name="to" label="To" showLabel value={report.to} />
+        </FilterForm>
+      </PageBar>
 
       <Section
         title={`${formatCalendarDate(report.from)} to ${formatCalendarDate(report.to)}`}
-        description="Fee receipts that stand, less refunds paid out, against approved expenses."
+        description="Receipts less refunds, against approved expenses."
       >
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {figures(t).map(({ label, value, tone }) => (
-            <div key={label} className={`rounded-lg border bg-surface px-4 py-3 ${TONES[tone].card}`}>
-              <dt className="flex items-center gap-2 text-sm text-ink-3">
-                <span aria-hidden="true" className={`size-1.5 rounded-full ${TONES[tone].dot}`} />
-                {label}
-              </dt>
-              <dd
-                className={`mt-1 text-xl font-semibold tabular-nums ${tone === "loss" ? "text-critical" : "text-ink"}`}
-              >
-                {show(value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <ul className="space-y-1 text-base text-ink-2">
-          <li>
-            Cash and cheques received but not yet banked:{" "}
-            <Link
-              href={schoolPath(slug, "finance/deposits") as Route}
-              className="font-medium text-accent hover:underline"
-            >
-              {show(report.undepositedPesewas)}
-            </Link>
-          </li>
-          {report.pending.count > 0 && (
-            <li>
-              {report.pending.count} expense{report.pending.count === 1 ? "" : "s"} for{" "}
-              {show(report.pending.amountPesewas)} waiting for the Proprietor (not counted above):{" "}
-              <Link
-                href={schoolPath(slug, "finance/expenses") as Route}
-                className="font-medium text-accent hover:underline"
-              >
-                Expenses
-              </Link>
-            </li>
-          )}
-        </ul>
+        <Figures
+          items={[
+            { label: "Money in", value: show(t.incomePesewas) },
+            { label: "Refunds paid", value: show(t.refundsPesewas) },
+            { label: "Spent", value: show(t.spendingPesewas) },
+            {
+              label: "Net",
+              // Red only when more went out than came in.
+              value: (
+                <span className={t.netPesewas < 0 ? "text-critical" : undefined}>{show(t.netPesewas)}</span>
+              ),
+            },
+          ]}
+        />
+        {(report.undepositedPesewas > 0 || report.pending.count > 0) && (
+          <ul className="space-y-1 text-base text-ink-2">
+            {report.undepositedPesewas > 0 && (
+              <li>
+                Not yet banked:{" "}
+                <Link
+                  href={schoolPath(slug, "finance/deposits") as Route}
+                  className="font-medium text-accent hover:underline"
+                >
+                  {show(report.undepositedPesewas)}
+                </Link>
+              </li>
+            )}
+            {report.pending.count > 0 && (
+              <li>
+                {report.pending.count} expense{report.pending.count === 1 ? "" : "s"} for{" "}
+                {show(report.pending.amountPesewas)} awaiting approval, not counted:{" "}
+                <Link
+                  href={schoolPath(slug, "finance/expenses") as Route}
+                  className="font-medium text-accent hover:underline"
+                >
+                  Expenses
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
       </Section>
 
       <Section title="By month">
         {report.months.length === 0 ? (
-          <p className="text-base text-ink-2">No money in or out in these dates.</p>
+          <p className="text-base text-ink-2">No money in or out.</p>
         ) : (
           <TableFrame>
             <Table>
@@ -171,10 +143,10 @@ export default async function IncomeAndSpendingPage({
         )}
       </Section>
 
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Money in by method">
           {report.incomeByMethod.length === 0 ? (
-            <p className="text-base text-ink-2">No receipts in these dates.</p>
+            <p className="text-base text-ink-2">No receipts.</p>
           ) : (
             <TableFrame>
               <Table>
@@ -193,7 +165,7 @@ export default async function IncomeAndSpendingPage({
         <Section title="Spending by category">
           {report.spendingByCategory.length === 0 ? (
             <p className="text-base text-ink-2">
-              No approved expenses in these dates.{" "}
+              No approved expenses.{" "}
               <Link
                 href={schoolPath(slug, "finance/expenses") as Route}
                 className="text-accent hover:underline"

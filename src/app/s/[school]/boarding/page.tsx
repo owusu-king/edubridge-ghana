@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BedDouble } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { listHouses } from "@/server/boarding/houses";
@@ -24,24 +24,30 @@ export default async function BoardingPage({ params }: { params: Promise<{ schoo
   const slug = ctx.tenant.slug;
   const houses = await listHouses(db(), ctx);
 
+  const add = allowed(ctx, "boarding.manage") && (
+    <HouseDialog action={saveHouseAction.bind(null, slug, null)} />
+  );
+  const total = (of: "boarders" | "beds") => houses.reduce((n, h) => n + h[of], 0);
+
   return (
-    <Section
-      title="Houses"
-      aside={
-        allowed(ctx, "boarding.manage") ? (
-          <HouseDialog action={saveHouseAction.bind(null, slug, null)} />
-        ) : undefined
-      }
-    >
+    <div className="space-y-6">
+      {houses.length > 0 && (
+        <PageBar actions={add}>
+          <p className="text-sm text-ink-3">
+            {total("boarders")} of {total("beds")} beds taken this term
+          </p>
+        </PageBar>
+      )}
       {houses.length === 0 ? (
         <EmptyState
           icon={<BedDouble />}
-          title={allowed(ctx, "boarding.manage") ? "No houses yet" : "No house to look after"}
+          title={allowed(ctx, "boarding.manage") ? "No houses yet" : "No house"}
           description={
             allowed(ctx, "boarding.manage")
-              ? "Add the boarding houses, their rooms and beds, then give boarders a bed for the term."
-              : "The office appoints house staff for each house."
+              ? "Add houses, rooms and beds, then give boarders a bed."
+              : "The office appoints house staff."
           }
+          action={add}
         />
       ) : (
         <TableFrame>
@@ -79,6 +85,6 @@ export default async function BoardingPage({ params }: { params: Promise<{ schoo
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

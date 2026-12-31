@@ -5,8 +5,9 @@ import { BookOpen } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { ChoiceForm } from "@/components/ui/action-forms";
 import { CURRICULUM_TEMPLATES } from "@/lib/curricula";
 import { REPORT_CARD_STYLE_INFO, REPORT_CARD_STYLES } from "@/lib/report-styles";
@@ -25,18 +26,25 @@ import {
   setupSubjectsAction,
   updateSubjectAction,
 } from "../actions";
-import { ScaleForm, SchemeForm, SubjectDialog } from "../assessment-controls";
+import { RestoreGradesDialog, ScaleForm, SchemeForm, SubjectDialog } from "../assessment-controls";
 import { TermPicker } from "@/components/term-picker";
 import { chooseTerm } from "@/web/terms";
 
 export const metadata: Metadata = { title: "Assessment setup" };
+
+const VIEWS = [
+  { id: "subjects", label: "Subjects" },
+  { id: "marks", label: "Marks" },
+  { id: "grades", label: "Grades" },
+  { id: "layout", label: "Template and layout" },
+];
 
 export default async function AssessmentSetupPage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ term?: string }>;
+  searchParams: Promise<{ term?: string; view?: string }>;
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
@@ -50,7 +58,7 @@ export default async function AssessmentSetupPage({
       <EmptyState
         icon={<BookOpen />}
         title="No terms yet"
-        description="How each term is assessed is set per term. Add your academic year and its terms first."
+        description="Add your academic year and terms first."
         action={
           <Link href={schoolPath(slug, "settings/calendar")} className={buttonStyles("primary")}>
             Set up the calendar
@@ -64,186 +72,199 @@ export default async function AssessmentSetupPage({
   const levelOptions = setup.levels.map((l) => ({ id: l.id, name: l.name }));
   const levelName = new Map(setup.levels.map((l) => [l.id, l.name]));
   const { scheme } = setup;
+  const base = schoolPath(slug, "assessment/setup");
+  const view = VIEWS.find((v) => v.id === search.view)?.id ?? (search.term ? "marks" : "subjects");
 
   return (
-    <div className="space-y-12">
-      <Section
-        title="Subjects"
-        description="What each level takes, in report-card order."
-        aside={
+    <div className="space-y-6">
+      <PageBar
+        actions={
+          view === "subjects" &&
           setup.subjects.length > 0 && (
             <SubjectDialog action={addSubjectAction.bind(null, slug)} levels={levelOptions} />
           )
         }
       >
-        {setup.levels.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen />}
-            title="No levels yet"
-            description="Subjects are chosen per level. Set up your levels under Classes first."
-            action={
-              <Link href={schoolPath(slug, "classes")} className={buttonStyles("primary")}>
-                Go to classes
-              </Link>
-            }
-          />
-        ) : setup.subjects.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen />}
-            title="No subjects yet"
-            description="Start with the GES Standards-Based Curriculum subjects for each of your levels. You can rename, add and remove them."
-            action={
-              <FormDialog
-                trigger="Add the GES subjects"
-                triggerVariant="primary"
-                title="Add the GES subjects"
-                description="KG levels get the four KG learning areas; primary and JHS levels get their curriculum subjects. Lower primary often does not take French or History; remove them per level afterwards."
-                submitLabel="Add subjects"
-                action={setupSubjectsAction.bind(null, slug)}
-              />
-            }
-          />
-        ) : (
-          <TableFrame>
-            <Table>
-              <caption className="sr-only">Subjects</caption>
-              <THead>
-                <tr>
-                  <TH>Subject</TH>
-                  <TH>Levels</TH>
-                  <TH>
-                    <span className="sr-only">Actions</span>
-                  </TH>
-                </tr>
-              </THead>
-              <TBody>
-                {setup.subjects.map((subject) => (
-                  <TR key={subject.id}>
-                    <TD className="font-medium text-ink">{subject.name}</TD>
-                    <TD className="text-sm">
-                      {subject.levelIds.length === 0 ? (
-                        <span className="text-ink-3">No levels</span>
-                      ) : subject.levelIds.length === setup.levels.length ? (
-                        "Every level"
-                      ) : (
-                        subject.levelIds
-                          .map((id) => levelName.get(id))
-                          .filter(Boolean)
-                          .join(", ")
-                      )}
-                    </TD>
-                    <TD className="text-right">
-                      <SubjectDialog
-                        action={updateSubjectAction.bind(null, slug, subject.id)}
-                        levels={levelOptions}
-                        subject={subject}
-                      />
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableFrame>
-        )}
-      </Section>
-
-      <Section
-        title="How the term is assessed"
-        description="The parts of each subject's mark and their weights. Teachers enter each part out of its own maximum."
-      >
-        <TermPicker terms={terms} termId={term.id} />
-        {scheme.publishedCount > 0 ? (
-          <Alert>
-            {scheme.publishedCount} report {scheme.publishedCount === 1 ? "card is" : "cards are"} published
-            for {term.label}, so its assessment is fixed. Withdraw{" "}
-            {scheme.publishedCount === 1 ? "it" : "them"} to make changes.
-          </Alert>
-        ) : !scheme.saved ? (
-          <p className="text-sm text-ink-3">
-            {term.label} follows the previous term&apos;s assessment, or the default, until it is saved or the
-            first mark is entered.
-          </p>
-        ) : null}
-        <div className="max-w-2xl rounded-lg border border-line bg-surface p-5 shadow-raised">
-          <SchemeForm
-            key={term.id}
-            action={saveSchemeAction.bind(null, slug, term.id)}
-            components={scheme.components}
-            showPositions={scheme.showPositions}
-            locked={scheme.publishedCount > 0}
-          />
-        </div>
-      </Section>
-
-      <Section
-        title="Starting point"
-        description="The template that suggests subjects and default grades. Changing it does not change subjects or grades you have already set."
-      >
-        <ChoiceForm
-          action={saveTemplateAction.bind(null, slug)}
-          name="curriculumTemplate"
-          label="Template"
-          value={setup.template.id}
-          options={CURRICULUM_TEMPLATES.map((t) => ({
-            value: t.id,
-            label: t.name,
-            description: t.description,
-          }))}
+        <Views
+          label="Assessment setup"
+          views={VIEWS.map((v) => ({ ...v, href: `${base}?view=${v.id}` }))}
+          current={view}
         />
-      </Section>
+        {view === "marks" && <TermPicker action={base} view="marks" terms={terms} termId={term.id} />}
+      </PageBar>
 
-      <Section
-        title="Report cards"
-        description="How report cards are laid out. Each card keeps the layout it was published in."
-      >
-        <ChoiceForm
-          action={saveReportStyleAction.bind(null, slug)}
-          name="reportCardStyle"
-          label="Layout"
-          value={setup.reportCard.chosen ?? "template"}
-          options={[
-            {
-              value: "template",
-              label: `As the template suggests (${REPORT_CARD_STYLE_INFO[setup.reportCard.templateStyle].label})`,
-              description: "Follows the starting point above if you change it.",
-            },
-            ...REPORT_CARD_STYLES.map((style) => ({
-              value: style,
-              label: REPORT_CARD_STYLE_INFO[style].label,
-              description: REPORT_CARD_STYLE_INFO[style].description,
-            })),
-          ]}
-        />
-      </Section>
-
-      <Section
-        title="Grades"
-        description="The lowest whole mark for each grade, per stage. Published report cards keep the grades they were published with."
-      >
-        {setup.scales.length === 0 ? (
-          <p className="text-base text-ink-3">Grades appear here once your levels are set up.</p>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
-            {setup.scales.map((scale) => (
-              <div key={scale.stage} className="rounded-lg border border-line bg-surface p-5 shadow-raised">
-                <h3 className="mb-3 text-base font-semibold text-ink">
-                  {setup.template.stageLabels[scale.stage]}
-                  <span className="ml-2 text-sm font-normal text-ink-3">
-                    {scale.custom ? "Your school's" : "Default"}
-                  </span>
-                </h3>
-                <ScaleForm
-                  action={saveScaleAction.bind(null, slug, scale.stage)}
-                  resetAction={resetScaleAction.bind(null, slug, scale.stage)}
-                  stageLabel={setup.template.stageLabels[scale.stage]}
-                  bands={scale.bands}
-                  custom={scale.custom}
+      {view === "subjects" && (
+        <>
+          {setup.levels.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen />}
+              title="No levels yet"
+              description="Set up your levels under Classes first."
+              action={
+                <Link href={schoolPath(slug, "classes")} className={buttonStyles("primary")}>
+                  Go to classes
+                </Link>
+              }
+            />
+          ) : setup.subjects.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen />}
+              title="No subjects yet"
+              description="Start with the GES subjects for your levels, then edit them."
+              action={
+                <FormDialog
+                  trigger="Add the GES subjects"
+                  triggerVariant="primary"
+                  title="Add the GES subjects"
+                  description="KG levels get the four KG learning areas; primary and JHS levels get their curriculum subjects. Lower primary often does not take French or History; remove them per level afterwards."
+                  submitLabel="Add subjects"
+                  action={setupSubjectsAction.bind(null, slug)}
                 />
-              </div>
-            ))}
+              }
+            />
+          ) : (
+            <TableFrame>
+              <Table>
+                <caption className="sr-only">Subjects</caption>
+                <THead>
+                  <tr>
+                    <TH>Subject</TH>
+                    <TH>Levels</TH>
+                    <TH>
+                      <span className="sr-only">Actions</span>
+                    </TH>
+                  </tr>
+                </THead>
+                <TBody>
+                  {setup.subjects.map((subject) => (
+                    <TR key={subject.id}>
+                      <TD className="font-medium text-ink">{subject.name}</TD>
+                      <TD className="text-sm">
+                        {subject.levelIds.length === 0 ? (
+                          <span className="text-ink-3">No levels</span>
+                        ) : subject.levelIds.length === setup.levels.length ? (
+                          "Every level"
+                        ) : (
+                          subject.levelIds
+                            .map((id) => levelName.get(id))
+                            .filter(Boolean)
+                            .join(", ")
+                        )}
+                      </TD>
+                      <TD className="w-px text-right">
+                        <SubjectDialog
+                          action={updateSubjectAction.bind(null, slug, subject.id)}
+                          levels={levelOptions}
+                          subject={subject}
+                        />
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </TableFrame>
+          )}
+        </>
+      )}
+
+      {view === "marks" && (
+        <Section title={term.label} description="Parts of each mark and their weights.">
+          {scheme.publishedCount > 0 ? (
+            <Alert>
+              {scheme.publishedCount} report {scheme.publishedCount === 1 ? "card is" : "cards are"}{" "}
+              published, so this is locked. Withdraw {scheme.publishedCount === 1 ? "it" : "them"} to change
+              it.
+            </Alert>
+          ) : !scheme.saved ? (
+            <p className="text-sm text-ink-3">
+              Uses the previous term&apos;s setup until saved or the first mark is entered.
+            </p>
+          ) : null}
+          <div className="max-w-2xl">
+            <SchemeForm
+              key={term.id}
+              action={saveSchemeAction.bind(null, slug, term.id)}
+              components={scheme.components}
+              showPositions={scheme.showPositions}
+              locked={scheme.publishedCount > 0}
+            />
           </div>
-        )}
-      </Section>
+        </Section>
+      )}
+
+      {view === "grades" && (
+        <>
+          <p className="text-sm text-ink-3">
+            The lowest mark for each grade. Published report cards keep their grades.
+          </p>
+          {setup.scales.length === 0 ? (
+            <p className="text-base text-ink-3">Set up levels first.</p>
+          ) : (
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+              {setup.scales.map((scale) => (
+                <Section
+                  key={scale.stage}
+                  title={setup.template.stageLabels[scale.stage]}
+                  description={scale.custom ? "Your school's grades" : "Default grades"}
+                  aside={
+                    scale.custom && (
+                      <RestoreGradesDialog
+                        action={resetScaleAction.bind(null, slug, scale.stage)}
+                        stageLabel={setup.template.stageLabels[scale.stage]}
+                      />
+                    )
+                  }
+                >
+                  <ScaleForm
+                    action={saveScaleAction.bind(null, slug, scale.stage)}
+                    stageLabel={setup.template.stageLabels[scale.stage]}
+                    bands={scale.bands}
+                  />
+                </Section>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {view === "layout" && (
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <Section title="Starting point" description="Suggests subjects and grades. Yours are not changed.">
+            <ChoiceForm
+              action={saveTemplateAction.bind(null, slug)}
+              name="curriculumTemplate"
+              label="Template"
+              value={setup.template.id}
+              options={CURRICULUM_TEMPLATES.map((t) => ({
+                value: t.id,
+                label: t.name,
+                description: t.description,
+              }))}
+            />
+          </Section>
+
+          <Section title="Report cards" description="Published cards keep their layout.">
+            <ChoiceForm
+              action={saveReportStyleAction.bind(null, slug)}
+              name="reportCardStyle"
+              label="Layout"
+              value={setup.reportCard.chosen ?? "template"}
+              options={[
+                {
+                  value: "template",
+                  label: `From the template (${REPORT_CARD_STYLE_INFO[setup.reportCard.templateStyle].label})`,
+                  description: "Follows the template.",
+                },
+                ...REPORT_CARD_STYLES.map((style) => ({
+                  value: style,
+                  label: REPORT_CARD_STYLE_INFO[style].label,
+                  description: REPORT_CARD_STYLE_INFO[style].description,
+                })),
+              ]}
+            />
+          </Section>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata, Route } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { buttonStyles } from "@/components/ui/button";
 import { db } from "@/server/db/client";
 import { pendingCodePhone } from "@/server/parents/sign-in";
 import { maskPhone } from "@/lib/phone";
@@ -22,30 +24,25 @@ export default async function ParentVerifyPage({
   const requestId = (await cookies()).get(PARENT_CODE_COOKIE)?.value;
   const phone = requestId ? await pendingCodePhone(db(), requestId) : null;
   const again = (target === "/p" ? "/p/login" : `/p/login?next=${encodeURIComponent(target)}`) as Route;
+  if (!phone)
+    return (
+      <AuthFrame title="Enter your code" intro="This code has expired or been used.">
+        <Link href={again} className={buttonStyles("primary", "md", "h-11 w-full")}>
+          New code
+        </Link>
+      </AuthFrame>
+    );
   return (
-    <div className="mx-auto max-w-sm pt-4 sm:pt-10">
-      <h1 className="font-display text-2xl font-medium tracking-tight">Enter your code</h1>
-      {phone ? (
+    <AuthFrame
+      title="Enter your code"
+      intro={
         <>
-          <p className="mt-2 mb-8 text-base text-ink-2">
-            If a school has <span className="font-medium whitespace-nowrap text-ink">{maskPhone(phone)}</span>{" "}
-            on file, we have texted it a 6-digit code. It works for 10 minutes.
-          </p>
-          <VerifyCodeForm next={target === "/p" ? undefined : target} again={again} />
+          If a school has <span>{maskPhone(phone)}</span> on file, we have texted it a 6-digit code. It works
+          for 10 minutes.
         </>
-      ) : (
-        <>
-          <p className="mt-2 mb-8 text-base text-ink-2">
-            This code has expired or has already been used. Ask for a new one.
-          </p>
-          <Link
-            href={again}
-            className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-base font-medium text-white hover:bg-accent-hover"
-          >
-            Text me a new code
-          </Link>
-        </>
-      )}
-    </div>
+      }
+    >
+      <VerifyCodeForm next={target === "/p" ? undefined : target} again={again} />
+    </AuthFrame>
   );
 }

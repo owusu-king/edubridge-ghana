@@ -48,8 +48,8 @@ function returned(r: Awaited<ReturnType<typeof returnLoan>>, currency: string) {
   return [
     `${r.copy} returned.`,
     r.daysLate > 0 && `${r.daysLate} ${r.daysLate === 1 ? "day" : "days"} late.`,
-    r.fineMinor > 0 && `Fine of ${formatMoney(r.fineMinor, currency)} added to the student's fee account.`,
-    r.heldFor && `Keep it aside: it is held for ${r.heldFor}.`,
+    r.fineMinor > 0 && `Fine of ${formatMoney(r.fineMinor, currency)} added to the student's fees.`,
+    r.heldFor && `Keep aside for ${r.heldFor}.`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -89,7 +89,7 @@ export async function addCopiesAction(slug: string, titleId: string, _p: FormSta
     formData,
     async (ctx) => {
       const numbers = await addCopies(db(), ctx, titleId, fields(formData));
-      return `Added ${numbers.join(", ")}. Write the number in each book.`;
+      return `Added ${numbers.join(", ")}. Write each number in its book.`;
     },
     `titles/${titleId}`,
   );

@@ -1,9 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
+import { Views } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { listPlaceableStudents } from "@/server/boarding/boarders";
 import { getHouse, listStaffOptions } from "@/server/boarding/houses";
@@ -30,10 +31,12 @@ export const metadata: Metadata = { title: "Boarding · House" };
 /** One house: rooms and who sleeps in each bed this term, and its house staff (BRD-01). */
 export default async function HousePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ school: string; houseId: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
-  const { school, houseId } = await params;
+  const [{ school, houseId }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "boarding.view")) notFound();
   const house = await getHouse(db(), ctx, houseId);
@@ -52,144 +55,175 @@ export default async function HousePage({
     );
   const staffIds = new Set(house.staffList.map((s) => s.membershipId));
 
+  const view = search.view === "staff" ? "staff" : "rooms";
+  const base = schoolPath(slug, `boarding/houses/${house.id}`);
+
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "boarding") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Houses
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">{house.name}</h2>
-          <p className="mt-1 text-base text-ink-2">
-            {HOUSE_KIND_LABELS[house.kind]} · {house.boarders} of {house.beds} beds taken this term
-            {house.out ? ` · ${house.out} out on exeat` : ""}
-          </p>
-          {house.status === "archived" && <StatusText tone="neutral">Archived</StatusText>}
-        </div>
-        <div className="action-group flex flex-wrap items-center gap-2">
-          {manage && freeBeds.length > 0 && (
-            <PlaceDialog
-              action={placeBoarderAction.bind(null, slug, house.id)}
-              students={students.filter((s) => fitsHouse(house.kind, s.sex))}
-              beds={freeBeds}
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "boarding"), label: "Houses" }}
+        title={house.name}
+        status={house.status === "archived" && <StatusText tone="neutral">Archived</StatusText>}
+        description={`${HOUSE_KIND_LABELS[house.kind]} · ${house.boarders} of ${house.beds} beds taken this term${house.out ? ` · ${house.out} out on exeat` : ""}`}
+        actions={
+          <>
+            {manage && freeBeds.length > 0 && (
+              <PlaceDialog
+                action={placeBoarderAction.bind(null, slug, house.id)}
+                students={students.filter((s) => fitsHouse(house.kind, s.sex))}
+                beds={freeBeds}
+              />
+            )}
+            {manage && <RoomDialog action={addRoomAction.bind(null, slug, house.id)} />}
+            {allowed(ctx, "boarding.manage") && (
+              <RowActionMenu
+                label={`More actions for ${house.name}`}
+                size="md"
+                items={[
+                  manage && {
+                    label: "Edit house",
+                    dialog: <HouseDialog action={saveHouseAction.bind(null, slug, house.id)} house={house} />,
+                  },
+                  {
+                    label: house.status === "active" ? "Archive" : "Restore",
+                    danger: house.status === "active",
+                    action: setHouseArchivedAction.bind(null, slug, house.id, house.status === "active"),
+                  },
+                ]}
+              />
+            )}
+          </>
+        }
+      />
+
+      <PageBar>
+        <Views
+          label="House"
+          current={view}
+          views={[
+            { id: "rooms", label: "Rooms", href: base, count: house.rooms.length },
+            { id: "staff", label: "House staff", href: `${base}?view=staff`, count: house.staffList.length },
+          ]}
+        />
+      </PageBar>
+
+      {view === "rooms" &&
+        (house.rooms.length === 0 ? (
+          <EmptyState title="No rooms yet" description="Add a room with its beds." />
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            {house.rooms.map((room) => (
+              <Section
+                key={room.id}
+                title={room.name}
+                description={`${room.beds.filter((b) => b.boarder).length} of ${room.beds.filter((b) => b.status === "active").length} beds taken`}
+                aside={
+                  manage && room.status === "active" ? (
+                    <BedsDialog action={addBedsAction.bind(null, slug, house.id, room.id)} room={room.name} />
+                  ) : undefined
+                }
+              >
+                <ul className="divide-y divide-line border-y border-line">
+                  {room.beds
+                    .filter((b) => b.status === "active" || b.boarder)
+                    .map((b) => (
+                      <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-1.5">
+                        <span className="text-base text-ink">
+                          <span className="inline-block w-16 text-sm text-ink-3">{b.label}</span>
+                          {b.boarder ? (
+                            <>
+                              {b.boarder.name}
+                              {b.boarder.className && (
+                                <span className="text-sm text-ink-3"> · {b.boarder.className}</span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-ink-3">Free</span>
+                          )}
+                        </span>
+                        {manage && (
+                          <RowActionMenu
+                            label={`More actions for ${room.name}, ${b.label}`}
+                            items={[
+                              b.boarder
+                                ? {
+                                    label: `Take ${b.boarder.name} out of boarding`,
+                                    danger: true,
+                                    action: endPlacementAction.bind(
+                                      null,
+                                      slug,
+                                      house.id,
+                                      b.boarder.assignmentId,
+                                    ),
+                                  }
+                                : {
+                                    label: "Take out of use",
+                                    danger: true,
+                                    action: archiveBedAction.bind(null, slug, house.id, b.id),
+                                  },
+                            ]}
+                          />
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              </Section>
+            ))}
+          </div>
+        ))}
+
+      {view === "staff" && (
+        <Section title="House staff" description="They sign this house's boarders out and in.">
+          {house.staffList.length === 0 ? (
+            <p className="text-base text-ink-3">No house staff yet.</p>
+          ) : (
+            <ul className="divide-y divide-line border-y border-line">
+              {house.staffList.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 py-1.5">
+                  <span className="text-base text-ink">
+                    {s.name}
+                    <span className="block text-sm text-ink-3">
+                      since {formatCalendarDate(s.since.toISOString().slice(0, 10))}
+                    </span>
+                  </span>
+                  {manage && (
+                    <RowActionMenu
+                      label={`More actions for ${s.name}`}
+                      items={[
+                        {
+                          label: "End as house staff",
+                          danger: true,
+                          action: endStaffAction.bind(null, slug, house.id, s.id),
+                        },
+                      ]}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {manage && (
+            <AppointStaffForm
+              action={appointStaffAction.bind(null, slug, house.id)}
+              members={members.filter((m) => !staffIds.has(m.id))}
             />
           )}
-          {manage && <RoomDialog action={addRoomAction.bind(null, slug, house.id)} />}
-          {manage && <HouseDialog action={saveHouseAction.bind(null, slug, house.id)} house={house} />}
-          {allowed(ctx, "boarding.manage") && (
-            <ActionButton
-              action={setHouseArchivedAction.bind(null, slug, house.id, house.status === "active")}
-              label={house.status === "active" ? "Archive" : "Restore"}
-              variant={house.status === "active" ? "danger-outline" : "secondary"}
-              ariaLabel={`${house.status === "active" ? "Archive" : "Restore"} ${house.name}`}
-            />
-          )}
-        </div>
-      </div>
+        </Section>
+      )}
 
       {allowed(ctx, "safeguarding.report") && (
         <p className="text-sm text-ink-3">
           Worried about a boarder?{" "}
           <Link
-            href={schoolPath(slug, "safeguarding") as Route}
+            href={`${schoolPath(slug, "safeguarding")}?view=report` as Route}
             className="text-ink-2 underline hover:text-ink"
           >
             Report a concern
           </Link>{" "}
-          to the school&apos;s safeguarding leads.
+          to the safeguarding leads.
         </p>
       )}
-
-      {house.rooms.length === 0 ? (
-        <p className="text-base text-ink-3">No rooms yet.</p>
-      ) : (
-        house.rooms.map((room) => (
-          <Section
-            key={room.id}
-            title={room.name}
-            description={`${room.beds.filter((b) => b.boarder).length} of ${room.beds.filter((b) => b.status === "active").length} beds taken`}
-            aside={
-              manage && room.status === "active" ? (
-                <BedsDialog action={addBedsAction.bind(null, slug, house.id, room.id)} room={room.name} />
-              ) : undefined
-            }
-          >
-            <ul className="divide-y divide-line border-y border-line">
-              {room.beds
-                .filter((b) => b.status === "active" || b.boarder)
-                .map((b) => (
-                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                    <span className="text-base text-ink">
-                      <span className="inline-block w-16 text-sm text-ink-3">{b.label}</span>
-                      {b.boarder ? (
-                        <>
-                          {b.boarder.name}
-                          {b.boarder.className && (
-                            <span className="text-sm text-ink-3"> · {b.boarder.className}</span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-ink-3">Free</span>
-                      )}
-                    </span>
-                    {manage &&
-                      (b.boarder ? (
-                        <ActionButton
-                          action={endPlacementAction.bind(null, slug, house.id, b.boarder.assignmentId)}
-                          label="Take out"
-                          variant="danger-outline"
-                          ariaLabel={`Take ${b.boarder.name} out of boarding`}
-                        />
-                      ) : (
-                        <ActionButton
-                          action={archiveBedAction.bind(null, slug, house.id, b.id)}
-                          label="Out of use"
-                          variant="danger-outline"
-                          ariaLabel={`Take ${room.name}, ${b.label} out of use`}
-                        />
-                      ))}
-                  </li>
-                ))}
-            </ul>
-          </Section>
-        ))
-      )}
-
-      <Section title="House staff" description="They see this house and sign its boarders out and in.">
-        {house.staffList.length === 0 ? (
-          <p className="text-base text-ink-3">No house staff yet.</p>
-        ) : (
-          <ul className="divide-y divide-line border-y border-line">
-            {house.staffList.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="text-base text-ink">
-                  {s.name}
-                  <span className="block text-sm text-ink-3">
-                    since {formatCalendarDate(s.since.toISOString().slice(0, 10))}
-                  </span>
-                </span>
-                {manage && (
-                  <ActionButton
-                    action={endStaffAction.bind(null, slug, house.id, s.id)}
-                    label="End"
-                    variant="danger-outline"
-                    ariaLabel={`End ${s.name} as house staff`}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {manage && (
-          <AppointStaffForm
-            action={appointStaffAction.bind(null, slug, house.id)}
-            members={members.filter((m) => !staffIds.has(m.id))}
-          />
-        )}
-      </Section>
     </div>
   );
 }

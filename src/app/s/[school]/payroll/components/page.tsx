@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/ui/action-forms";
 import { Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -25,26 +26,33 @@ export default async function ComponentsPage({ params }: { params: Promise<{ sch
   if (!allowed(ctx, "payroll.view")) notFound();
   const slug = ctx.tenant.slug;
   const components = await listPayComponents(db(), ctx);
+  const addSuggested = addSuggestedComponentsAction.bind(null, slug);
   const canManage = allowed(ctx, "payroll.manage");
 
   return (
     <Section
       title="Pay components"
-      description="Earnings, deductions and the school's own contributions. EduBridge has no built-in tax or pension rates: enter SSNIT, PAYE and others as your accountant advises, on each salary."
+      description="EduBridge has no built-in tax or pension rates: enter SSNIT, PAYE and others on each salary, as your accountant advises."
       aside={
         canManage && (
           <div className="flex flex-wrap gap-2">
-            <ActionButton
-              action={addSuggestedComponentsAction.bind(null, slug)}
-              label="Add suggested names"
-            />
+            {components.length === 0 && (
+              <ActionButton action={addSuggested} label="Add suggested names" size="md" />
+            )}
             <ComponentDialog action={addPayComponentAction.bind(null, slug)} />
+            {components.length > 0 && (
+              <RowActionMenu
+                size="md"
+                label="More actions for components"
+                items={[{ label: "Add suggested names", action: addSuggested }]}
+              />
+            )}
           </div>
         )
       }
     >
       {components.length === 0 ? (
-        <p className="text-base text-ink-3">No components yet. A salary can still be basic pay alone.</p>
+        <p className="text-base text-ink-3">No components yet. Basic pay alone is fine.</p>
       ) : (
         <TableFrame>
           <Table>
@@ -74,11 +82,15 @@ export default async function ComponentsPage({ params }: { params: Promise<{ sch
                   <TD className="hidden sm:table-cell">{COMPONENT_BASIS_LABELS[c.basis]}</TD>
                   <TD className="text-right">
                     {canManage && (
-                      <ActionButton
-                        action={setPayComponentArchivedAction.bind(null, slug, c.id, !c.archived)}
-                        label={c.archived ? "Restore" : "Archive"}
-                        variant={c.archived ? "secondary" : "danger-outline"}
-                        ariaLabel={`${c.archived ? "Restore" : "Archive"} ${c.name}`}
+                      <RowActionMenu
+                        label={`More actions for ${c.name}`}
+                        items={[
+                          {
+                            label: c.archived ? "Restore" : "Archive",
+                            danger: !c.archived,
+                            action: setPayComponentArchivedAction.bind(null, slug, c.id, !c.archived),
+                          },
+                        ]}
                       />
                     )}
                   </TD>

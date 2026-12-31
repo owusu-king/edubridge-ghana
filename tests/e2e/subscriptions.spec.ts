@@ -34,9 +34,7 @@ test("a Proprietor asks for another plan and EduBridge staff decide it", async (
   await page.goto("/s/adenta-hall/plan");
   await expect(page.getByRole("heading", { name: "Change your plan" })).toBeVisible();
   await page.getByRole("radio", { name: new RegExp(planName) }).check();
-  await page
-    .getByLabel("Anything EduBridge should know (optional)")
-    .fill("We open a second campus in January.");
+  await page.getByLabel("Note for EduBridge (optional)").fill("We open a second campus in January.");
   await page.getByRole("button", { name: "Ask EduBridge" }).click();
   // The form gives way to the request, waiting for EduBridge.
   await expect(page.getByText(`Move to ${planName}`)).toBeVisible();
@@ -47,11 +45,11 @@ test("a Proprietor asks for another plan and EduBridge staff decide it", async (
   const request = requests.getByRole("listitem").filter({ hasText: planName });
   await expect(request).toContainText("We open a second campus in January.");
   await request.getByRole("button", { name: /^Decline/ }).click();
-  const decline = admin.getByRole("dialog", { name: /^Decline the request/ });
+  const decline = admin.getByRole("dialog", { name: /^Decline .* request\?/ });
   await decline.getByLabel("Why").fill("Let us talk first about the second campus.");
   await decline.getByRole("button", { name: "Decline" }).click();
   await expect(decline).toBeHidden();
-  await expect(admin.getByText("No requests waiting.")).toBeVisible();
+  await expect(request).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("list", { name: "Earlier requests" })).toContainText("Declined on");
@@ -64,6 +62,10 @@ test("an invoice is emailed and downloaded as PDF by staff and the school", asyn
   const admin = await asPlatform(browser);
   await admin.goto("/admin");
   await admin.getByRole("link", { name: "Adenta Hall" }).first().click();
+  await admin
+    .getByRole("navigation", { name: "School" })
+    .getByRole("link", { name: "Billing", exact: true })
+    .click();
   await admin.getByRole("button", { name: "Issue invoice" }).click();
   const dialog = admin.getByRole("dialog", { name: "Issue an invoice" });
   const last = await dialog.getByLabel(/^Line \d+: description$/).count();
@@ -92,7 +94,7 @@ test("an invoice is emailed and downloaded as PDF by staff and the school", asyn
   );
 
   await signIn(page, "owner@example.test", "/s/adenta-hall/plan");
-  await page.goto("/s/adenta-hall/plan");
+  await page.goto("/s/adenta-hall/plan?view=invoices");
   await pdf(
     page,
     await page

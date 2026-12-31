@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Check, FileSpreadsheet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/layout";
+import { PageBar, PageHeader } from "@/components/ui/layout";
+import { Views } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getSetupProgress } from "@/server/setup/progress";
@@ -25,17 +26,17 @@ const PATHS: { path: SetupPath; label: string }[] = [
 const BRING = [
   {
     title: "Your student list",
-    body: "One row per student: admission number, first name, surname, sex, date of birth and class, with a guardian's name, phone number and relationship. Most systems can save this as Excel or CSV.",
+    body: "One row per student: admission number, name, sex, date of birth, class, and a guardian's name, phone and relationship.",
     template: "/templates/students-import.csv",
   },
   {
     title: "What each family owes",
-    body: "Each student's admission number and the balance they owed when you stopped using the old system, or what they had paid ahead.",
+    body: "Admission number and balance owed, or paid ahead, on the day you switched.",
     template: "/templates/opening-balances.csv",
   },
   {
     title: "Your staff list",
-    body: "One row per person, teaching and support staff: name, phone, email, position, department, employment type and start date. Only names are needed.",
+    body: "One row per person. Only names are needed; add phone, email, position, department, employment type and start date if you have them.",
     template: "/templates/staff-import.csv",
   },
 ];
@@ -63,32 +64,28 @@ export default async function SetupGuidePage({
   const required = progress.applicable.filter((s) => !optional(s));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Command Center"
+        back={{ href: schoolPath(slug), label: "Home" }}
         title="Setup guide"
-        description={
-          path === "switch"
-            ? "Bring your school's records from the system you use now, in the order that makes the import work. Each step ticks itself off once your records show it is done."
-            : "Steps to get your school running on EduBridge, in the order that works best. Each step ticks itself off once your records show it is done."
-        }
+        help="Steps tick off by themselves as your records show they are done."
       />
 
-      <nav aria-label="Which guide" className="inline-flex rounded-lg border border-line bg-subtle/60 p-0.5">
-        {PATHS.map((p) => (
-          <Link
-            key={p.path}
-            href={`${schoolPath(slug, "setup")}${p.path === "switch" ? "?path=switch" : ""}` as Route}
-            aria-current={p.path === path ? "page" : undefined}
-            className={cn(
-              "inline-flex h-8 items-center rounded-md px-3 text-base transition-colors",
-              p.path === path ? "bg-surface font-medium text-ink shadow-raised" : "text-ink-2 hover:text-ink",
-            )}
-          >
-            {p.label}
-          </Link>
-        ))}
-      </nav>
+      <PageBar>
+        <Views
+          label="Which guide"
+          current={path}
+          views={PATHS.map((p) => ({
+            id: p.path,
+            label: p.label,
+            href: `${schoolPath(slug, "setup")}${p.path === "switch" ? "?path=switch" : ""}`,
+          }))}
+        />
+        <p className="text-sm text-ink-3">
+          {progress.done} of {progress.required} steps done
+          {progress.complete ? ". Your school is set up." : ""}
+        </p>
+      </PageBar>
 
       {path === "switch" && (
         <section
@@ -96,15 +93,14 @@ export default async function SetupGuidePage({
           className="rounded-lg border border-line bg-surface p-5 sm:p-6"
         >
           <h2 id="bring-heading" className="text-md font-semibold text-ink">
-            Before you start: what to bring from your old system
+            Bring from your old system
           </h2>
           <p className="mt-1 max-w-2xl text-base text-ink-2">
-            Export these lists from the system you use now. Keep the old system until the first term on
-            EduBridge is billed and checked, in case a record needs looking up.
+            Export these lists. Keep the old system until your first EduBridge term is billed and checked.
           </p>
           <ul className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {BRING.map((b) => (
-              <li key={b.title} className="flex gap-3 rounded-md border border-line p-4">
+              <li key={b.title} className="flex gap-3">
                 <FileSpreadsheet aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent" />
                 <div className="min-w-0">
                   <p className="text-base font-medium text-ink">{b.title}</p>
@@ -123,23 +119,17 @@ export default async function SetupGuidePage({
         </section>
       )}
 
-      <div className="space-y-2">
-        <p className="text-base text-ink">
-          <span className="font-semibold">
-            {progress.done} of {progress.required} steps done
-          </span>
-          {progress.complete ? ". Your school is set up." : ""}
-        </p>
+      <div>
         <div
           role="img"
           aria-label={`${progress.done} of ${progress.required} steps done`}
-          className="flex max-w-md gap-0.5"
+          className="flex gap-0.5"
         >
           {required.map((s) => (
             <span
               key={s}
               className={cn(
-                "h-2 flex-1 first:rounded-l-full last:rounded-r-full",
+                "h-1.5 flex-1 first:rounded-l-full last:rounded-r-full",
                 progress.steps[s].status === "done" ? "bg-positive" : "bg-subtle",
               )}
             />
@@ -159,7 +149,7 @@ export default async function SetupGuidePage({
               key={step}
               aria-current={isNext ? "step" : undefined}
               className={cn(
-                "relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-5 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6",
+                "relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6",
                 isNext && "bg-subtle/60",
               )}
             >
@@ -188,7 +178,7 @@ export default async function SetupGuidePage({
                   {isNext && <Badge tone="accent">Next</Badge>}
                   {optional(step) && !done && <Badge>If you need it</Badge>}
                 </div>
-                <p className="text-base text-ink-2">{info.why}</p>
+                {!done && <p className="text-base text-ink-2">{info.why}</p>}
                 <p className="flex items-start gap-1.5 text-sm text-ink-3">
                   {done && <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-positive" />}
                   <span>{state.detail}</span>
@@ -215,7 +205,7 @@ export default async function SetupGuidePage({
                 {permitted ? (
                   <Link
                     href={stepHref(slug, step) as Route}
-                    className={buttonStyles(isNext ? "primary" : "secondary")}
+                    className={buttonStyles(isNext ? "primary" : "secondary", isNext ? "md" : "sm")}
                   >
                     {info.action}
                   </Link>

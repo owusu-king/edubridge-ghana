@@ -1,9 +1,9 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Users } from "lucide-react";
-import { ActionButton, ChoiceForm } from "@/components/ui/action-forms";
+import { Users } from "lucide-react";
+import { ChoiceForm } from "@/components/ui/action-forms";
 import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { listTeacherOptions } from "@/server/academics/classes";
 import { getTeachingOverview } from "@/server/assessment/teaching";
@@ -12,7 +12,7 @@ import { db } from "@/server/db/client";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { assignSubjectTeacherAction, removeSubjectTeacherAction, saveTeachingModelAction } from "./actions";
-import { AssignSubjectTeacherForm } from "./assign-form";
+import { AssignSubjectTeacherDialog } from "./assign-form";
 
 export const metadata: Metadata = { title: "Teaching" };
 
@@ -20,13 +20,13 @@ const MODELS = [
   {
     value: "class",
     label: "Class teachers",
-    description: "Each class teacher enters every subject's marks for their class.",
+    description: "Each enters every subject for their class.",
   },
   {
     value: "subject",
     label: "Subject teachers",
     description:
-      "Subject teachers enter marks for the subjects they teach, in every class they teach them. Class teachers keep the register, remarks and report cards, and any subject without a subject teacher.",
+      "Each enters their own subjects. Class teachers keep registers, remarks, report cards and unassigned subjects.",
   },
 ];
 
@@ -54,108 +54,113 @@ export default async function TeachingPage({ params }: { params: Promise<{ schoo
   }
 
   return (
-    <div className="space-y-10">
-      <div>
-        <Link
-          href={schoolPath(slug, "classes") as Route}
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Classes
-        </Link>
-        <PageHeader
-          title="Teaching"
-          description="Who enters marks: class teachers for their whole class, or subject teachers for their subjects."
-        />
-      </div>
-
-      <Section title="How teachers are assigned">
-        {canManage ? (
-          <ChoiceForm
-            action={saveTeachingModelAction.bind(null, slug)}
-            name="teachingModel"
-            label="Teaching model"
-            value={overview.model}
-            options={MODELS}
-          />
-        ) : (
-          <p className="text-base text-ink-2">
-            {MODELS.find((m) => m.value === overview.model)?.description}
-          </p>
-        )}
-      </Section>
-
-      <Section
-        title="Subject teachers"
-        description={
-          overview.model === "subject"
-            ? "Give a teacher a subject in one or more classes. A class keeps one teacher per subject."
-            : "Kept for when the school teaches by subject. While class teachers enter all marks, these have no effect."
+    <div className="space-y-6">
+      <PageHeader
+        title="Teaching"
+        back={{ href: schoolPath(slug, "classes"), label: "Classes" }}
+        actions={
+          canManage && (
+            <AssignSubjectTeacherDialog
+              action={assignSubjectTeacherAction.bind(null, slug)}
+              teachers={teachers.map((t) => ({ value: t.membershipId, label: t.name }))}
+              subjects={overview.subjects.map((s) => ({ value: s.id, label: s.name }))}
+              classes={overview.classes.map((c) => ({
+                value: c.id,
+                label: c.name,
+                subjectIds: c.subjectIds,
+              }))}
+              taken={overview.assignments.map((a) => ({
+                classId: a.classId,
+                subjectId: a.subjectId,
+                teacher: a.teacherName,
+              }))}
+            />
+          )
         }
-      >
-        {canManage && (
-          <AssignSubjectTeacherForm
-            action={assignSubjectTeacherAction.bind(null, slug)}
-            teachers={teachers.map((t) => ({ value: t.membershipId, label: t.name }))}
-            subjects={overview.subjects.map((s) => ({ value: s.id, label: s.name }))}
-            classes={overview.classes.map((c) => ({ value: c.id, label: c.name, subjectIds: c.subjectIds }))}
-            taken={overview.assignments.map((a) => ({
-              classId: a.classId,
-              subjectId: a.subjectId,
-              teacher: a.teacherName,
-            }))}
-          />
-        )}
-        {groups.size === 0 ? (
-          <EmptyState
-            icon={<Users />}
-            title="No subject teachers yet"
-            description={
-              overview.subjects.length === 0
-                ? "Set up subjects under Assessment, Setup first."
-                : "Assign a teacher to a subject and the classes they teach it in."
-            }
-          />
-        ) : (
-          <TableFrame>
-            <Table>
-              <caption className="sr-only">Subject teachers</caption>
-              <THead>
-                <tr>
-                  <TH>Teacher</TH>
-                  <TH>Subject</TH>
-                  <TH>Classes</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {[...groups.values()].map((g) => (
-                  <TR key={`${g.teacherName}:${g.subjectName}`}>
-                    <TD className="font-medium text-ink">{g.teacherName}</TD>
-                    <TD>{g.subjectName}</TD>
-                    <TD>
-                      <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                        {g.rows.map((r) => (
-                          <li key={r.id} className="flex items-center gap-1">
-                            <span>{r.className}</span>
-                            {canManage && (
-                              <ActionButton
-                                action={removeSubjectTeacherAction.bind(null, slug, r.id)}
-                                label="Remove"
-                                variant="danger-outline"
-                                ariaLabel={`Remove ${g.teacherName} from ${g.subjectName} in ${r.className}`}
-                              />
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableFrame>
-        )}
-      </Section>
+      />
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Section title="Who enters marks">
+          {canManage ? (
+            <ChoiceForm
+              action={saveTeachingModelAction.bind(null, slug)}
+              name="teachingModel"
+              label="Teaching model"
+              value={overview.model}
+              options={MODELS}
+            />
+          ) : (
+            <p className="text-base text-ink-2">
+              {MODELS.find((m) => m.value === overview.model)?.description}
+            </p>
+          )}
+        </Section>
+
+        <Section
+          title="Subject teachers"
+          description={
+            overview.model === "subject"
+              ? "One teacher per subject in each class."
+              : "Not used while class teachers enter all marks."
+          }
+        >
+          {groups.size === 0 ? (
+            <EmptyState
+              icon={<Users />}
+              title="No subject teachers yet"
+              description={
+                overview.subjects.length === 0
+                  ? "Set up subjects in Assessment, Setup first."
+                  : "Assign teachers to subjects and classes."
+              }
+            />
+          ) : (
+            <TableFrame>
+              <Table>
+                <caption className="sr-only">Subject teachers</caption>
+                <THead>
+                  <tr>
+                    <TH>Teacher</TH>
+                    <TH>Subject</TH>
+                    <TH className="hidden sm:table-cell">Classes</TH>
+                    {canManage && (
+                      <TH>
+                        <span className="sr-only">Actions</span>
+                      </TH>
+                    )}
+                  </tr>
+                </THead>
+                <TBody>
+                  {[...groups.values()].map((g) => (
+                    <TR key={`${g.teacherName}:${g.subjectName}`}>
+                      <TD>
+                        <span className="font-medium text-ink">{g.teacherName}</span>
+                        <span className="block text-sm text-ink-3 sm:hidden">
+                          {g.rows.map((r) => r.className).join(", ")}
+                        </span>
+                      </TD>
+                      <TD>{g.subjectName}</TD>
+                      <TD className="hidden sm:table-cell">{g.rows.map((r) => r.className).join(", ")}</TD>
+                      {canManage && (
+                        <TD className="w-px text-right">
+                          <RowActionMenu
+                            label={`More actions for ${g.teacherName}, ${g.subjectName}`}
+                            items={g.rows.map((r) => ({
+                              label: `Remove from ${r.className}`,
+                              danger: true,
+                              action: removeSubjectTeacherAction.bind(null, slug, r.id),
+                            }))}
+                          />
+                        </TD>
+                      )}
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </TableFrame>
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, chooseRowAction, openStudentTab } from "./helpers";
 
 test.describe("as the accountant", () => {
   test.use({ storageState: ACCOUNTANT_AUTH });
@@ -32,22 +32,26 @@ test.describe("as the accountant", () => {
 
     await page.goto(`${SCHOOL.path}/students?q=Nana`);
     await page.getByRole("link", { name: "Nana Agyeman" }).click();
+    await openStudentTab(page, "Fees");
     await expect(
       page.getByRole("table", { name: "Fee statement for Nana Agyeman" }).getByRole("row", {
         name: /Balance brought forward from previous records.*GH₵320\.00/,
       }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Set opening balance" })).toHaveCount(0);
+    await page.getByRole("button", { name: "More actions for Nana Agyeman's account" }).click();
+    await expect(page.getByRole("menuitem", { name: "Add charge or credit" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Set opening balance" })).toHaveCount(0);
   });
 
   test("adds a one-off charge to a statement and reverses it", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/students?q=Adwoa`);
     await page.getByRole("link", { name: "Adwoa Boateng" }).click();
+    await openStudentTab(page, "Fees");
     const statement = page.getByRole("table", { name: "Fee statement for Adwoa Boateng" });
     const owed = page.getByText(/^GH₵[\d,]+\.\d{2} owed$/);
     const before = await owed.innerText();
 
-    await page.getByRole("button", { name: "Add charge or credit" }).click();
+    await chooseRowAction(page, "Adwoa Boateng's account", "Add charge or credit");
     const dialog = page.getByRole("dialog", { name: "Add a charge or credit" });
     await dialog.getByLabel("Amount (GH₵)").fill("45");
     await dialog.getByLabel("What it is for").fill("Lost reader (E2E)");

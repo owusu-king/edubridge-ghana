@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, chooseRowAction, SCHOOL, signIn } from "./helpers";
 
 // Runs in order: the head teacher (Kpone Ridge's seeded safeguarding lead) handles the teacher's report.
 test.describe.configure({ mode: "serial" });
@@ -9,9 +9,7 @@ const marker = `Seen at break ${Date.now().toString(36)}`;
 test("a teacher reports a concern and is told only that it was received", async ({ page }) => {
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/safeguarding`);
   await page.goto(`${SCHOOL.path}/safeguarding`);
-  await expect(
-    page.getByText(/Only the school's safeguarding lead, Comfort Adjei, will see it/),
-  ).toBeVisible();
+  await expect(page.getByText(/Seen only by Comfort Adjei\./)).toBeVisible();
   // Teachers report; they never see the cases.
   await expect(page.getByRole("table", { name: "Safeguarding cases" })).toHaveCount(0);
   await page.getByLabel("Child").selectOption({ label: "Kwame Mensah" });
@@ -19,10 +17,8 @@ test("a teacher reports a concern and is told only that it was received", async 
   await page
     .getByLabel("What you saw or were told")
     .fill(`${marker}: came to school hungry and tired again.`);
-  await page.getByRole("button", { name: "Send to the safeguarding leads" }).click();
-  await expect(
-    page.getByText(/Your report SG\d{4} has gone to the school's safeguarding leads/),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText(/Report SG\d{4} was sent to the safeguarding leads/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your reports" })).toBeVisible();
 });
 
@@ -38,7 +34,7 @@ test("the lead opens the case, records follow-up, sees the opening recorded, and
     .click();
   await expect(page.getByText(marker)).toBeVisible();
 
-  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
   const record = page.getByRole("dialog", { name: "Record on this case" });
   await record.getByLabel("What").selectOption({ label: "Contact with the family" });
   await record.getByLabel("Details").fill("Called his mother; she will come in on Friday.");
@@ -47,7 +43,7 @@ test("the lead opens the case, records follow-up, sees the opening recorded, and
   await expect(page.getByText("Called his mother; she will come in on Friday.")).toBeVisible();
   await expect(page.getByText("Comfort Adjei opened the case").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Close case" }).click();
+  await chooseRowAction(page, "this case", "Close case");
   const close = page.getByRole("dialog", { name: "Close this case" });
   await close.getByLabel("Why it is closed").fill("Family supported; school meals arranged.");
   await close.getByRole("button", { name: "Close case" }).click();

@@ -13,7 +13,7 @@ const stop = `Junction ${marker}`;
 test("the office adds a route with a stop and puts a child on it", async ({ page }) => {
   await signIn(page, "admin@example.test", `${SCHOOL.path}/transport`);
   await page.goto(`${SCHOOL.path}/transport`);
-  await page.getByRole("button", { name: "Add a route" }).click();
+  await page.getByRole("button", { name: "Add route", exact: true }).click();
   const add = page.getByRole("dialog", { name: "Add a route" });
   await add.getByLabel("Name").fill(route);
   await add.getByLabel("Vehicle").selectOption({ label: "Bus 1" });
@@ -22,7 +22,7 @@ test("the office adds a route with a stop and puts a child on it", async ({ page
   await page.getByRole("link", { name: route }).click();
   await expect(page.getByRole("heading", { name: route })).toBeVisible();
 
-  await page.getByRole("button", { name: "Add a stop" }).click();
+  await page.getByRole("button", { name: "Add stop", exact: true }).click();
   const addStop = page.getByRole("dialog", { name: "Add a stop" });
   await addStop.getByLabel("Stop").fill(stop);
   await addStop.getByLabel("Morning time (optional)").fill("06:40");
@@ -31,8 +31,8 @@ test("the office adds a route with a stop and puts a child on it", async ({ page
   await expect(page.getByRole("cell", { name: stop, exact: true })).toBeVisible();
 
   await page.goto(`${SCHOOL.path}/transport/students`);
-  await page.getByRole("button", { name: "Put a student on a route" }).click();
-  const assign = page.getByRole("dialog", { name: "Put a student on a route" });
+  await page.getByRole("button", { name: "Add rider", exact: true }).click();
+  const assign = page.getByRole("dialog", { name: "Add a rider" });
   await assign.getByLabel("Student").selectOption({ label: "Abena Asante" });
   await assign.getByLabel("Stop").selectOption({ label: stop });
   await assign.getByLabel("Rides").selectOption({ label: "Both ways" });
@@ -55,7 +55,7 @@ test("the teacher on the bus loses the connection, marks the trip, and it is sen
 }) => {
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/transport/trips`);
   await openMorning(page);
-  await expect(page.getByText("This trip is saved on this phone")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Saved for offline use")).toBeVisible({ timeout: 20_000 });
   const abena = page.getByRole("listitem").filter({ hasText: "Abena Asante" });
 
   // No connection: the trip still opens (from the service worker) and every mark is kept on the phone.
@@ -80,14 +80,14 @@ test("the teacher on the bus loses the connection, marks the trip, and it is sen
   await expect(abena.getByText(/^At school \d/)).toBeVisible();
   await page.getByRole("button", { name: "More for Abena Asante" }).click();
   await page.getByRole("menuitem", { name: "Cancel a mark" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel the mark" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel mark" }).click();
   await expect(abena.getByText(/^On the bus since/)).toBeVisible();
 
   // The trip cannot be finished while anyone is still on.
   await page.getByRole("button", { name: "Finish trip" }).click();
-  const still = page.getByRole("dialog", { name: "Some children are still on the bus" });
+  const still = page.getByRole("dialog", { name: "Children are still on the bus" });
   await expect(still.getByRole("listitem")).toHaveText(["Abena Asante", `Kojo ${marker}`]);
-  await still.getByRole("button", { name: "Back to the list" }).click();
+  await still.getByRole("button", { name: "Back" }).click();
 
   // Opened again with no connection: nothing marked is lost.
   await page.reload();
@@ -108,7 +108,7 @@ test("the teacher on the bus loses the connection, marks the trip, and it is sen
   await expect(finish.getByRole("button", { name: "Finish trip" })).toBeDisabled();
   await finish.getByRole("checkbox").check();
   await finish.getByRole("button", { name: "Finish trip" }).click();
-  await expect(page.getByText(/^Finished at .* the bus was checked and is empty/)).toBeVisible();
+  await expect(page.getByText(/^Finished at .* bus checked and empty/)).toBeVisible();
 });
 
 test("a child found by name is added, and a list kept from another day cannot be marked", async ({
@@ -131,13 +131,13 @@ test("a child found by name is added, and a list kept from another day cannot be
   );
   // A child got on after the bus was checked: the trip is open again.
   await expect(page.getByText(/^Finished at/)).toHaveCount(0);
-  await expect(page.getByText("This trip is saved on this phone")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Saved for offline use")).toBeVisible({ timeout: 20_000 });
 
   await page.clock.install({ time: new Date(Date.now() + 26 * 3_600_000) });
   await context.setOffline(true);
   await page.reload();
   await page.clock.runFor(1_000);
-  await expect(page.getByText(/not today, so it cannot be marked/)).toBeVisible();
+  await expect(page.getByText(/, not today\./)).toBeVisible();
   await expect(page.getByRole("button", { name: /Kwame Mensah/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Finish trip" })).toHaveCount(0);
   await context.setOffline(false);
@@ -184,12 +184,14 @@ test.describe("the accountant", () => {
 
   test("sets the fare but does not mark trips", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/transport`);
-    await expect(page.getByRole("button", { name: "Add a route" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add route", exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: route }).click();
+    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Fares" }).click();
     await page.getByLabel(/Fare per term/).fill("450");
     await page.getByRole("button", { name: "Save fares" }).click();
     await expect(page.getByText("Fares saved.")).toBeVisible();
-    await expect(page.getByRole("cell", { name: "GH₵450.00" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Route" }).getByRole("link", { name: "Stops" }).click();
+    await expect(page.getByRole("cell", { name: "GH₵450.00" }).first()).toBeVisible();
 
     await page.goto(`${SCHOOL.path}/transport/trips`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

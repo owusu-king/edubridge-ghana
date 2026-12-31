@@ -10,7 +10,7 @@ const READ_SIZE = 640;
 const REST_MS = 80;
 
 const PROBLEMS = {
-  denied: "EduBridge is not allowed to use the camera. Allow it in the browser's settings for this site.",
+  denied: "Camera blocked. Allow it in the browser's settings for this site.",
   none: "This phone's camera cannot be used here.",
   stopped: "The camera stopped.",
 };

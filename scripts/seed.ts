@@ -444,9 +444,20 @@ async function main() {
     });
     await db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.tenant_id', ${kpone}, true)`);
+      // Today is always in Term 1, where the students are enrolled, so today's registers can be taken (and
+      // tested) whenever the seed runs: once its usual end is under two weeks away, Term 1 runs on and
+      // the later terms move by as many days.
+      const usualEnd = "2026-12-18";
+      const neededEnd = addDays(new Date().toISOString().slice(0, 10), 14);
+      const extraDays = Math.max(0, (Date.parse(neededEnd) - Date.parse(usualEnd)) / 86_400_000);
       const [year] = await tx
         .insert(academicYears)
-        .values({ tenantId: kpone, name: "2026/2027", startsOn: "2026-09-08", endsOn: "2027-07-30" })
+        .values({
+          tenantId: kpone,
+          name: "2026/2027",
+          startsOn: "2026-09-08",
+          endsOn: addDays("2027-07-30", extraDays),
+        })
         .onConflictDoNothing()
         .returning({ id: academicYears.id });
       if (year) {
@@ -457,7 +468,7 @@ async function main() {
             name: "Term 1",
             sequence: 1,
             startsOn: "2026-09-08",
-            endsOn: "2026-12-18",
+            endsOn: addDays(usualEnd, extraDays),
             isCurrent: true,
           },
           {
@@ -465,16 +476,16 @@ async function main() {
             academicYearId: year.id,
             name: "Term 2",
             sequence: 2,
-            startsOn: "2027-01-11",
-            endsOn: "2027-04-09",
+            startsOn: addDays("2027-01-11", extraDays),
+            endsOn: addDays("2027-04-09", extraDays),
           },
           {
             tenantId: kpone,
             academicYearId: year.id,
             name: "Term 3",
             sequence: 3,
-            startsOn: "2027-05-03",
-            endsOn: "2027-07-30",
+            startsOn: addDays("2027-05-03", extraDays),
+            endsOn: addDays("2027-07-30", extraDays),
           },
         ]);
       }

@@ -40,7 +40,7 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderInfo> = {
     baseUrlEditable: true,
     needsKey: false,
     models: ["llama3.1:8b", "qwen2.5:7b", "mistral-nemo"],
-    note: "Free, and nothing leaves the machine. For development and controlled testing; needs a model that can use tools.",
+    note: "Free; nothing leaves the machine. For development and testing; needs a model with tools.",
   },
   groq: {
     label: "Groq (free tier)",

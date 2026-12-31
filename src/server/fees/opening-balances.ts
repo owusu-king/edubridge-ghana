@@ -124,7 +124,7 @@ export function findBalanceColumns(headers: string[]): { admission: number; bala
   if (admission === -1 || balance === -1)
     throw new DomainError(
       "columns_missing",
-      "The file needs an “Admission number” column and a “Balance” column. Download the template to see the layout.",
+      "Needs an “Admission number” and a “Balance” column. See the template.",
       "file",
     );
   return { admission, balance };
@@ -310,8 +310,7 @@ const openingSchema = (currency: string) =>
     asOf: isoDate,
   });
 
-const OPENING_EXISTS =
-  "This student already has an opening balance. Reverse it on the statement first to enter a new one.";
+const OPENING_EXISTS = "This student already has an opening balance. Reverse it on the statement first.";
 
 /** Sets one student's opening balance. Each student has at most one; to change it, reverse it first. */
 export async function setOpeningBalance(

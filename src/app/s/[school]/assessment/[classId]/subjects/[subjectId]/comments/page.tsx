@@ -1,15 +1,13 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { EmptyState } from "@/components/ui/layout";
 import { COMMENT_MAX, getSubjectComments } from "@/server/assessment/comments";
 import { db } from "@/server/db/client";
-import { schoolPath } from "@/lib/routes";
 import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
-import { chooseTerm, termQuery } from "@/web/terms";
+import { chooseTerm } from "@/web/terms";
 import { saveCommentsAction } from "../../../../actions";
+import { SubjectHeader } from "../subject-header";
 import { CommentsForm } from "./comments-form";
 
 export const metadata: Metadata = { title: "Subject comments" };
@@ -34,29 +32,9 @@ export default async function SubjectCommentsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href={
-            `${schoolPath(slug, `assessment/${view.cls.id}/subjects/${view.subject.id}`)}${termQuery(term.id)}` as Route
-          }
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          {view.subject.name} marks
-        </Link>
-        <h2 className="mt-1 font-display text-xl font-medium tracking-tight text-ink">
-          {view.subject.name} comments · {view.cls.name}
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-3">
-          {term.label}. Each comment is printed under the subject on the student&apos;s report card, with your
-          name. Comments lock when the report card is published.
-        </p>
-      </div>
+      <SubjectHeader slug={slug} cls={view.cls} subject={view.subject} term={term} view="comments" />
       {view.students.length === 0 ? (
-        <EmptyState
-          title="No students in this class"
-          description="Students placed in this class for the term appear here."
-        />
+        <EmptyState title="No students" description="Place students in this class first." />
       ) : (
         <CommentsForm
           action={saveCommentsAction.bind(null, slug, term.id, view.cls.id, view.subject.id)}

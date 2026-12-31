@@ -108,7 +108,7 @@ export async function cancelDepositAction(
   return run(
     slug,
     () => cancelDeposit(db(), ctx, depositId, { reason: text(formData, "reason") }),
-    "Deposit cancelled. Its receipts are waiting to be banked again.",
+    "Deposit cancelled. Its receipts can be banked again.",
     formData,
   );
 }
@@ -135,7 +135,7 @@ export async function recordExpenseAction(
       status: "success",
       message:
         expense.status === "pending"
-          ? `Expense ${expense.expenseNumber} recorded. It waits for the Proprietor's approval.`
+          ? `Expense ${expense.expenseNumber} recorded, waiting for the Proprietor.`
           : `Expense ${expense.expenseNumber} recorded.`,
     };
   } catch (error) {
@@ -200,11 +200,11 @@ export async function importStatementAction(
   if (!(file instanceof File) || file.size === 0)
     return {
       status: "error",
-      message: "Choose the statement file (CSV).",
+      message: "Choose a CSV file.",
       fieldErrors: { file: "Choose a file." },
     };
   if (file.size > 2_000_000)
-    return { status: "error", message: "The file is too large. Import a month at a time." };
+    return { status: "error", message: "File too large. Import one month at a time." };
   try {
     const result = await importStatement(db(), ctx, {
       accountId,
@@ -216,9 +216,7 @@ export async function importStatementAction(
       `${result.added} line${result.added === 1 ? "" : "s"} added`,
       result.skipped ? `${result.skipped} already imported` : null,
       `${result.matched} matched automatically`,
-      result.problems.length
-        ? `${result.problems.length} row(s) could not be read: ${result.problems[0]}`
-        : null,
+      result.problems.length ? `${result.problems.length} row(s) not read: ${result.problems[0]}` : null,
     ].filter(Boolean);
     return { status: "success", message: `${parts.join(", ")}.` };
   } catch (error) {

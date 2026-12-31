@@ -75,7 +75,7 @@ export function MobileMoneyFields({
       )}
       <Field
         label="Payer's Mobile Money number"
-        description={phones.length > 0 ? "A guardian's number, or type another." : undefined}
+        description={phones.length > 0 ? "A guardian's number, or another." : undefined}
         error={state.fieldErrors?.phone}
       >
         {(p) => (
@@ -106,7 +106,7 @@ export function MobileMoneyFields({
       </Field>
       <Field
         label="Network"
-        description="Suggested from the number. Change it if the number moved networks."
+        description="From the number. Change it if they switched networks."
         error={state.fieldErrors?.network}
       >
         {(p) => (

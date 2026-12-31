@@ -73,7 +73,7 @@ export async function requestRefundAction(
     slug,
     () =>
       requestRefund(db(), ctx, studentId, { amount: formData.get("amount"), reason: formData.get("reason") }),
-    "Refund requested. Another finance user approves it, then it is paid out.",
+    "Refund requested. Another finance user must approve it.",
     formData,
   );
 }
@@ -109,7 +109,7 @@ export async function payRefundAction(
         reference: formData.get("reference") ?? "",
         paidOn: formData.get("paidOn"),
       }),
-    "Refund paid and recorded on the account.",
+    "Refund paid and recorded.",
     formData,
   );
 }
@@ -132,7 +132,7 @@ export async function approveConcessionAction(
   return run(
     slug,
     () => approveConcession(db(), ctx, concessionId),
-    "Discount approved. It applies when the term is billed.",
+    "Discount approved. It applies at the next billing.",
   );
 }
 
@@ -184,7 +184,7 @@ export async function setFeeOptionAction(
   return run(
     slug,
     () => setStudentFeeOption(db(), ctx, studentId, { feeItemId, takes }),
-    takes ? "Added. It is charged when the term is billed." : "Removed from future billing.",
+    takes ? "Added. Charged at the next billing." : "Removed from future billing.",
   );
 }
 

@@ -14,6 +14,30 @@ export function TableFrame({ className, ...props }: HTMLAttributes<HTMLDivElemen
   );
 }
 
+/**
+ * A list and what narrows it, as one card: the search and filters on top, the table under a hairline (2026-12-28). The
+ * filters stay put while a wide table scrolls sideways. `actions` stand at the right of the filters.
+ */
+export function ListCard({
+  toolbar,
+  actions,
+  children,
+}: {
+  toolbar: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="list-card overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
+        <div className="min-w-0 max-sm:w-full">{toolbar}</div>
+        {actions && <div className="action-group flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+      <div className="table-frame relative overflow-x-auto">{children}</div>
+    </div>
+  );
+}
+
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return <table className={cn("w-full border-collapse text-left text-base", className)} {...props} />;
 }

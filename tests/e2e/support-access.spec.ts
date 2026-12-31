@@ -6,12 +6,12 @@ test("the Proprietor lets support in for a while, and sees what support opened",
   const owner = await (await browser.newContext()).newPage();
   await signIn(owner, "owner@example.test", "/s/adenta-hall/settings/support");
   await owner.goto("/s/adenta-hall/settings/support");
-  await expect(owner.getByText("EduBridge support cannot open the school.")).toBeVisible();
+  await expect(owner.getByText("Support cannot open the school.")).toBeVisible();
   await owner.getByLabel("For how long").selectOption({ label: "4 hours" });
   await owner.getByLabel(/What do you need help with/).fill("Setting up fees");
   await owner.getByRole("button", { name: "Allow support access" }).click();
   await expect(owner.getByText("Support access allowed.")).toBeVisible();
-  await expect(owner.getByText(/EduBridge support can open the school until/).first()).toBeVisible();
+  await expect(owner.getByText(/^Support can open the school until/).first()).toBeVisible();
 
   const support = await (await browser.newContext({ storageState: PLATFORM_AUTH })).newPage();
   await support.goto("/admin");
@@ -26,9 +26,12 @@ test("the Proprietor lets support in for a while, and sees what support opened",
   await expect(support.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   await owner.reload();
+  const views = owner.getByRole("navigation", { name: "Support" });
+  await views.getByRole("link", { name: "What support did" }).click();
   await expect(owner.getByText("Opened /s/adenta-hall/settings/calendar")).toBeVisible();
-  await owner.getByRole("button", { name: "End support access now" }).click();
-  await expect(owner.getByText("EduBridge support cannot open the school.")).toBeVisible();
+  await views.getByRole("link", { name: "Access", exact: true }).click();
+  await owner.getByRole("button", { name: "End access" }).click();
+  await expect(owner.getByText("Support cannot open the school.")).toBeVisible();
 
   // The next page support opens is not found.
   await support.goto("/s/adenta-hall");

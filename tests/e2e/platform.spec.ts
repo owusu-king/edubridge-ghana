@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { enrollTwoStep, linkPath, PLATFORM_AUTH, signIn, waitForMessage } from "./helpers";
+import { chooseRowAction, enrollTwoStep, linkPath, PLATFORM_AUTH, signIn, waitForMessage } from "./helpers";
 
 const suffix = () => randomUUID().slice(0, 8);
 
@@ -13,11 +13,11 @@ async function createSchool(
   await expect(page.getByLabel("Address")).toHaveValue(/^[a-z0-9-]+$/);
   await page.getByLabel("Address").fill(opts.slug);
   const startOn = page.getByLabel("Start on");
-  if (await startOn.count()) await startOn.selectOption({ label: "A plan set by hand" });
+  if (await startOn.count()) await startOn.selectOption({ label: "Set by hand" });
   await page.getByLabel("Campus limit").fill(String(opts.maxCampuses));
   await page.getByLabel("Proprietor's email").fill(opts.ownerEmail);
   await page.getByRole("button", { name: "Create school" }).click();
-  await expect(page.getByText("School created with a Main campus and its plan.")).toBeVisible();
+  await expect(page.getByText("School created.")).toBeVisible();
   const link = await page.getByLabel("Invitation link").inputValue();
   return new URL(link).pathname;
 }
@@ -48,17 +48,17 @@ test("a platform admin onboards a school and its owner sets it up", async ({ bro
   await expect(owner.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await owner.getByLabel("Full name").fill("Adjoa Synthetic");
   await owner.getByLabel("Password").fill("short");
-  await owner.getByRole("button", { name: "Create account and join" }).click();
+  await owner.getByRole("button", { name: "Join" }).click();
   await expect(owner.getByText("Use at least 10 characters.")).toBeVisible();
   await expect(owner.getByLabel("Full name")).toHaveValue("Adjoa Synthetic");
   await owner.getByLabel("Password").fill("a-long-synthetic-password");
-  await owner.getByRole("button", { name: "Create account and join" }).click();
+  await owner.getByRole("button", { name: "Join" }).click();
   // The school's default policy requires two-step verification for owners.
   await expect(owner).toHaveURL("/account/security?required=school");
-  await expect(owner.getByText("Your school requires two-step verification for your role.")).toBeVisible();
+  await expect(owner.getByText("Your school requires this for your role.")).toBeVisible();
   await enrollTwoStep(owner);
   await owner.goto(`/s/${slug}`);
-  await expect(owner.getByRole("heading", { level: 1, name: `E2E Academy ${id}` })).toBeVisible();
+  await expect(owner.getByRole("banner").getByText(`E2E Academy ${id}`)).toBeVisible();
 
   // The link cannot be used again.
   await owner.goto(invitePath);
@@ -66,14 +66,18 @@ test("a platform admin onboards a school and its owner sets it up", async ({ bro
 
   // Campuses: one is created with the school; the plan allows two.
   await owner.goto(`/s/${slug}/campuses`);
-  await expect(owner.getByText("1 of 2 active campuses")).toBeVisible();
-  await owner.getByLabel("New campus name").fill("East Legon");
+  await expect(owner.getByText("1 of 2 campuses")).toBeVisible();
   await owner.getByRole("button", { name: "Add campus" }).click();
-  await expect(owner.getByText("East Legon added.")).toBeVisible();
-  await expect(owner.getByRole("button", { name: "Add campus" })).toBeDisabled();
-  await expect(owner.getByText(/Your plan allows 2 active campuses/)).toBeVisible();
+  const campus = owner.getByRole("dialog", { name: "Add a campus" });
+  await campus.getByLabel("Campus name").fill("East Legon");
+  await campus.getByRole("button", { name: "Add campus" }).click();
+  await expect(campus).toBeHidden();
+  await expect(owner.getByRole("cell", { name: "East Legon", exact: true })).toBeVisible();
+  // The plan allows two: there is nothing left to add.
+  await expect(owner.getByRole("button", { name: "Add campus" })).toHaveCount(0);
+  await expect(owner.getByText(/Archive one to add another, or contact EduBridge\./)).toBeVisible();
 
-  await owner.getByRole("button", { name: "Rename East Legon" }).click();
+  await chooseRowAction(owner, "East Legon", "Rename");
   await owner.getByRole("dialog").getByLabel("Campus name").fill("Main campus");
   await owner.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(owner.getByRole("dialog").getByText("Another campus already has this name.")).toBeVisible();
@@ -82,16 +86,16 @@ test("a platform admin onboards a school and its owner sets it up", async ({ bro
   await expect(owner.getByRole("dialog")).toBeHidden();
   await expect(owner.getByRole("cell", { name: "East Legon Annex", exact: true })).toBeVisible();
 
-  await owner.getByRole("button", { name: "Archive East Legon Annex" }).click();
+  await chooseRowAction(owner, "East Legon Annex", "Archive");
   await owner.getByRole("dialog").getByRole("button", { name: "Archive campus" }).click();
   await expect(owner.getByRole("dialog")).toBeHidden();
-  await expect(owner.getByText("1 of 2 active campuses")).toBeVisible();
+  await expect(owner.getByText("1 of 2 campuses")).toBeVisible();
   await expect(owner.getByRole("button", { name: "Add campus" })).toBeEnabled();
 
   // The platform admin suspends the school; the owner loses access immediately.
   await page.goto("/admin");
   await page.getByRole("link", { name: `E2E Academy ${id}` }).click();
-  await page.getByRole("button", { name: "Suspend school" }).click();
+  await chooseRowAction(page, `E2E Academy ${id}`, "Suspend school");
   await page.getByRole("dialog").getByRole("button", { name: "Suspend school" }).click();
   await expect(page.getByText("School suspended.")).toBeVisible();
   await owner.goto(`/s/${slug}`);

@@ -170,10 +170,7 @@ export async function decideRefund(
     if (refund.status !== "requested")
       throw new DomainError("refund_decided", "This refund has already been decided.");
     if (refund.requestedByUserId === ctx.userId && (await financeUsers(tx, ctx.tenant.id)) > 1)
-      throw new DomainError(
-        "two_person_rule",
-        "Another finance user (the Proprietor or an Accountant) must approve a refund you requested.",
-      );
+      throw new DomainError("two_person_rule", "Another finance user must approve a refund you requested.");
     await tx
       .update(refunds)
       .set({

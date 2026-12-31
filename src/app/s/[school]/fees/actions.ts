@@ -128,7 +128,7 @@ export async function billTermAction(slug: string, termId: string, _prev: FormSt
     slug,
     null,
     (ctx) => billTerm(db(), ctx, termId, { notify }),
-    notify ? "Students billed. Families are being sent their new balance by SMS." : "Students billed.",
+    notify ? "Students billed. Families are being texted their new balance." : "Students billed.",
   );
 }
 

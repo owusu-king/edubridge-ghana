@@ -205,7 +205,7 @@ describe("moving students into a new year", () => {
     await expect(undoMove(conn.app, s.owner, result.moveId)).rejects.toMatchObject({
       code: "move_in_use",
       message:
-        "This move can no longer be undone: in the new term, 1 of these students have fees billed. Change classes one student at a time instead.",
+        "Too late to undo: in the new term, 1 of these students have fees billed. Change classes one by one instead.",
     });
   });
 });

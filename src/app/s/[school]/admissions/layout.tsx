@@ -18,13 +18,9 @@ export default async function AdmissionsLayout({
   if (!allowed(ctx, "admissions.view")) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="space-y-6">
-        <PageHeader
-          title="Admissions"
-          description="Families asking about a place, through applications and offers to enrolment."
-          bordered={false}
-        />
+        <PageHeader title="Admissions" />
         <SubNav
           label="Admissions"
           items={[

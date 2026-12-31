@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, mailboxCount, SCHOOL, signIn, waitForMessage } from "./helpers";
+import { ACCOUNTANT_AUTH, chooseRowAction, mailboxCount, SCHOOL, signIn, waitForMessage } from "./helpers";
 
 // Seeded: GES subjects for every level and this term's marks for Basic 4A (teacher@ is its class teacher).
 // Only Kwame Mensah's report card is published here; other specs do not read Basic 4A's marks.
@@ -42,8 +42,9 @@ test("the head teacher approves a report card, prints it, and the family reads i
   await page.getByRole("link", { name: "Kwame Mensah" }).click();
   await expect(page.getByRole("heading", { name: /Kwame Mensah/ })).toBeVisible();
   // On a re-run against the same database it is already published: withdraw it (with a reason) first.
-  if (await page.getByRole("button", { name: "Withdraw" }).isVisible()) {
-    await page.getByRole("button", { name: "Withdraw" }).click();
+  const more = page.getByRole("button", { name: "More actions for Kwame Mensah" });
+  if (await more.isVisible()) {
+    await chooseRowAction(page, "Kwame Mensah", "Withdraw report card");
     await page.getByRole("dialog").getByLabel("Reason").fill("Checking the remarks again");
     await page.getByRole("dialog").getByRole("button", { name: "Withdraw" }).click();
     await expect(page.getByRole("button", { name: "Publish this report card" })).toBeVisible();
@@ -51,14 +52,14 @@ test("the head teacher approves a report card, prints it, and the family reads i
   await page.getByLabel("Conduct").fill("Respectful");
   await page.getByLabel("Class teacher's remark").fill("Kwame has worked steadily this term.");
   await page.getByLabel("Head teacher's remark").fill("A good term. Keep it up.");
-  await page.getByRole("button", { name: "Save report card" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Report card saved.")).toBeVisible();
 
   await page.getByRole("button", { name: "Publish this report card" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
   await expect(page.getByText("Approved by Comfort Adjei")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Withdraw" })).toBeVisible();
+  await expect(more).toBeVisible();
 
   // Print the class: the PDF is prepared in the background and appears under Print runs.
   await page.getByRole("link", { name: "Basic 4A" }).click();
@@ -85,7 +86,7 @@ test("the head teacher approves a report card, prints it, and the family reads i
   await expect(parent.getByRole("heading", { name: "Report card" })).toBeVisible();
   await expect(parent.getByText("A good term. Keep it up.")).toBeVisible();
   const parentPdf = await parent.request.get(
-    (await parent.getByRole("link", { name: "Download report card (PDF)" }).getAttribute("href"))!,
+    (await parent.getByRole("link", { name: "Report card (PDF)" }).getAttribute("href"))!,
   );
   expect((await parentPdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
   expect(await parent.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

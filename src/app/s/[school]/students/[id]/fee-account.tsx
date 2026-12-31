@@ -1,7 +1,3 @@
-import { FileDown, MessageCircle } from "lucide-react";
-import { StatementRangeForm } from "@/components/fees/statement-range";
-import { buttonStyles } from "@/components/ui/button";
-import { Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { StudentAccount } from "@/server/fees/ledger";
 import { formatCalendarDate } from "@/lib/format";
@@ -15,29 +11,21 @@ import type { MobileMoneyRequestRow } from "@/server/mobile-money/requests";
 import { PaymentPlanView } from "./payment-plan";
 import { MobileMoneyRequests } from "./mobile-money";
 import { MobileMoneyDialog, type PayerPhone } from "./mobile-money-controls";
-import { SmsReminderDialog } from "./reminder-controls";
+import { AccountMenu, RemindMenu, StatementMenu } from "./fee-actions";
 import {
   addConcessionAction,
   createPaymentPlanAction,
   endConcessionAction,
   recordAdjustmentAction,
-  recordPaymentAction,
   requestMobileMoneyAction,
   sendReminderAction,
   reverseEntryAction,
   setOpeningBalanceAction,
 } from "./account-actions";
-import {
-  AdjustmentDialog,
-  OpeningBalanceDialog,
-  RecordPaymentDialog,
-  ReverseEntryDialog,
-  AddConcessionDialog,
-  EndConcessionButton,
-  PaymentPlanDialog,
-} from "./account-controls";
+import { EndConcessionButton, ReverseEntryDialog } from "./account-controls";
 
-function balanceText(pesewas: number, currency: string): string {
+/** "GH₵840.00 owed", "GH₵20.00 in credit" or "Nothing owed". */
+export function balanceText(pesewas: number, currency: string): string {
   if (pesewas > 0) return `${formatMoney(pesewas, currency)} owed`;
   if (pesewas < 0) return `${formatMoney(-pesewas, currency)} in credit`;
   return "Nothing owed";
@@ -50,7 +38,6 @@ export function FeeAccount({
   account,
   canManage,
   canRecordPayment,
-  payerName,
   today,
   openingAsOf,
   concessions,
@@ -65,7 +52,6 @@ export function FeeAccount({
   account: StudentAccount;
   canManage: boolean;
   canRecordPayment: boolean;
-  payerName?: string;
   today: string;
   /** Set when the student has no opening balance yet and the user may add one. */
   openingAsOf?: string;
@@ -89,119 +75,88 @@ export function FeeAccount({
     statementHref: string;
     /** When the student has brothers or sisters sharing a guardian: their family statement. */
     familyStatementHref?: string | null;
-    canRemind: boolean;
-    /** Set when the family owes and a guardian has a phone number. */
+    /** Set when the person may remind families, this one owes and a guardian has a phone number. */
     reminder: {
       contactName: string;
       phone: string;
       remindedToday: boolean;
-      lastRemindedOn: string | null;
       smsPreview: string;
       whatsappHref: string;
     } | null;
   };
 }) {
+  const studentId = account.student.id;
+  const owes = account.balancePesewas > 0;
   const activeConcessions = concessions.filter((c) => c.status === "active");
   return (
-    <Section
-      title="Fees"
-      aside={
-        <p className="text-base font-semibold whitespace-nowrap text-ink tabular-nums">
+    <section className="space-y-6">
+      <h2 className="sr-only">Fees</h2>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-lg font-semibold whitespace-nowrap text-ink tabular-nums">
           {balanceText(account.balancePesewas, currency)}
         </p>
-      }
-    >
-      <div className="space-y-3">
-        {canRecordPayment && (
-          // Ways to take money: the main actions, spaced so each is an easy target.
-          <div className="action-group flex flex-wrap items-center gap-3">
-            <RecordPaymentDialog
-              currency={currency}
-              action={recordPaymentAction.bind(null, slug, account.student.id)}
-              studentName={account.student.name}
-              payerName={payerName}
-              today={today}
+        <div className="action-group flex flex-wrap items-center gap-2">
+          <StatementMenu
+            href={outreach.statementHref}
+            familyHref={outreach.familyStatementHref}
+            today={today}
+          />
+          {outreach.reminder && (
+            <RemindMenu
+              sms={
+                outreach.reminder.remindedToday
+                  ? null
+                  : {
+                      action: sendReminderAction.bind(null, slug, studentId),
+                      contactName: outreach.reminder.contactName,
+                      phone: outreach.reminder.phone,
+                      preview: outreach.reminder.smsPreview,
+                    }
+              }
+              whatsappHref={outreach.reminder.whatsappHref}
             />
-            {mobileMoney.enabled && (
-              <MobileMoneyDialog
-                currency={currency}
-                action={requestMobileMoneyAction.bind(null, slug, account.student.id)}
-                studentName={account.student.name}
-                defaultAmount={
-                  account.balancePesewas > 0 ? minorToInput(account.balancePesewas, currency) : ""
-                }
-                phones={mobileMoney.phones}
-                testMode={mobileMoney.testMode}
-                testHint={mobileMoney.testHint}
-                networks={mobileMoney.networks}
-              />
-            )}
-          </div>
-        )}
-        {canManage && (
-          <div className="action-group flex flex-wrap gap-x-2 gap-y-1 sm:-ml-3.5">
-            <AdjustmentDialog
-              currency={currency}
-              action={recordAdjustmentAction.bind(null, slug, account.student.id)}
-            />
-            {feeItems.length > 0 && (
-              <AddConcessionDialog
-                currency={currency}
-                action={addConcessionAction.bind(null, slug, account.student.id)}
-                items={feeItems}
-              />
-            )}
-            {!plan && account.balancePesewas > 0 && (
-              <PaymentPlanDialog
-                currency={currency}
-                action={createPaymentPlanAction.bind(null, slug, account.student.id)}
-                defaultTotal={minorToInput(account.balancePesewas, currency)}
-                firstDue={today}
-              />
-            )}
-            {openingAsOf && (
-              <OpeningBalanceDialog
-                currency={currency}
-                action={setOpeningBalanceAction.bind(null, slug, account.student.id)}
-                asOf={openingAsOf}
-              />
-            )}
-          </div>
-        )}
-        <div className="-ml-3.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <a href={outreach.statementHref} className={buttonStyles("ghost", "sm")}>
-            <FileDown aria-hidden="true" />
-            Download statement
-          </a>
-          {outreach.familyStatementHref && (
-            <a href={outreach.familyStatementHref} className={buttonStyles("ghost", "sm")}>
-              <FileDown aria-hidden="true" />
-              Family statement
-            </a>
           )}
-          <StatementRangeForm href={outreach.statementHref} today={today} />
-          {outreach.canRemind && outreach.reminder && (
-            <>
-              {outreach.reminder.remindedToday ? (
-                <span className="px-3.5 text-sm text-ink-3">SMS reminder sent today</span>
-              ) : (
-                <SmsReminderDialog
-                  action={sendReminderAction.bind(null, slug, account.student.id)}
-                  contactName={outreach.reminder.contactName}
-                  phone={outreach.reminder.phone}
-                  preview={outreach.reminder.smsPreview}
-                />
-              )}
-              <a
-                href={outreach.reminder.whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonStyles("ghost", "sm")}
-              >
-                <MessageCircle aria-hidden="true" />
-                WhatsApp reminder
-              </a>
-            </>
+          {canRecordPayment && mobileMoney.enabled && (
+            <MobileMoneyDialog
+              currency={currency}
+              action={requestMobileMoneyAction.bind(null, slug, studentId)}
+              studentName={account.student.name}
+              defaultAmount={owes ? minorToInput(account.balancePesewas, currency) : ""}
+              phones={mobileMoney.phones}
+              testMode={mobileMoney.testMode}
+              testHint={mobileMoney.testHint}
+              networks={mobileMoney.networks}
+            />
+          )}
+          {canManage && (
+            <AccountMenu
+              name={account.student.name}
+              adjustment={{ currency, action: recordAdjustmentAction.bind(null, slug, studentId) }}
+              concession={
+                feeItems.length > 0
+                  ? { currency, action: addConcessionAction.bind(null, slug, studentId), items: feeItems }
+                  : undefined
+              }
+              plan={
+                !plan && owes
+                  ? {
+                      currency,
+                      action: createPaymentPlanAction.bind(null, slug, studentId),
+                      defaultTotal: minorToInput(account.balancePesewas, currency),
+                      firstDue: today,
+                    }
+                  : undefined
+              }
+              openingBalance={
+                openingAsOf
+                  ? {
+                      currency,
+                      action: setOpeningBalanceAction.bind(null, slug, studentId),
+                      asOf: openingAsOf,
+                    }
+                  : undefined
+              }
+            />
           )}
         </div>
       </div>
@@ -317,6 +272,6 @@ export function FeeAccount({
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </section>
   );
 }

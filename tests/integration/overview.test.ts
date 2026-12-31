@@ -130,7 +130,7 @@ describe("setup guide", () => {
       balances: "todo",
       assessment: "todo",
     });
-    expect(before.steps.teachers.detail).toBe("0 of 2 classes have a class teacher.");
+    expect(before.steps.teachers.detail).toBe("0 of 2 classes.");
 
     const ama = (await s.add("Ama", s.classA)).id;
     await addGuardian(conn.app, s.owner, ama, {
@@ -143,9 +143,9 @@ describe("setup guide", () => {
     expect(middle.steps.students.status).toBe("done");
     expect(middle.steps.guardians).toEqual({
       status: "started",
-      detail: "1 of 2 students have a guardian's phone number.",
+      detail: "1 of 2 students.",
     });
-    expect(middle.steps.fees.detail).toBe("Fees are set. 0 of 2 students billed this term.");
+    expect(middle.steps.fees.detail).toBe("Fees set. 0 of 2 students billed.");
     await billTerm(conn.app, s.bursar, s.termId);
     expect((await getSetupProgress(conn.app, s.owner))!.steps.fees.status).toBe("done");
 
@@ -174,7 +174,7 @@ describe("setup guide", () => {
     const after = (await getSetupProgress(conn.app, s.owner, "switch"))!;
     expect(after.steps.balances).toEqual({
       status: "done",
-      detail: "1 student with a balance brought in from your old records.",
+      detail: "1 student with an opening balance.",
     });
   });
 });

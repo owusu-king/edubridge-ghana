@@ -61,7 +61,7 @@ export async function saveAdmissionFormatAction(slug: string, _prev: FormState, 
         admissionPrefix: formData.get("admissionPrefix") ?? "",
         admissionDigits: formData.get("admissionDigits"),
       }),
-    "Saved. New students get numbers in this format.",
+    "Saved for new students.",
     formData,
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { buttonStyles } from "@/components/ui/button";
 import { Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { DATASETS, type Dataset } from "@/server/export/datasets";
@@ -20,22 +21,16 @@ export default async function DataExportPage({ params }: { params: Promise<{ sch
   return (
     <Section
       title="Data export"
-      description="Your school's records as CSV files, which open in Excel or Google Sheets. Each file covers the whole school and every term. Downloads are recorded in the audit log."
+      description="CSV files for Excel or Google Sheets, covering the whole school and every term. Downloads are recorded."
     >
       {ctx.campusIds !== null ? (
-        <Alert tone="info">
-          Exports cover the whole school, and your access is limited to some campuses. Ask a colleague with
-          access to every campus.
-        </Alert>
+        <Alert tone="info">Exports need access to every campus. Ask a colleague who has it.</Alert>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {available.map((dataset) => (
-            <li
-              key={dataset}
-              className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-ink">{DATASETS[dataset].name}</h3>
+            <li key={dataset} className="flex items-center justify-between gap-3 py-2">
+              <div className="min-w-0 sm:grid sm:grow sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
+                <h3 className="text-base font-medium text-ink">{DATASETS[dataset].name}</h3>
                 <p className="text-sm text-ink-3">{DATASETS[dataset].description}</p>
               </div>
               {/* A plain link: the browser downloads the file. */}
@@ -43,19 +38,18 @@ export default async function DataExportPage({ params }: { params: Promise<{ sch
                 href={schoolPath(slug, `settings/export/${dataset}`) as Route}
                 download
                 aria-label={`Download ${DATASETS[dataset].name} as CSV`}
-                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                className={buttonStyles("ghost", "sm")}
               >
-                <Download aria-hidden="true" className="size-4" />
-                Download CSV
+                <Download aria-hidden="true" />
+                CSV
               </a>
             </li>
           ))}
         </ul>
       )}
       <p className="text-sm text-ink-3">
-        Amounts are in the school&apos;s currency as plain numbers with its decimal places; dates are written
-        as year-month-day. Files contain personal information about students and families: store and share
-        them with care.
+        Amounts are plain numbers in the school&apos;s currency; dates are year-month-day. Files hold personal
+        information about students and families: store and share them with care.
       </p>
     </Section>
   );

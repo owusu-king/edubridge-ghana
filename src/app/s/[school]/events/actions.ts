@@ -49,7 +49,7 @@ export async function createEventAction(
   try {
     await createEvent(db(), ctx, eventInput(formData));
     refresh(slug);
-    return { status: "success", message: "Event added. Families see it in the parent view." };
+    return { status: "success", message: "Event added to the parent view." };
   } catch (error) {
     return toFormError(error, formData);
   }
@@ -80,7 +80,7 @@ export async function cancelEventAction(slug: string, id: string, _prev: FormSta
       status: "success",
       message: forms
         ? `Event cancelled, with ${forms} consent ${forms === 1 ? "form" : "forms"}.`
-        : "Event cancelled. Families see that it is cancelled.",
+        : "Event cancelled. Families can see this.",
     };
   } catch (error) {
     return toFormError(error);
@@ -175,7 +175,7 @@ export async function cancelConsentAction(slug: string, id: string, _prev: FormS
   try {
     await cancelConsentForm(db(), ctx, id);
     refresh(slug);
-    return { status: "success", message: "Form cancelled. Families can no longer answer it." };
+    return { status: "success", message: "Form cancelled. It takes no more answers." };
   } catch (error) {
     return toFormError(error);
   }

@@ -16,17 +16,16 @@ export function RequestResetForm() {
     return (
       <div className="space-y-6">
         <Alert tone="positive">
-          If an account matches, we have sent a link to reset the password by email or SMS. It expires in 30
-          minutes.
+          If an account matches, we have sent a reset link by email or SMS. It expires in 30 minutes.
         </Alert>
-        <Link href="/login" className="text-base font-medium text-accent hover:underline">
+        <Link href="/login" className="block text-center text-sm font-medium text-accent hover:underline">
           Back to sign in
         </Link>
       </div>
     );
   }
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <Field label="Email or phone number" error={state.fieldErrors?.identifier}>
         {(p) => (
           <Input
@@ -41,13 +40,11 @@ export function RequestResetForm() {
         )}
       </Field>
       <Button type="submit" pending={pending} className="w-full">
-        Send reset link
+        Send link
       </Button>
-      <p className="text-sm">
-        <Link href="/login" className="text-accent hover:underline">
-          Back to sign in
-        </Link>
-      </p>
+      <Link href="/login" className="block text-center text-sm font-medium text-accent hover:underline">
+        Back to sign in
+      </Link>
     </form>
   );
 }

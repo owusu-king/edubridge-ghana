@@ -116,7 +116,7 @@ export async function setCatalogPriceAction(_prev: FormState, formData: FormData
   }
   refresh();
   revalidatePath("/admin/plans");
-  return { status: "success", message: "Price saved. The price it replaces is kept in the history." };
+  return { status: "success", message: "Price saved. The old one is kept in the history." };
 }
 
 export async function archiveCatalogPriceAction(priceId: string, _prev: FormState): Promise<FormState> {

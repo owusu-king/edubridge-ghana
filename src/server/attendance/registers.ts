@@ -67,9 +67,9 @@ export function registerLock(ctx: TenantContext, date: string, term: TermOnDate 
   const today = todayIn(ctx.tenant.timezone);
   if (date > today) return "Registers can only be taken for today or earlier.";
   if (!term) return "This date is not in a term.";
-  if (term.holiday) return `This day is a school holiday (${term.holiday}). No register is taken.`;
+  if (term.holiday) return `School holiday (${term.holiday}): no register.`;
   if (!seesAllClasses(ctx) && date < addDays(today, -TEACHER_EDIT_DAYS))
-    return `Teachers can take or correct registers up to ${TEACHER_EDIT_DAYS} days back. Ask the head teacher to correct older ones.`;
+    return `Teachers can correct registers up to ${TEACHER_EDIT_DAYS} days back. Ask the head teacher for older ones.`;
   return null;
 }
 

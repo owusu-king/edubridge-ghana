@@ -100,9 +100,8 @@ export async function promptInstall(): Promise<boolean> {
 }
 
 export const INSTALL_HELP: Record<Exclude<InstallKind, "prompt">, string> = {
-  "safari-mac": "To install EduBridge, choose File, then Add to Dock, in Safari's menu bar.",
-  "safari-ios": "To install EduBridge, tap the Share button, then Add to Home Screen.",
-  "firefox-android": "To install EduBridge, tap Firefox's menu (⋮), then Add to Home screen.",
-  "ios-browser":
-    "To install EduBridge, tap Share (in the address bar or your browser's menu), then Add to Home Screen.",
+  "safari-mac": "In Safari's menu bar, choose File, then Add to Dock.",
+  "safari-ios": "Tap Share, then Add to Home Screen.",
+  "firefox-android": "Tap Firefox's menu (⋮), then Add to Home screen.",
+  "ios-browser": "Tap Share (in the address bar or browser menu), then Add to Home Screen.",
 };

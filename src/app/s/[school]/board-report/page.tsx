@@ -15,7 +15,7 @@ import { ReportEditor } from "./report-editor";
 
 export const metadata: Metadata = { title: "Board report" };
 
-/** The Proprietor's report to the board around the Command Center figures (R5-5, DRF-03). */
+/** The Proprietor's report to the board around Home figures (R5-5, DRF-03). */
 export default async function BoardReportPage({
   params,
   searchParams,
@@ -32,13 +32,15 @@ export default async function BoardReportPage({
   const campus = campuses.length > 1 ? (campuses.find((c) => c.id === search.campus) ?? null) : null;
   const availability = await draftingAvailability(db(), ctx, "board_report");
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Board report"
-        description={`A short report to the board for ${term?.label ?? "a term"}${campus ? `, ${campus.name} campus` : ""}, around the Command Center figures. Draft it with AI or write it yourself, then download it with the board summary as one PDF.`}
+        description={[term?.label, campus && `${campus.name} campus`].filter(Boolean).join(" · ")}
+        help="Write the report, or draft it with AI. The figures from Home are printed after your text."
         actions={
           (terms.length > 1 && term) || campuses.length > 1 ? (
             <ScopePicker
+              action={schoolPath(slug, "board-report")}
               terms={terms}
               termId={term?.id ?? null}
               campuses={campuses}
@@ -51,7 +53,7 @@ export default async function BoardReportPage({
         <EmptyState
           icon={<CalendarDays />}
           title="No terms yet"
-          description="Set up the academic year and its terms in Settings, Calendar."
+          description="Set up terms in Settings, Calendar."
         />
       ) : (
         <ReportEditor

@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import { useState } from "react";
 import { RowButtons, RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
+import { DateInput, TimeInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -64,13 +65,12 @@ function EventFields({
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Day" error={errors.startsOn}>
-          {(p) => <Input {...p} type="date" name="startsOn" defaultValue={v("startsOn")} required />}
+          {(p) => <DateInput {...p} name="startsOn" defaultValue={v("startsOn")} required />}
         </Field>
         <Field label="Last day (if several)" error={errors.endsOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               name="endsOn"
               defaultValue={
                 values && values.endsOn !== values.startsOn ? values.endsOn : (state.values?.endsOn ?? "")
@@ -79,10 +79,10 @@ function EventFields({
           )}
         </Field>
         <Field label="Starts at" optional error={errors.startTime}>
-          {(p) => <Input {...p} type="time" name="startTime" defaultValue={v("startTime")} />}
+          {(p) => <TimeInput {...p} name="startTime" defaultValue={v("startTime")} />}
         </Field>
         <Field label="Ends at" optional error={errors.endTime}>
-          {(p) => <Input {...p} type="time" name="endTime" defaultValue={v("endTime")} />}
+          {(p) => <TimeInput {...p} name="endTime" defaultValue={v("endTime")} />}
         </Field>
       </div>
       <Field label="Place" optional error={errors.location}>
@@ -118,8 +118,8 @@ function EventFields({
           description={
             reminder === "sms"
               ? smsPaused
-                ? "SMS are paused while an EduBridge invoice is overdue; only notifications will go."
-                : "Each SMS is charged like any other. If the plan's SMS run out, only notifications go."
+                ? "SMS are paused: an EduBridge invoice is overdue. Only notifications will go."
+                : "SMS are charged as usual. If your plan's SMS run out, only notifications go."
               : undefined
           }
           error={errors.reminder}
@@ -166,7 +166,7 @@ export function NewEventDialog({
       trigger="New event"
       triggerVariant="primary"
       title="New event"
-      description="Families see it in the parent view, for the children it is for."
+      description="Shown in the parent view."
       submitLabel="Add event"
       size="lg"
       action={action}
@@ -193,7 +193,7 @@ export function EditEventDialog({
       triggerSize="sm"
       triggerLabel={`Edit ${values.title}`}
       title="Edit event"
-      description="A new day or reminder means the reminder goes again on its new day."
+      description="A new date sends the reminder again."
       submitLabel="Save"
       size="lg"
       action={action}
@@ -226,8 +226,8 @@ export function CancelEventDialog({
       title={`Cancel ${title}?`}
       description={
         forms
-          ? "Families see that it is cancelled. Its consent forms close too and take no more answers."
-          : "Families see that it is cancelled. This cannot be undone; add it again if it is back on."
+          ? "Families see that it is cancelled, and its consent forms close."
+          : "Families see that it is cancelled. This cannot be undone."
       }
       submitLabel="Cancel the event"
       danger
@@ -312,7 +312,7 @@ export function NewConsentFormDialog({
       triggerVariant="primary"
       defaultOpen={Boolean(eventId)}
       title="New consent form"
-      description="Families answer yes or no for each child in the parent view. The wording cannot be changed once it is sent."
+      description="Families answer yes or no per child. The wording cannot change once sent."
       submitLabel="Send the form"
       size="lg"
       action={action}
@@ -392,8 +392,8 @@ function ConsentFields({
         )}
       </Field>
       <Field
-        label="What families are agreeing to"
-        description="Your school's own wording: what happens, where, any cost, and who to contact."
+        label="What families agree to"
+        description="What happens, where, any cost and who to contact."
         error={errors.body}
       >
         {(p) => (
@@ -409,16 +409,7 @@ function ConsentFields({
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Last day for answers" error={errors.deadline}>
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              name="deadline"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              required
-            />
-          )}
+          {(p) => <DateInput {...p} name="deadline" value={deadline} onValue={setDeadline} required />}
         </Field>
         <Field label="For the event" optional error={errors.eventId}>
           {(p) => (
@@ -455,8 +446,7 @@ function ConsentFields({
       </Field>
       {(chosen?.withPush ?? 0) > 0 && (
         <p className="text-sm text-ink-2">
-          {chosen!.withPush} {chosen!.withPush === 1 ? "family has" : "families have"} notifications on and
-          will be told on their phones, at no cost.
+          {chosen!.withPush} {chosen!.withPush === 1 ? "family gets" : "families get"} a free notification.
         </p>
       )}
       <label className="flex items-start gap-3 text-base text-ink">
@@ -468,12 +458,12 @@ function ConsentFields({
           className="mt-1 size-4 accent-accent"
         />
         <span>
-          Also tell the other families by SMS
+          Also SMS the others
           <span className="block text-sm text-ink-3">
             {paused
-              ? "SMS are paused while an EduBridge invoice is overdue."
+              ? "SMS are paused: an EduBridge invoice is overdue."
               : bySms === 0
-                ? "Every family here has notifications on, so no SMS is needed."
+                ? "Not needed: every family here has notifications on."
                 : `${perFamily === 1 ? "One SMS" : `${perFamily} SMS`} to each of ${bySms} ${bySms === 1 ? "family" : "families"}, with the title, the deadline and a link${
                     cost !== null ? `: about ${cost}` : ""
                   }.`}
@@ -490,20 +480,14 @@ export function DeadlineDialog({ action, deadline }: { action: Action; deadline:
       trigger="Change deadline"
       triggerSize="sm"
       title="Change the deadline"
-      description="Answers are taken until the end of this day. The wording of the form stays as it is."
+      description="Answers are taken until the end of this day."
       submitLabel="Save"
       action={action}
     >
       {(state) => (
         <Field label="Last day for answers" error={state.fieldErrors?.deadline}>
           {(p) => (
-            <Input
-              {...p}
-              type="date"
-              name="deadline"
-              defaultValue={state.values?.deadline ?? deadline}
-              required
-            />
+            <DateInput {...p} name="deadline" defaultValue={state.values?.deadline ?? deadline} required />
           )}
         </Field>
       )}
@@ -523,9 +507,8 @@ export function RemindDialog({
   return (
     <FormDialog
       trigger="Remind families"
-      triggerSize="sm"
-      title="Remind families who have not answered"
-      description={`The families of ${waiting} ${waiting === 1 ? "child" : "children"}. Those with notifications on are told on their phones at no cost. Once a day at most.`}
+      title="Remind families"
+      description={`${waiting} ${waiting === 1 ? "child has" : "children have"} no answer. Notifications are free. Once a day at most.`}
       submitLabel="Send reminder"
       action={action}
     >
@@ -539,11 +522,9 @@ export function RemindDialog({
             className="mt-1 size-4 accent-accent"
           />
           <span>
-            Also by SMS to the others
+            Also SMS the others
             <span className="block text-sm text-ink-3">
-              {smsPaused
-                ? "SMS are paused while an EduBridge invoice is overdue."
-                : "One SMS each, charged like any other."}
+              {smsPaused ? "SMS are paused: an EduBridge invoice is overdue." : "One charged SMS each."}
             </span>
           </span>
         </label>
@@ -568,7 +549,7 @@ export function PaperAnswerDialog({
       triggerVariant="ghost"
       triggerLabel={`Record a paper answer for ${child}`}
       title={`Paper answer for ${child}`}
-      description="For a signed slip brought to school. It is recorded under your name, and the latest answer counts."
+      description="For a signed slip. Recorded under your name; the latest answer counts."
       submitLabel="Record answer"
       action={action}
     >
@@ -611,7 +592,7 @@ export function CancelFormDialog({ action, title }: { action: Action; title: str
       triggerSize="sm"
       triggerVariant="ghost"
       title={`Cancel ${title}?`}
-      description="Families can no longer answer it. The answers given so far are kept."
+      description="Families can no longer answer. Existing answers are kept."
       submitLabel="Cancel the form"
       danger
       action={action}

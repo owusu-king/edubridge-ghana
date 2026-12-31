@@ -32,7 +32,7 @@ export async function uploadAction(
 ): Promise<FormState<Uploaded>> {
   const { ctx } = await requireTenant(slug);
   if (!allowed(ctx, "students.manage")) {
-    return { status: "error", message: "You do not have permission to import students." };
+    return { status: "error", message: "You cannot import students." };
   }
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HandCoins } from "lucide-react";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
-import { DescriptionList, EmptyState } from "@/components/ui/layout";
+import { Figures } from "@/components/overview/figures";
+import { buttonStyles } from "@/components/ui/button";
+import { FilterAmount, FilterCheck, FilterForm, FilterSelect } from "@/components/ui/filters";
+import { EmptyState } from "@/components/ui/layout";
 import { PageNav } from "@/components/ui/page-nav";
+import { ListCard } from "@/components/ui/table";
 import { allowed, can } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listOwing, OWING_PAGE_SIZE } from "@/server/fees/owing";
@@ -59,81 +61,53 @@ export default async function OwingPage({
     });
     return `${schoolPath(slug, "fees/owing")}?${qs.toString()}` as Parameters<typeof Link>[0]["href"];
   };
+  const least = `Owing at least (${currencySymbol(ctx.tenant.currencyCode)})`;
+  const toolbar = (
+    <FilterForm action={schoolPath(slug, "fees/owing")} label="Filter students who owe">
+      <FilterSelect name="class" label="Class" value={classId ?? ""}>
+        <option value="">All classes</option>
+        {classOptions.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </FilterSelect>
+      <FilterAmount name="min" label={least} placeholder="Owing at least" value={min} />
+      <FilterCheck name="overdue" label="Behind on a payment plan" checked={overdueOnly} />
+      {filtered && (
+        <Link href={schoolPath(slug, "fees/owing")} className={buttonStyles("ghost")}>
+          Clear
+        </Link>
+      )}
+    </FilterForm>
+  );
 
   return (
     <div className="space-y-6">
-      <DescriptionList
+      <Figures
         items={[
-          { term: filtered ? "Students matching" : "Students owing", detail: String(result.total) },
-          { term: filtered ? "Owed by them" : "Total owed", detail: showMoney(result.owedPesewas) },
+          { label: filtered ? "Students matching" : "Students owing", value: String(result.total) },
+          { label: filtered ? "Owed by them" : "Total owed", value: showMoney(result.owedPesewas) },
           {
-            term: "No phone to remind",
-            detail: result.withoutPhone ? String(result.withoutPhone) : "None",
+            label: "No phone to remind",
+            value: result.withoutPhone ? String(result.withoutPhone) : "None",
           },
         ]}
       />
 
-      <form
-        method="get"
-        className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
-        role="search"
-        aria-label="Filter students who owe"
-      >
-        <label htmlFor="owing-class" className="sr-only">
-          Class
-        </label>
-        <Select id="owing-class" name="class" defaultValue={classId ?? ""} className="sm:max-w-[12rem]">
-          <option value="">All classes</option>
-          {classOptions.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-        <label htmlFor="owing-min" className="sr-only">
-          Owing at least ({currencySymbol(ctx.tenant.currencyCode)})
-        </label>
-        <Input
-          id="owing-min"
-          name="min"
-          inputMode="decimal"
-          defaultValue={min}
-          placeholder={`Owing at least (${currencySymbol(ctx.tenant.currencyCode)})`}
-          className="tabular-nums sm:max-w-[12rem]"
-        />
-        <label className="flex items-center gap-2 px-1 text-base text-ink">
-          <input
-            type="checkbox"
-            name="overdue"
-            value="1"
-            defaultChecked={overdueOnly}
-            className="size-4 accent-ink"
-          />
-          Behind on a payment plan
-        </label>
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        {filtered && (
-          <Link href={schoolPath(slug, "fees/owing")} className={buttonStyles("ghost")}>
-            Clear
-          </Link>
-        )}
-      </form>
-
       {result.rows.length === 0 ? (
-        <EmptyState
-          icon={<HandCoins />}
-          title={filtered ? "No one matches" : "No one owes the school"}
-          description={
-            filtered
-              ? "Try another class or a lower amount."
-              : "Students appear here when their account shows an amount owed."
-          }
-        />
+        <ListCard toolbar={toolbar}>
+          <EmptyState
+            plain
+            icon={<HandCoins />}
+            title={filtered ? "No one matches" : "No one owes"}
+            description={filtered ? "Try another class or a lower amount." : "Students who owe appear here."}
+          />
+        </ListCard>
       ) : (
         <>
           <OwingTable
+            toolbar={toolbar}
             currency={ctx.tenant.currencyCode}
             canRemind={canRemind}
             canShare={can(ctx.roles, "fees.remind")}
@@ -154,7 +128,7 @@ export default async function OwingPage({
               phone: r.contact?.phone ?? null,
               lastPaidOn: r.lastPaidOn,
               lastRemindedOn: r.lastRemindedOn,
-              studentHref: schoolPath(slug, `students/${r.studentId}`),
+              studentHref: schoolPath(slug, `students/${r.studentId}?view=fees`),
               statementHref: schoolPath(slug, `students/${r.studentId}/statement`),
               whatsappHref: r.contact?.phone
                 ? whatsappLink(

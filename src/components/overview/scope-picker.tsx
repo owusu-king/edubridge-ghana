@@ -1,57 +1,50 @@
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
+import type { Route } from "next";
 import type { TermOption } from "@/web/terms";
 
 /**
- * Chooses the term and campus the overview shows (OVR-01). A plain GET form, so it works before scripts
- * load. Either list is left out when there is only one choice.
+ * Chooses the term and campus a page shows (OVR-01), at once and without leaving the open tab. Either
+ * list is left out when there is only one choice.
  */
 export function ScopePicker({
+  action,
+  view,
   terms,
   termId,
   campuses,
   campusId,
 }: {
+  action: Route;
+  /** The open tab, if the page has tabs: kept while the term or campus changes. */
+  view?: string;
   terms: TermOption[];
   termId: string | null;
   campuses: { id: string; name: string }[];
   campusId: string | null;
 }) {
   return (
-    <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Choose what to show">
+    <FilterForm action={action} label="Choose what to show">
+      {view && <input type="hidden" name="view" value={view} />}
       {terms.length > 1 && termId && (
-        <div className="space-y-1.5">
-          <label htmlFor="overview-term" className="block text-sm font-medium text-ink">
-            Term
-          </label>
-          <Select id="overview-term" name="term" defaultValue={termId} className="min-w-56">
-            {terms.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-                {t.isCurrent ? " (current)" : ""}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <FilterSelect name="term" label="Term" value={termId} className="max-sm:basis-full sm:min-w-52">
+          {terms.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+              {t.isCurrent ? " (current)" : ""}
+            </option>
+          ))}
+        </FilterSelect>
       )}
       {campuses.length > 1 && (
-        <div className="space-y-1.5">
-          <label htmlFor="overview-campus" className="block text-sm font-medium text-ink">
-            Campus
-          </label>
-          <Select id="overview-campus" name="campus" defaultValue={campusId ?? ""} className="min-w-44">
-            <option value="">All campuses</option>
-            {campuses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <FilterSelect name="campus" label="Campus" value={campusId ?? ""}>
+          <option value="">All campuses</option>
+          {campuses.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </FilterSelect>
       )}
-      <button type="submit" className={buttonStyles("secondary")}>
-        Show
-      </button>
-    </form>
+    </FilterForm>
   );
 }

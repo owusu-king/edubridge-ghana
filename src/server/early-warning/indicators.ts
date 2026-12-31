@@ -330,7 +330,7 @@ export async function getEarlyWarning(database: Database, ctx: TenantContext): P
   return withTenant(database, scopeOf(ctx), (tx) => compute(tx, ctx));
 }
 
-/** How many indicators are waiting for a review (for the Command Center); null when the person may not see them. */
+/** How many indicators are waiting for a review (for Home); null when the person may not see them. */
 export async function countWaitingIndicators(database: Database, ctx: TenantContext): Promise<number | null> {
   if (!allowed(ctx, "early_warning.view") || !seesAllClasses(ctx)) return null;
   const ew = await getEarlyWarning(database, ctx);
@@ -340,7 +340,7 @@ export async function countWaitingIndicators(database: Database, ctx: TenantCont
 const reason = z
   .string()
   .trim()
-  .min(3, "Give a reason: what you know about the student, or why no action is needed.")
+  .min(3, "Say what you know about the student, or why no action is needed.")
   .max(500, "Keep the reason to 500 characters.");
 
 const reviewInput = z.object({

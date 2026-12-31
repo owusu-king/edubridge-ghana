@@ -7,9 +7,9 @@ test("the head teacher moves students into the next term, sees where they went, 
 }) => {
   await signIn(page, "head@example.test", `${SCHOOL.path}/classes`);
   await page.goto(`${SCHOOL.path}/classes`);
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Move to another term" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Move students to another term" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Move students" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Term 1, 2026/2027 to Term 2, 2026/2027" })).toBeVisible();
   // Within a year, each class carries over as it is.
   await expect(page.getByLabel("Where Basic 4A goes").locator("option:checked")).toHaveText(/^Basic 4A/);
@@ -20,8 +20,8 @@ test("the head teacher moves students into the next term, sees where they went, 
   const kept = basic4a.getByRole("checkbox").first();
   await kept.check();
 
-  await page.getByRole("button", { name: "Move students" }).click();
-  await expect(page.getByText(/students? placed in classes; 1 kept back to place by hand\./)).toBeVisible();
+  await page.getByRole("button", { name: "Move students", exact: true }).click();
+  await expect(page.getByText(/students? placed; 1 kept back\./)).toBeVisible();
 
   await page.reload();
   const moves = page.getByRole("table", { name: "Recent moves" });

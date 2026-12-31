@@ -26,7 +26,7 @@ test("a member adds a phone number, signs in with it and recovers their password
   await member.goto(invitePath);
   await member.getByLabel("Full name").fill(`Phone Teacher ${id}`);
   await member.getByLabel("Password").fill("a-long-synthetic-password");
-  await member.getByRole("button", { name: "Create account and join" }).click();
+  await member.getByRole("button", { name: "Join" }).click();
   await expect(member).toHaveURL(SCHOOL.path);
 
   // Add and verify a phone number with the SMS code.
@@ -36,7 +36,7 @@ test("a member adds a phone number, signs in with it and recovers their password
   await expect(member.getByText("Enter a valid mobile number").first()).toBeVisible();
   await member.getByLabel("Phone number").fill(local);
   await member.getByRole("button", { name: "Send code" }).click();
-  await expect(member.getByText(/We sent a 6-digit code to \+233/)).toBeVisible();
+  await expect(member.getByText(/Code sent to \+233/)).toBeVisible();
   const code = (await waitForMessage(e164, /EduBridge code/)).text.match(/\d{6}/)![0];
   await member.getByLabel("Code").fill(code);
   await member.getByRole("button", { name: "Verify" }).click();
@@ -62,13 +62,13 @@ test("a member adds a phone number, signs in with it and recovers their password
   await member.getByRole("button", { name: "Sign out", exact: true }).click();
   await member.goto("/forgot-password");
   await member.getByLabel("Email or phone number").fill(local);
-  await member.getByRole("button", { name: "Send reset link" }).click();
+  await member.getByRole("button", { name: "Send link" }).click();
   await expect(member.getByText("If an account matches")).toBeVisible();
   const resetPath = linkPath((await waitForMessage(e164, /reset your password/)).text);
   await member.goto(resetPath);
   await member.getByLabel("New password").fill("another-synthetic-password");
-  await member.getByRole("button", { name: "Set new password" }).click();
-  await expect(member.getByText("Your password has been changed.")).toBeVisible();
+  await member.getByRole("button", { name: "Save password" }).click();
+  await expect(member.getByText("Password changed.")).toBeVisible();
   await expect(member).toHaveURL(/\/login\?reset=1/);
   await member.waitForLoadState("networkidle");
   await member.getByLabel("Email or phone number").fill(e164);

@@ -249,10 +249,7 @@ export async function requestLeave(
     else assertAllowed(ctx, "leave.request");
     const staffId = forOther ? data.staffId! : own?.id;
     if (!staffId)
-      throw new DomainError(
-        "no_staff_record",
-        "You have no staff record at this school yet. Ask the office to add one.",
-      );
+      throw new DomainError("no_staff_record", "You have no staff record here. Ask the office to add one.");
     const [person] = await tx
       .select({ id: staff.id, status: staff.status, campusId: staff.campusId, startedOn: staff.startedOn })
       .from(staff)
@@ -302,7 +299,7 @@ export async function requestLeave(
     if (forOther && over !== null && !data.confirmOverBalance)
       throw new DomainError(
         "over_balance",
-        `This is ${over} ${over === 1 ? "day" : "days"} more than the year's ${type.name.toLowerCase()} allows. Tick to confirm.`,
+        `${over} ${over === 1 ? "day" : "days"} over the year's ${type.name.toLowerCase()}. Tick to confirm.`,
         "confirmOverBalance",
       );
     const now = new Date();
@@ -387,7 +384,7 @@ export async function decideLeave(
       if (over !== null && !data.confirmOverBalance)
         throw new DomainError(
           "over_balance",
-          `This is ${over} ${over === 1 ? "day" : "days"} more than the year's ${row.type.name.toLowerCase()} allows. Tick to confirm.`,
+          `${over} ${over === 1 ? "day" : "days"} over the year's ${row.type.name.toLowerCase()}. Tick to confirm.`,
           "confirmOverBalance",
         );
     }

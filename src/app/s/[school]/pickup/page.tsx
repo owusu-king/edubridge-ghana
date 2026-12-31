@@ -4,17 +4,15 @@ import { notFound } from "next/navigation";
 import { UserCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
-import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
+import { EmptyState, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getPickupDay, listPickupClasses, listRefusalsToday } from "@/server/visitors/pickup";
 import { formatCalendarDate, formatTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
-import { ViewSwitch } from "@/components/ui/sub-nav";
-import { groupedViews } from "@/components/shell/navigation";
+import { GroupHeader } from "@/components/shell/group-header";
 import { requireTenant } from "@/web/auth";
 import { refuseAction, releaseAction } from "./actions";
 import { RefuseDialog, ReleaseDialog } from "./pickup-controls";
@@ -46,23 +44,22 @@ export default async function PickupPage({
   const collected = day?.students.filter((s) => s.latest?.outcome === "released").length ?? 0;
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-4">
-        <ViewSwitch label="Gate" views={groupedViews("Gate", ctx.tenant.slug, ctx)} />
-        <PageHeader
-          title="Pickup"
-          description="Release each child only to someone on their list. If anyone else comes, keep the child at school and record a refusal."
-        />
-      </div>
+    <div className="space-y-6">
+      <GroupHeader
+        group="Gate"
+        slug={slug}
+        access={ctx}
+        description="Release children only to people on their list. If anyone else comes, keep the child at school and record a refusal."
+      />
       {ctx.modules.visitors_pickup?.state === "read_only" && (
         <Alert tone="info">
-          Visitors and pickup has ended for this school. The records can be viewed and exported, but nothing
-          new can be recorded. Ask EduBridge to add it again to carry on.
+          Visitors and pickup has ended for this school. You can view and export, but not record. Ask
+          EduBridge to add it again.
         </Alert>
       )}
 
       {refusals.length > 0 && (
-        <Section title="Refused today" description="Someone came who may not collect the child.">
+        <Section title="Refused today" description="Someone who may not collect the child came.">
           <ul className="divide-y divide-line border-y border-line">
             {refusals.map((r) => (
               <li key={r.id} className="py-2.5 text-base text-ink">
@@ -84,32 +81,26 @@ export default async function PickupPage({
         <EmptyState
           icon={<UserCheck />}
           title="No classes"
-          description="Classes at your campuses appear here once the school has set them up for this term."
+          description="Classes appear once set up for this term."
         />
       ) : (
         <Section
           title={`${day.className} · ${formatCalendarDate(day.date)}`}
-          description={`${collected} of ${day.students.length} collected.`}
+          description={`${collected} of ${day.students.length} collected`}
           aside={
-            <form method="get" className="flex items-end gap-2" aria-label="Choose class">
-              <label htmlFor="pickup-class" className="sr-only">
-                Class
-              </label>
-              <Select id="pickup-class" name="class" defaultValue={classId!} className="w-44">
+            <FilterForm action={base} label="Choose class">
+              <FilterSelect name="class" label="Class" value={classId!}>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </Select>
-              <button type="submit" className={buttonStyles("secondary")}>
-                Show
-              </button>
-            </form>
+              </FilterSelect>
+            </FilterForm>
           }
         >
           {day.students.length === 0 ? (
-            <p className="text-base text-ink-3">No children in this class this term.</p>
+            <p className="text-base text-ink-3">No children this term.</p>
           ) : (
             <TableFrame>
               <Table>

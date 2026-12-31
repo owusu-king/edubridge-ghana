@@ -234,7 +234,7 @@ export async function setupDefaultSubjects(database: Database, ctx: TenantContex
     if (names.length === 0)
       throw new DomainError(
         "no_template_subjects",
-        "The template suggests no subjects for these levels. Add them yourself.",
+        "No subjects suggested for these levels. Add them yourself.",
       );
     const created = await tx
       .insert(subjects)
@@ -439,7 +439,7 @@ export async function saveAssessmentScheme(
     if ((await publishedInTerm(tx, ctx.tenant.id, term.id)) > 0)
       throw new DomainError(
         "scheme_locked",
-        "Report cards for this term are published. Withdraw them before changing how the term is assessed.",
+        "This term's report cards are published. Withdraw them before changing assessment.",
       );
     const before = await readScheme(tx, ctx.tenant.id, term.id);
     const keep = new Set(components.map((c) => c.key));
@@ -463,7 +463,7 @@ export async function saveAssessmentScheme(
         const name = removed.find((c) => c.key === scored.key)?.name ?? "A part";
         throw new DomainError(
           "component_scored",
-          `${name} already has scores this term, so it cannot be removed. Clear its scores first.`,
+          `${name} has scores this term. Clear them before removing it.`,
           "components",
         );
       }

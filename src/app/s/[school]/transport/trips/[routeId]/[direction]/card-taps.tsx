@@ -182,14 +182,14 @@ export function CardTaps({
       return show({
         signal: "unknown",
         headline: "Not on this trip's list",
-        detail: `No connection to check whose card it is. ${byName}`,
+        detail: `No connection to check this card. ${byName}`,
       });
     // The last child's name must not stand there as if this card were theirs.
     setResult(null);
     setChecking(true);
     const found = await lookUp(hash).catch(() => ({
       ok: false as const,
-      message: "Whose card this is could not be checked.",
+      message: "This card could not be checked.",
     }));
     setChecking(false);
     if (!found.ok)
@@ -203,15 +203,15 @@ export function CardTaps({
       return show({
         signal: "unknown",
         headline: "Unknown card",
-        detail: `Not a card from this school. ${byName}`,
+        detail: `Not this school's card. ${byName}`,
       });
     const child = { studentId: card.studentId, name: card.name, className: card.className };
     if (card.state === "left")
       return show({
         signal: "blocked",
-        headline: "No longer at the school",
+        headline: "Left the school",
         name: card.name,
-        detail: "The card does not work. If this child is on the bus, add them by name and tell the office.",
+        detail: "This card does not work. If the child is on the bus, add them by name and tell the office.",
       });
     if (how === "off")
       return show({
@@ -257,7 +257,7 @@ export function CardTaps({
       return show({
         signal: "unknown",
         headline: "Not a student card",
-        detail: "Try the card again, or mark the child by name.",
+        detail: "Try again, or mark the child by name.",
       });
     busy.current = true;
     try {
@@ -321,7 +321,7 @@ export function CardTaps({
               className={cn(
                 "h-12 rounded-lg border text-md font-medium transition-colors",
                 mode === m
-                  ? "border-accent bg-accent text-white"
+                  ? "border-accent bg-action text-on-action"
                   : "border-line-strong bg-surface text-ink hover:bg-subtle",
               )}
             >
@@ -354,12 +354,12 @@ export function CardTaps({
           ) : (
             <p className="flex min-h-32 items-center justify-center rounded-lg border border-line bg-subtle p-4 text-center text-base text-ink-2">
               {checking
-                ? "Checking whose card this is…"
+                ? "Checking card…"
                 : !mode
-                  ? "Choose Getting on or Getting off, then take the cards one after another."
+                  ? "Choose Getting on or Getting off, then take cards one by one."
                   : nfcState === "on"
                     ? "Hold a card to the back of the phone."
-                    : "Hold a card's square code in front of the camera."}
+                    : "Point the camera at a card's square code."}
             </p>
           )}
         </div>
@@ -375,7 +375,7 @@ export function CardTaps({
         )}
         {result?.signal === "unknown" && mode === "on" && (
           <Button variant="secondary" onClick={onAddChild}>
-            Add a child by name
+            Add by name
           </Button>
         )}
 

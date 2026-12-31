@@ -89,7 +89,7 @@ export function DeviceRegistrations() {
       {pending.length > 0 && (
         <div className="space-y-1.5">
           <h2 className="text-md font-semibold text-ink">Waiting to send ({pending.length})</h2>
-          <p className="text-sm text-ink-3">Kept on this device; sent as soon as there is a connection.</p>
+          <p className="text-sm text-ink-3">Kept on this device until you reconnect.</p>
           <ul className="space-y-0.5 text-sm text-ink-2">
             {pending.map((op) => (
               <li key={op.id}>{nameOf(op)}</li>

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { recordAudit } from "../audit/record";
 import { assertAllowed } from "../authz/permissions";
@@ -11,7 +11,7 @@ import { recordSmsUsage, smsAllowance } from "../billing/usage";
 import { enqueue } from "../notifications/outbox";
 import type { TenantContext } from "../tenancy/service";
 import { localizePhoneField } from "../../lib/phone";
-import { fullName, getStudent } from "./service";
+import { fullName, getStudent, visibleClassIds } from "./service";
 import {
   addGuardianSchema,
   contactSchema,
@@ -107,6 +107,66 @@ export async function listGuardians(
         .filter((s) => s.guardianId === l.guardianId)
         .map((s) => ({ id: s.id, name: fullName(s), className: s.className })),
     }));
+  });
+}
+
+export interface GuardianMatch {
+  guardianId: string;
+  name: string;
+  /** Their children the person may see; never empty. */
+  students: { id: string; name: string; className: string | null }[];
+}
+
+/**
+ * Guardians by name, with their children, for quick find. A guardian is found only through a student the person may
+ * see: a teacher's own classes, campus-limited staff's own campuses, and active students only.
+ */
+export async function findGuardians(
+  database: Database,
+  ctx: TenantContext,
+  query: string,
+  limit = 5,
+): Promise<GuardianMatch[]> {
+  assertAllowed(ctx, "students.view");
+  const q = query.trim().slice(0, 60);
+  if (q.length < 2) return [];
+  return withTenant(database, scope(ctx), async (tx) => {
+    const visible = await visibleClassIds(tx, ctx);
+    if (visible !== null && visible.length === 0) return [];
+    const rows = await tx
+      .select({
+        guardianId: guardians.id,
+        name: guardians.fullName,
+        id: students.id,
+        firstName: students.firstName,
+        otherNames: students.otherNames,
+        lastName: students.lastName,
+        className: classes.name,
+      })
+      .from(guardians)
+      .innerJoin(studentGuardians, eq(studentGuardians.guardianId, guardians.id))
+      .innerJoin(students, eq(students.id, studentGuardians.studentId))
+      .leftJoin(terms, and(eq(terms.tenantId, ctx.tenant.id), eq(terms.isCurrent, true)))
+      .leftJoin(enrolments, and(eq(enrolments.studentId, students.id), eq(enrolments.termId, terms.id)))
+      .leftJoin(classes, eq(classes.id, enrolments.classId))
+      .where(
+        and(
+          eq(guardians.tenantId, ctx.tenant.id),
+          eq(students.status, "active"),
+          ilike(guardians.fullName, `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`),
+          visible === null ? undefined : inArray(enrolments.classId, visible),
+        ),
+      )
+      .orderBy(asc(guardians.fullName), asc(guardians.id), asc(students.firstName))
+      // A few children each: enough rows to fill `limit` guardians without reading the whole school.
+      .limit(limit * 8);
+    const found = new Map<string, GuardianMatch>();
+    for (const r of rows) {
+      const match = found.get(r.guardianId) ?? { guardianId: r.guardianId, name: r.name, students: [] };
+      match.students.push({ id: r.id, name: fullName(r), className: r.className });
+      found.set(r.guardianId, match);
+    }
+    return [...found.values()].slice(0, limit);
   });
 }
 

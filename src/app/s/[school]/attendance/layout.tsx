@@ -15,11 +15,8 @@ export default async function AttendanceLayout({
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "attendance.take")) notFound();
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Attendance"
-        description="Class and lesson registers, day by day. They work without a connection too."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Attendance" />
       {children}
     </div>
   );

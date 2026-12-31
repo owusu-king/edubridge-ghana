@@ -94,7 +94,7 @@ export function PushToggle({
           : "Notifications are on for this phone.",
       );
     } catch {
-      setMessage("Notifications could not be turned on. Try again, or check your connection.");
+      setMessage("Notifications could not be turned on. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export function PushToggle({
       setMessage(
         audience === "staff"
           ? "Notifications are off for this device."
-          : "Notifications are off. School news can still come by SMS.",
+          : "Notifications are off. News can still come by SMS.",
       );
     } finally {
       setBusy(false);
@@ -142,16 +142,16 @@ export function PushToggle({
       )}
       <p className="text-sm text-ink-2">
         {state === "install_first"
-          ? "On iPhone and iPad, add EduBridge to your Home Screen first (Share, then Add to Home Screen), then open it from there."
+          ? "On iPhone and iPad, first add EduBridge to your Home Screen (Share, then Add to Home Screen) and open it there."
           : state === "blocked"
-            ? "Notifications are blocked for this site. Allow them in your browser's site settings, then come back here."
+            ? "Notifications are blocked. Allow them in your browser's settings for this site."
             : audience === "staff"
               ? state === "on"
-                ? "You are told on this device when something needs you, such as a new online application. It ends when you sign out here."
-                : "Be told on this device when something needs you, such as a new online application. The notification says only what is new; you open it after signing in."
+                ? "Alerts on this device until you sign out."
+                : "Get alerts such as a new application. Details show only after signing in."
               : state === "on"
-                ? "You are told on this phone when a school posts news, instead of by SMS. Receipts and fee messages still come by SMS."
-                : "Get school news on this phone for free, instead of an SMS. The notification only says there is news; you read it here."}
+                ? "School news comes to this phone instead of by SMS. Receipts and fee messages still come by SMS."
+                : "Free school news on this phone instead of SMS. Details show only in EduBridge."}
       </p>
       {state === "off" && (
         <Button size="sm" onClick={() => void turnOn()} pending={busy}>

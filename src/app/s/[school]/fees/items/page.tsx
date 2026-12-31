@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ReceiptText } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { EmptyState, Section } from "@/components/ui/layout";
-import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listFeeItems, SUGGESTED_FEE_ITEMS } from "@/server/fees/structure";
@@ -14,14 +14,7 @@ import {
   setFeeItemStatusAction,
   setupFeeItemsAction,
 } from "../actions";
-import {
-  AddFeeItemDialog,
-  FeeItemStatusDialog,
-  RenameFeeItemDialog,
-  SetupFeeItemsDialog,
-} from "../fee-controls";
-
-import { FeeItemDetailsForm } from "@/components/fees/finance-forms";
+import { AddFeeItemDialog, FeeItemActions, SetupFeeItemsDialog } from "../fee-controls";
 import { FEE_CATEGORY_LABELS } from "@/server/fees/structure";
 import { saveFeeItemDetailsAction } from "../finance-actions";
 
@@ -39,18 +32,17 @@ export default async function FeeItemsPage({ params }: { params: Promise<{ schoo
   return (
     <Section
       title="Fee items"
-      description="What your school charges for. Items appear in this order on bills and receipts."
-      aside={canManage && items.length > 0 && <AddFeeItemDialog action={addFeeItemAction.bind(null, slug)} />}
+      help="What your school charges for, in the order bills show it."
+      aside={
+        canManage &&
+        items.length > 0 && <AddFeeItemDialog primary action={addFeeItemAction.bind(null, slug)} />
+      }
     >
       {items.length === 0 ? (
         <EmptyState
           icon={<ReceiptText />}
           title="No fee items yet"
-          description={
-            canManage
-              ? "Start with the items most basic schools charge, or add your own."
-              : "Your school has not set up its fee items yet."
-          }
+          description={canManage ? "Start with common items or add your own." : "No fee items set up yet."}
           action={
             canManage && (
               <div className="flex flex-wrap justify-center gap-2">
@@ -70,7 +62,8 @@ export default async function FeeItemsPage({ params }: { params: Promise<{ schoo
             <THead>
               <tr>
                 <TH>Item</TH>
-                <TH>Category and billing</TH>
+                <TH className="hidden sm:table-cell">Category</TH>
+                <TH className="hidden sm:table-cell">Billed to</TH>
                 <TH>Status</TH>
                 {canManage && (
                   <TH>
@@ -82,23 +75,15 @@ export default async function FeeItemsPage({ params }: { params: Promise<{ schoo
             <TBody>
               {items.map((item) => (
                 <TR key={item.id}>
-                  <TD className="font-medium text-ink">{item.name}</TD>
-                  <TD>
-                    {canManage ? (
-                      <FeeItemDetailsForm
-                        action={saveFeeItemDetailsAction.bind(null, slug, item.id)}
-                        category={item.category}
-                        optional={item.optional}
-                        categories={Object.entries(FEE_CATEGORY_LABELS)}
-                        name={item.name}
-                      />
-                    ) : (
-                      <span className="text-sm text-ink-2">
-                        {FEE_CATEGORY_LABELS[item.category]}
-                        {item.optional ? ", optional" : ""}
-                      </span>
-                    )}
+                  <TD className="font-medium text-ink">
+                    {item.name}
+                    <span className="block text-sm font-normal text-ink-3 sm:hidden">
+                      {FEE_CATEGORY_LABELS[item.category]}
+                      {item.optional && ", optional"}
+                    </span>
                   </TD>
+                  <TD className="hidden sm:table-cell">{FEE_CATEGORY_LABELS[item.category]}</TD>
+                  <TD className="hidden sm:table-cell">{item.optional ? "Optional" : "All students"}</TD>
                   <TD>
                     {item.status === "active" ? (
                       <StatusText tone="positive">In use</StatusText>
@@ -108,22 +93,23 @@ export default async function FeeItemsPage({ params }: { params: Promise<{ schoo
                   </TD>
                   {canManage && (
                     <TD className="text-right whitespace-nowrap">
-                      <RowActions>
-                        <RenameFeeItemDialog
-                          action={renameFeeItemAction.bind(null, slug, item.id)}
-                          name={item.name}
-                        />
-                        <FeeItemStatusDialog
-                          action={setFeeItemStatusAction.bind(
-                            null,
-                            slug,
-                            item.id,
-                            item.status === "active" ? "archived" : "active",
-                          )}
-                          name={item.name}
-                          archived={item.status === "archived"}
-                        />
-                      </RowActions>
+                      <FeeItemActions
+                        item={{
+                          name: item.name,
+                          category: item.category,
+                          optional: item.optional,
+                          archived: item.status === "archived",
+                        }}
+                        categories={Object.entries(FEE_CATEGORY_LABELS)}
+                        rename={renameFeeItemAction.bind(null, slug, item.id)}
+                        saveDetails={saveFeeItemDetailsAction.bind(null, slug, item.id)}
+                        setStatus={setFeeItemStatusAction.bind(
+                          null,
+                          slug,
+                          item.id,
+                          item.status === "active" ? "archived" : "active",
+                        )}
+                      />
                     </TD>
                   )}
                 </TR>

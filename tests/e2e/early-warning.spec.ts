@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn, openSidebar } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, signIn, sidebarLabels, sidebarLink } from "./helpers";
 
 // The seed gives Esi Quaye (Basic 4A) two days absent with permission in her last ten registers: 80%, below the
-// suggested 85%. The class teacher reviews it; the Head teacher sees the rules and the Command Center count.
+// suggested 85%. The class teacher reviews it; the Head teacher sees the rules.
 
 test("the class teacher reviews an indicator, with a reason that is kept", async ({ page }) => {
   await signIn(page, "teacher@example.test", SCHOOL.path);
   await page.goto(SCHOOL.path);
-  await (await openSidebar(page)).getByRole("link", { name: "Early warning" }).click();
+  await (await sidebarLink(page, "Early warning")).click();
   await expect(page.getByRole("heading", { name: "Early warning", level: 1 })).toBeVisible();
   const esi = page
     .getByRole("listitem")
@@ -20,9 +20,11 @@ test("the class teacher reviews an indicator, with a reason that is kept", async
   await dialog.getByLabel("Reason").fill("Her mother called both days: Esi had malaria. Back and well.");
   await dialog.getByRole("button", { name: "Save review" }).click();
   await expect(dialog).toBeHidden();
-  const reviewed = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Reviewed this term" }) });
+  await page
+    .getByRole("navigation", { name: "Indicators" })
+    .getByRole("link", { name: /^Reviewed/ })
+    .click();
+  const reviewed = page.getByRole("list", { name: "Reviewed this term" });
   await expect(reviewed.getByRole("listitem").filter({ hasText: "Esi Quaye" })).toContainText(
     "No action needed, by Yaw Boateng",
   );
@@ -32,17 +34,15 @@ test("the class teacher reviews an indicator, with a reason that is kept", async
   await expect(page.getByRole("button", { name: "Save rules" })).toHaveCount(0);
 });
 
-test("the Head teacher sets the rules and sees the reviews waiting on the Command Center", async ({
-  page,
-}) => {
+test("the Head teacher sets the rules and reads support plans", async ({ page }) => {
   await signIn(page, "head@example.test", SCHOOL.path);
-  await page.goto(SCHOOL.path);
-  await expect(page.getByText("Early-warning reviews waiting")).toBeVisible();
   await page.goto(`${SCHOOL.path}/early-warning/rules`);
   await expect(page.getByRole("button", { name: "Save rules" })).toBeVisible();
   await expect(page.getByLabel("Below (%)")).toHaveValue("85");
   await page.goto(`${SCHOOL.path}/early-warning/plans`);
-  await expect(page.getByRole("heading", { name: "Support plans" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Support plans" }).getByRole("link", { name: /^Open/ }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test.describe("as the accountant", () => {
@@ -50,7 +50,7 @@ test.describe("as the accountant", () => {
 
   test("has no early warning", async ({ page }) => {
     await page.goto(SCHOOL.path);
-    await expect((await openSidebar(page)).getByRole("link", { name: "Early warning" })).toHaveCount(0);
+    expect(await sidebarLabels(page)).not.toContain("Early warning");
     await page.goto(`${SCHOOL.path}/early-warning`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });

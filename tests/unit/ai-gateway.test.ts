@@ -156,7 +156,7 @@ describe("costs, approval and limits (AIG-03 to AIG-05)", () => {
     expect(limitReached(c, l, "2026-11-18", true)).toBeNull();
     expect(limitReached({ ...c, schoolTokens: l.schoolMonthlyTokens }, l, "2026-11-18", true)).toMatchObject({
       code: "ai_limit_school",
-      message: "This school's AI allowance for this month is used up. It starts again on 1 Dec 2026.",
+      message: "This school's AI allowance is used up. It resets on 1 Dec 2026.",
     });
     expect(
       limitReached({ ...c, platformTokens: 1 }, { ...l, platformMonthlyTokens: 0 }, "2026-12-31", true),

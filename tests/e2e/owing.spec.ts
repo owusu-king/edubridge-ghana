@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, linkPath, readMailbox, SCHOOL, signIn, waitForMessage } from "./helpers";
+import {
+  ACCOUNTANT_AUTH,
+  linkPath,
+  readMailbox,
+  SCHOOL,
+  signIn,
+  waitForMessage,
+  openStudentTab,
+} from "./helpers";
 
 // Kojo Addo (Basic 4B) owes fees; his seeded guardian Adjoa Addo has the number +233 27 555 0133.
 // Kwame Mensah's seeded payment is receipt R000002; his guardian Grace Mensah has +233 54 555 0122.
@@ -30,7 +38,6 @@ test.describe("as the accountant", () => {
   test("filters the list and sends an SMS reminder, at most once a day", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/fees/owing`);
     await page.getByLabel("Class").selectOption({ label: "Basic 4B" });
-    await page.getByRole("button", { name: "Filter" }).click();
     const table = page.getByRole("table", { name: "Students who owe fees" });
     const kojo = table.getByRole("row", { name: /Kojo Addo/ });
     await expect(kojo).toBeVisible();
@@ -46,7 +53,7 @@ test.describe("as the accountant", () => {
     const KOJO_SMS = /Kojo's school fees balance is GHS /;
     const before = readMailbox("+233275550133", KOJO_SMS).length;
     await kojo.getByRole("checkbox", { name: "Select Kojo Addo" }).check();
-    await page.getByRole("button", { name: "Send SMS reminder (1)" }).click();
+    await page.getByRole("button", { name: "Send reminder (1)" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(/Kojo's school fees balance is GHS [\d,]+\.\d\d\./);
     if (remindedToday) {
@@ -87,13 +94,20 @@ test.describe("as the accountant", () => {
   test("the student's page offers a statement and reminders", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/students?q=Kojo%20Addo`);
     await page.getByRole("link", { name: "Kojo Addo" }).click();
-    await expect(page.getByRole("link", { name: "Download statement" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "WhatsApp reminder" })).toHaveAttribute(
+    await openStudentTab(page, "Fees");
+    await page.getByRole("button", { name: "Statement", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Download statement" })).toHaveAttribute(
+      "href",
+      /\/statement$/,
+    );
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Remind", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "WhatsApp reminder" })).toHaveAttribute(
       "href",
       /^https:\/\/wa\.me\/233275550133/,
     );
     await expect(
-      page.getByRole("button", { name: "Send SMS reminder" }).or(page.getByText("SMS reminder sent today")),
+      page.getByRole("menuitem", { name: /^(Send SMS reminder|SMS reminder sent today)$/ }),
     ).toBeVisible();
   });
 });

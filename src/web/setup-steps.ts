@@ -14,57 +14,57 @@ interface StepInfo {
 /** What each setup step is, why it matters, and where it is done. */
 export const STEP_INFO: Record<SetupStep, StepInfo> = {
   calendar: {
-    title: "Set up the academic calendar",
-    why: "Terms decide billing, registers and report cards. Add this year and its terms, and mark the current one.",
+    title: "Set up the calendar",
+    why: "Billing, registers and report cards follow the current term.",
     action: "Open the calendar",
     segment: "settings/calendar",
     permission: "academics.manage",
   },
   classes: {
     title: "Add levels and classes",
-    why: "Ghana's levels, from Creche to JHS 3, can be added in one step; then add a class for each stream.",
+    why: "Add Ghana's levels, Creche to JHS 3, in one step, then your classes.",
     action: "Open classes",
     segment: "classes",
     permission: "academics.manage",
   },
   teachers: {
-    title: "Invite staff and assign class teachers",
-    why: "Class teachers take their class's register and enter its marks. Invite them, then choose each class's teacher under Classes.",
+    title: "Assign class teachers",
+    why: "They take registers and enter marks. Invite them, then choose each class's teacher.",
     action: "Open members",
     segment: "members",
     permission: "members.manage",
   },
   students: {
     title: "Add students",
-    why: "Import your register from a spreadsheet (with classes and guardians), or add students one at a time.",
+    why: "Import a spreadsheet or add students one at a time.",
     action: "Import students",
     segment: "students/import",
     permission: "students.manage",
   },
   guardians: {
     title: "Add guardians' phone numbers",
-    why: "Fee reminders and the parent view reach families through these numbers.",
+    why: "Fee reminders and the parent view use these numbers.",
     action: "Open students",
     segment: "students",
     permission: "students.manage",
   },
   fees: {
     title: "Set fees and bill the term",
-    why: "Set each level's fees for the term, then bill every student in one step. Add any balances owed from before.",
+    why: "Set each level's fees, then bill everyone in one step.",
     action: "Open fees",
     segment: "fees",
     permission: "fees.manage",
   },
   balances: {
-    title: "Bring in balances owed from before",
-    why: "What each family still owed in your old system, or had paid ahead, so the first bill starts from the right amount. Matched to students by admission number.",
+    title: "Bring in old balances",
+    why: "What each family owed or had paid ahead, matched by admission number.",
     action: "Import balances",
     segment: "fees/opening-balances",
     permission: "fees.manage",
   },
   assessment: {
-    title: "Choose subjects for report cards",
-    why: "Ghana's curriculum subjects for each level can be added in one step, with the usual grading.",
+    title: "Choose report card subjects",
+    why: "Add Ghana's curriculum subjects and grading in one step.",
     action: "Open assessment setup",
     segment: "assessment/setup",
     permission: "academics.manage",
@@ -82,21 +82,21 @@ export function whoCan(permission: Permission): string {
 /** How the steps read for a school moving from another system, where they differ (2026-11-19). */
 const SWITCH_INFO: Partial<Record<SetupStep, Partial<StepInfo>>> = {
   classes: {
-    why: "Add each level, then a class for each stream, named as in your old system (for example Basic 4A), so the student list finds every class when you import it.",
+    why: "Name classes as in your old system (such as Basic 4A), so the import can match them.",
   },
   students: {
     title: "Import your student list",
-    why: "Upload the list from your old system as a spreadsheet. Columns such as “Adm No”, “Surname” or “Form” are matched for you, every row is checked before anything is saved, and you can correct the file and upload it again.",
+    why: "Upload your old list. Columns are matched and every row is checked before saving.",
   },
   guardians: {
-    why: "Students imported without a guardian's phone number are listed here. Fee reminders and the parent view reach families through these numbers.",
+    why: "Students without a guardian's number are listed here. Fee reminders and the parent view need them.",
   },
   fees: {
-    why: "Set each level's fees for this term, then bill every student in one step. Balances brought in from your old records are added to the first bill.",
+    why: "Set each level's fees, then bill everyone in one step. Old balances join the first bill.",
   },
   teachers: {
     title: "Bring in your staff",
-    why: "Import your staff list from a spreadsheet, teaching and support staff alike. Then invite the people who will sign in from Members, and choose each class's teacher under Classes.",
+    why: "Import your staff list, then invite those who sign in and choose class teachers.",
   },
 };
 

@@ -24,17 +24,17 @@ export default async function SchoolsAdminPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Schools"
-        description={`${schools.length} ${schools.length === 1 ? "school" : "schools"} on EduBridge.`}
+        description={`${schools.length} ${schools.length === 1 ? "school" : "schools"}`}
         actions={newSchool}
       />
       {schools.length === 0 ? (
         <EmptyState
           icon={<Building2 />}
           title="No schools yet"
-          description="Create the first school to onboard its proprietor."
+          description="Create the first school and invite its proprietor."
           action={newSchool}
         />
       ) : (

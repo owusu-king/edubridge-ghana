@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -32,27 +32,34 @@ export default async function TransportStudentsPage({ params }: { params: Promis
   const left = assignments.filter((a) => a.leftSchool);
 
   return (
-    <Section
-      title="Students this term"
-      description={
-        termId
-          ? `${assignments.length} ${assignments.length === 1 ? "student rides" : "students ride"} a school bus.`
-          : "Set the current term in Settings, Calendar first."
-      }
-      aside={
-        manage && termId && stops.length > 0 ? (
-          <AssignDialog action={assignStudentAction.bind(null, slug)} students={students} stops={stops} />
-        ) : undefined
-      }
-    >
-      {manage && termId && stops.length === 0 && (
-        <p className="text-base text-ink-3">Add a route and its stops first, under Routes.</p>
+    <div className="space-y-6">
+      <PageBar
+        actions={
+          manage &&
+          termId &&
+          stops.length > 0 && (
+            <AssignDialog action={assignStudentAction.bind(null, slug)} students={students} stops={stops} />
+          )
+        }
+      >
+        <p className="text-sm text-ink-3">
+          {termId
+            ? `${assignments.length} ${assignments.length === 1 ? "rider" : "riders"} this term`
+            : "Set the current term in Settings, Calendar first."}
+        </p>
+      </PageBar>
+      {termId && assignments.length === 0 && (
+        <EmptyState
+          title="No riders yet"
+          description={
+            manage && stops.length === 0 ? "Add a route and its stops first." : "Add the students who ride."
+          }
+        />
       )}
       {left.length > 0 && (
         <Alert tone="info">
           {left.length === 1 ? `${left[0]!.student} has` : `${left.length} students here have`} left the
-          school and no longer {left.length === 1 ? "shows" : "show"} on trips. Take{" "}
-          {left.length === 1 ? "them" : "each of them"} off the route so the place is free.
+          school. Take {left.length === 1 ? "them" : "each"} off the route to free the place.
         </Alert>
       )}
       {assignments.length > 0 && (
@@ -98,12 +105,16 @@ export default async function TransportStudentsPage({ params }: { params: Promis
                     )}
                   </TD>
                   {manage && (
-                    <TD className="text-right">
-                      <ActionButton
-                        action={endAssignmentAction.bind(null, slug, a.id)}
-                        label="Take off"
-                        variant="danger-outline"
-                        ariaLabel={`Take ${a.student} off the route`}
+                    <TD className="w-px py-1.5 text-right">
+                      <RowActionMenu
+                        label={`More actions for ${a.student}`}
+                        items={[
+                          {
+                            label: "Take off the route",
+                            danger: true,
+                            action: endAssignmentAction.bind(null, slug, a.id),
+                          },
+                        ]}
                       />
                     </TD>
                   )}
@@ -113,6 +124,6 @@ export default async function TransportStudentsPage({ params }: { params: Promis
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

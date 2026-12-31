@@ -397,7 +397,7 @@ export async function releaseStudent(
     const refuse = () =>
       new DomainError(
         "not_allowed",
-        "This person may not collect the child. Do not release the child; record a refusal instead.",
+        "This person may not collect the child. Do not release the child; record a refusal.",
         "collector",
       );
     let person: { name: string; relationship: string };

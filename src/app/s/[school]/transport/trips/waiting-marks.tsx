@@ -26,7 +26,7 @@ export function WaitingMarks({ queue, online }: { queue: TripQueue; online: bool
         <Alert>
           {!online && "No connection. Keep marking: "}
           {waiting > 0
-            ? `${waiting} ${waiting === 1 ? "mark is" : "marks are"} kept on this phone${online ? " and will be sent again shortly." : " and sent when you are back online."}`
+            ? `${waiting} ${waiting === 1 ? "mark is" : "marks are"} kept on this phone${online ? ", sending again shortly." : " until you reconnect."}`
             : "marks are kept on this phone and sent when you are back online."}
         </Alert>
       )}
@@ -45,7 +45,7 @@ export function WaitingMarks({ queue, online }: { queue: TripQueue; online: bool
                   {op.outcome?.status === "rejected" ? op.outcome.error.message : "Not accepted."}
                 </span>
                 <Button size="sm" variant="secondary" onClick={() => void queue.remove(op.id)}>
-                  I have seen this
+                  OK
                 </Button>
               </li>
             ))}

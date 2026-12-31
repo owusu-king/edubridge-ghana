@@ -12,7 +12,7 @@ import {
   ChartLine,
   ClipboardList,
   DoorOpen,
-  Gauge,
+  House,
   GraduationCap,
   IdCard,
   Inbox,
@@ -43,7 +43,7 @@ import {
  * is not listed here; an icon that is not listed stays still.
  */
 export type IconMotion =
-  | "needle"
+  | "home"
   | "trace"
   | "type"
   | "tassel"
@@ -75,7 +75,7 @@ export type IconMotion =
   | "inbox";
 
 const MOTIONS = new Map<LucideIcon, IconMotion>([
-  [Gauge, "needle"],
+  [House, "home"],
   [ChartLine, "trace"],
   [MessageSquareText, "type"],
   [GraduationCap, "tassel"],

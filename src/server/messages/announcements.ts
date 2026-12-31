@@ -159,7 +159,7 @@ async function publishInTx(
       if (opts.onLimit === "throw")
         throw new DomainError(
           "sms_limit",
-          `Sending this by SMS needs ${need} SMS, and your plan has ${left} left this month. Post it without SMS, shorten the title, or choose fewer families.`,
+          `This needs ${need} SMS; your plan has ${left} left this month. Post without SMS, shorten the title, or choose fewer families.`,
         );
       phones = [];
       smsSkipped = `It needed ${need} SMS and the plan had ${left} left, so it went without SMS.`;

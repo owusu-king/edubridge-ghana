@@ -14,9 +14,10 @@ import { moneyFormatter } from "@/lib/money";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { ActionButton, UploadForm } from "@/components/ui/action-forms";
+import { Section } from "@/components/ui/layout";
 import { listPaymentEvidence } from "@/server/fees/evidence";
 import { addEvidenceAction, removeEvidenceAction, voidPaymentAction } from "./actions";
-import { PrintButton, VoidReceiptDialog } from "./receipt-controls";
+import { PrintButton, ReceiptMenu } from "./receipt-controls";
 
 export const metadata: Metadata = { title: "Receipt" };
 
@@ -66,7 +67,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
     <div className="mx-auto max-w-xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          href={schoolPath(slug, `students/${receipt.student.id}`)}
+          href={schoolPath(slug, `students/${receipt.student.id}?view=fees`)}
           className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -78,27 +79,24 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
               href={shareHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={buttonStyles("ghost", "sm")}
+              className={buttonStyles("secondary")}
               title={`Send to ${contact!.name}`}
             >
               <MessageCircle aria-hidden="true" />
               Share on WhatsApp
             </a>
           )}
-          <a
-            href={schoolPath(slug, `fees/receipts/${receipt.id}/pdf`)}
-            className={buttonStyles("secondary", "sm")}
-          >
+          <a href={schoolPath(slug, `fees/receipts/${receipt.id}/pdf`)} className={buttonStyles("secondary")}>
             <FileDown aria-hidden="true" />
             Download PDF
           </a>
+          <PrintButton />
           {!receipt.voided && allowed(ctx, "payments.void") && (
-            <VoidReceiptDialog
+            <ReceiptMenu
               action={voidPaymentAction.bind(null, slug, receipt.id)}
               receiptNumber={receipt.receiptNumber}
             />
           )}
-          <PrintButton />
         </div>
       </div>
 
@@ -158,16 +156,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
       </article>
 
       {(evidence.length > 0 || canAttach) && (
-        <section aria-labelledby="evidence" className="space-y-3 print:hidden">
-          <div>
-            <h2 id="evidence" className="text-base font-semibold text-ink">
-              Evidence
-            </h2>
-            <p className="text-sm text-ink-3">
-              A bank slip, cheque or Mobile Money screenshot. Kept with the payment; every download is
-              recorded.
-            </p>
-          </div>
+        <Section
+          title="Evidence"
+          description="Bank slip, cheque or Mobile Money screenshot. Downloads are recorded."
+          className="print:hidden"
+        >
           {evidence.length > 0 && (
             <ul className="divide-y divide-line border-y border-line text-sm">
               {evidence.map((f) => (
@@ -198,12 +191,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
           {canAttach && (
             <UploadForm
               action={addEvidenceAction.bind(null, slug, receipt.id)}
-              label="Attach evidence (PDF, PNG or JPEG, up to 2 MB)"
+              label="Attach evidence (PDF, PNG or JPEG, 2 MB)"
               accept="application/pdf,image/png,image/jpeg"
               submitLabel="Attach"
             />
           )}
-        </section>
+        </Section>
       )}
     </div>
   );

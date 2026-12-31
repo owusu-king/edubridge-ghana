@@ -41,25 +41,22 @@ export default async function InvoicePaidPage({
   return (
     <div className="max-w-2xl space-y-6">
       {result.outcome === "paid" ? (
-        <Alert tone="positive">
-          Thank you. Invoice {result.invoiceNumber} is paid, and your subscription is paid to the end of its
-          period.
-        </Alert>
+        <Alert tone="positive">Thank you. Invoice {result.invoiceNumber} is paid.</Alert>
       ) : result.outcome === "duplicate" ? (
         <Alert tone="info">
-          This payment was received, but invoice {result.invoiceNumber} had already been settled. EduBridge
-          will refund it or credit it to your next invoice.
+          Payment received, but invoice {result.invoiceNumber} was already settled. EduBridge will refund it
+          or credit your next invoice.
         </Alert>
       ) : result.outcome === "pending" ? (
-        <Alert tone="info">
-          The payment is still being confirmed. It will show as paid here as soon as it is; there is no need
-          to pay again.
-        </Alert>
+        <Alert tone="info">Your payment is being confirmed. Please do not pay again.</Alert>
       ) : (
         <Alert tone="critical">{result.reason}</Alert>
       )}
-      <Link href={schoolPath(ctx.tenant.slug, "plan") as Route} className={buttonStyles("secondary")}>
-        Back to your plan
+      <Link
+        href={`${schoolPath(ctx.tenant.slug, "plan")}?view=invoices` as Route}
+        className={buttonStyles("secondary")}
+      >
+        Back to your invoices
       </Link>
     </div>
   );

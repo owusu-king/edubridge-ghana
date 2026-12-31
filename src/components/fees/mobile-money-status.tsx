@@ -3,12 +3,12 @@ import { schoolPath } from "@/lib/routes";
 import type { MobileMoneyRequestRow, MobileMoneyRequestStatus } from "@/server/mobile-money/requests";
 
 const STATUS: Record<MobileMoneyRequestStatus, { label: string; className: string }> = {
-  pending: { label: "Waiting for the payer to approve", className: "text-ink" },
+  pending: { label: "Waiting for approval on the phone", className: "text-ink" },
   expired: { label: "No answer yet", className: "text-ink-3" },
   successful: { label: "Paid", className: "text-positive" },
   failed: { label: "Not paid", className: "text-ink-3" },
   needs_review: {
-    label: "Check the school's Mobile Money statement",
+    label: "Check the Mobile Money statement",
     className: "font-medium text-critical",
   },
 };

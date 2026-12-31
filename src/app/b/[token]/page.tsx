@@ -45,29 +45,29 @@ export default async function BalanceLinkPage({ params }: { params: Promise<{ to
               </div>
             </section>
             <p className="text-sm text-ink-2">
-              Pay at the school office or by Mobile Money. To see the full statement and download receipts,
-              sign in with the number this link was sent to.
+              Pay at the school office or by Mobile Money. For the full statement and receipts, sign in with
+              the number this link was sent to.
             </p>
             <Link
               href={"/p/login" as Route}
-              className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-base font-medium text-white hover:bg-accent-hover"
+              className="inline-flex h-11 items-center rounded-lg bg-action px-4 text-base font-medium text-on-action hover:bg-action-hover"
             >
               Sign in as a parent
             </Link>
             <p className="text-xs text-ink-3">
-              This private link was sent by text message and works until{" "}
-              {formatDate(view.expiresAt, view.timeZone)}. Anyone you share it with can see this page.
+              Private link, open until {formatDate(view.expiresAt, view.timeZone)}. Anyone you share it with
+              can see this page.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <h1 className="font-display text-2xl font-medium tracking-tight">This link has expired</h1>
             <p className="text-base text-ink-2">
-              Balance links work for 7 days. Sign in with your mobile number to see your children&apos;s fees.
+              Balance links work for 7 days. Sign in with your mobile number to see your fees.
             </p>
             <Link
               href={"/p/login" as Route}
-              className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-base font-medium text-white hover:bg-accent-hover"
+              className="inline-flex h-11 items-center rounded-lg bg-action px-4 text-base font-medium text-on-action hover:bg-action-hover"
             >
               Sign in as a parent
             </Link>

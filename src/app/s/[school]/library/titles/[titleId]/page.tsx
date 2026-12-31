@@ -1,9 +1,8 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -45,39 +44,41 @@ export default async function TitlePage({
     manage && active && free === 0 && t.copies > 0 ? await listBorrowerOptions(db(), ctx) : [];
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "library") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Catalogue
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">{t.title}</h2>
-          <p className="mt-1 text-base text-ink-2">
-            {[t.author, t.publisher, t.publishedYear, t.isbn && `ISBN ${t.isbn}`, t.category]
-              .filter(Boolean)
-              .join(" · ") || " "}
-          </p>
-          {!active && <StatusText tone="neutral">Archived</StatusText>}
-        </div>
-        {manage && (
-          <div className="flex flex-wrap items-center gap-2">
-            {active && borrowers.length > 0 && (
-              <ReserveDialog action={reserveAction.bind(null, slug, t.id)} borrowers={borrowers} />
-            )}
-            {active && <AddCopiesDialog action={addCopiesAction.bind(null, slug, t.id)} />}
-            {active && <TitleDialog action={saveTitleAction.bind(null, slug, t.id)} title={t} />}
-            <ActionButton
-              action={setTitleArchivedAction.bind(null, slug, t.id, active)}
-              label={active ? "Archive" : "Restore"}
-              variant={active ? "danger-outline" : "secondary"}
-              ariaLabel={`${active ? "Archive" : "Restore"} ${t.title}`}
-            />
-          </div>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "library"), label: "Catalogue" }}
+        title={t.title}
+        status={!active && <StatusText tone="neutral">Archived</StatusText>}
+        description={[t.author, t.publisher, t.publishedYear, t.isbn && `ISBN ${t.isbn}`, t.category]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          manage && (
+            <>
+              {active && borrowers.length > 0 && (
+                <ReserveDialog action={reserveAction.bind(null, slug, t.id)} borrowers={borrowers} />
+              )}
+              {active && <AddCopiesDialog action={addCopiesAction.bind(null, slug, t.id)} />}
+              <RowActionMenu
+                label={`More actions for ${t.title}`}
+                size="md"
+                items={[
+                  active && {
+                    label: "Edit",
+                    dialog: <TitleDialog action={saveTitleAction.bind(null, slug, t.id)} title={t} />,
+                  },
+                  {
+                    label: active ? "Archive" : "Restore",
+                    danger: active,
+                    action: setTitleArchivedAction.bind(null, slug, t.id, active),
+                  },
+                ]}
+              />
+            </>
+          )
+        }
+      />
 
       <Section
         title="Copies"
@@ -123,17 +124,28 @@ export default async function TitlePage({
                       )}
                     </TD>
                     {manage && (
-                      <TD className="text-right">
+                      <TD className="w-px py-1.5 text-right">
                         {c.status === "active" && !c.loan && !c.heldFor && (
-                          <ReasonDialog
-                            action={withdrawCopyAction.bind(null, slug, t.id, c.id)}
-                            trigger="Withdraw"
-                            triggerLabel={`Withdraw ${c.number}`}
-                            title={`Withdraw ${c.number}`}
-                            description="Damaged or discarded. It stays on record and cannot be lent again."
-                            label="Why"
-                            required
-                            submitLabel="Withdraw"
+                          <RowActionMenu
+                            label={`More actions for ${c.number}`}
+                            items={[
+                              {
+                                label: "Withdraw",
+                                danger: true,
+                                dialog: (
+                                  <ReasonDialog
+                                    action={withdrawCopyAction.bind(null, slug, t.id, c.id)}
+                                    trigger="Withdraw"
+                                    triggerLabel={`Withdraw ${c.number}`}
+                                    title={`Withdraw ${c.number}`}
+                                    description="Damaged or discarded. It cannot be lent again."
+                                    label="Why"
+                                    required
+                                    submitLabel="Withdraw"
+                                  />
+                                ),
+                              },
+                            ]}
                           />
                         )}
                       </TD>
@@ -147,10 +159,7 @@ export default async function TitlePage({
       </Section>
 
       {t.queue.length > 0 && (
-        <Section
-          title="Waiting for this book"
-          description="The first in the queue gets the next copy returned."
-        >
+        <Section title="Waiting for this book" description="First in the queue gets the next copy.">
           <ol className="divide-y divide-line border-y border-line">
             {t.queue.map((r, i) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -162,11 +171,15 @@ export default async function TitlePage({
                   </span>
                 </span>
                 {manage && (
-                  <ActionButton
-                    action={cancelReservationAction.bind(null, slug, t.id, r.id)}
-                    label="Cancel"
-                    variant="danger-outline"
-                    ariaLabel={`Cancel the reservation for ${r.borrower}`}
+                  <RowActionMenu
+                    label={`More actions for ${r.borrower}`}
+                    items={[
+                      {
+                        label: "Cancel the reservation",
+                        danger: true,
+                        action: cancelReservationAction.bind(null, slug, t.id, r.id),
+                      },
+                    ]}
                   />
                 )}
               </li>

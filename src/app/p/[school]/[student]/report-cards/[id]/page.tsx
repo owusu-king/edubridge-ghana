@@ -40,7 +40,7 @@ export default async function ParentReportCardPage({
         className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-base font-medium text-ink hover:bg-subtle"
       >
         <FileDown aria-hidden="true" className="size-4" />
-        Download report card (PDF)
+        Report card (PDF)
       </a>
       <ReportCardView card={card} />
     </div>

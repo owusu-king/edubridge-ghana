@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   currentLink,
-  defaultOpenSections,
-  feesGroups,
+  feesPages,
   groupedViews,
+  navGroups,
   navLinks,
+  openingSections,
   quickFindPages,
-  settingsGroups,
+  settingsPages,
   type ShellArea,
 } from "@/components/shell/navigation";
+import { splitPages } from "@/components/ui/section-pages";
 import { FEATURES } from "@/lib/plan";
-import { NO_NAV_PREFS, parseNavPrefs, sectionOpen, withSection } from "@/lib/nav-prefs";
-import type { Role } from "@/server/authz/permissions";
+import { NO_NAV_PREFS, parseNavPrefs } from "@/lib/nav-prefs";
+import { ROLES, type Role } from "@/server/authz/permissions";
 
 const school = (roles: Role[], features = [...FEATURES]): Extract<ShellArea, { kind: "school" }> => ({
   kind: "school",
@@ -48,7 +50,7 @@ describe("sidebar links (2026-12-01)", () => {
     const links = navLinks(school(["owner"]));
     expect(currentLink(links, "/s/kpone-ridge/pickup/123")?.label).toBe("Gate");
     expect(currentLink(links, "/s/kpone-ridge/events/forms")?.label).toBe("Communication");
-    expect(currentLink(links, "/s/kpone-ridge")?.label).toBe("Command Center");
+    expect(currentLink(links, "/s/kpone-ridge")?.label).toBe("Home");
     expect(currentLink(links, "/s/kpone-ridge/settings/security")?.label).toBe("Settings");
     expect(currentLink(links, "/s/kpone-ridge/plan/paid")?.label).toBe("Plan");
     expect(currentLink(links, "/s/kpone-ridge/fees/owing")?.label).toBe("Fees");
@@ -65,54 +67,46 @@ describe("sidebar links (2026-12-01)", () => {
   });
 });
 
-describe("sections that start open", () => {
-  it("opens only the role's own sections for a long list", () => {
-    const area = school(["bursar"]);
-    const links = navLinks(area);
-    const open = defaultOpenSections(area.roles, links);
-    expect(open.has("Finance")).toBe(true);
-    const owner = school(["owner"]);
-    const ownerOpen = defaultOpenSections(owner.roles, navLinks(owner));
-    expect(ownerOpen.has("Finance")).toBe(true);
-    expect(ownerOpen.has("Academics")).toBe(false);
-    expect(ownerOpen.has("Operations")).toBe(false);
-    expect(ownerOpen.has("People")).toBe(false);
+describe("sections shown one at a time (2026-12-29)", () => {
+  it("puts each section of a long list behind its own row", () => {
+    expect([...openingSections(navLinks(school(["owner"])))]).toEqual([
+      "Academics",
+      "Finance",
+      "People",
+      "Operations",
+      "Administration",
+    ]);
   });
 
-  it("opens every section when the list is short enough to fit", () => {
-    const librarian = school(["librarian"]);
-    const links = navLinks(librarian);
+  it("shows a list short enough to fit whole", () => {
+    const links = navLinks(school(["librarian"]));
     expect(links.length).toBeLessThanOrEqual(12);
-    const sections = new Set(links.flatMap((l) => (l.section ? [l.section] : [])));
-    expect(defaultOpenSections(librarian.roles, links)).toEqual(sections);
+    expect(openingSections(links).size).toBe(0);
   });
 
-  it("keeps a teacher's classroom work open and folds the rest", () => {
-    const teacher = school(["teacher"]);
-    const open = defaultOpenSections(teacher.roles, navLinks(teacher));
-    expect(open.has("Academics")).toBe(true);
-    expect(open.has("Operations")).toBe(false);
+  it("never opens a section for a single page: the page stands in the full menu", () => {
+    for (const role of ROLES) {
+      const links = navLinks(school([role]));
+      const opening = openingSections(links);
+      for (const group of navGroups(links))
+        if (group.section && opening.has(group.section)) expect(group.links.length).toBeGreaterThan(1);
+    }
+  });
+
+  it("keeps every link in one group, in order", () => {
+    const links = navLinks(school(["owner"]));
+    expect(navGroups(links).flatMap((g) => g.links)).toEqual(links);
   });
 });
 
 describe("sidebar choices cookie", () => {
   it("reads what was stored and ignores anything unexpected", () => {
-    const stored = encodeURIComponent(
-      JSON.stringify({ open: ["Academics"], closed: ["Finance"], rail: true }),
-    );
-    expect(parseNavPrefs(stored)).toEqual({ open: ["Academics"], closed: ["Finance"], rail: true });
+    // Sections opened or closed by hand were kept until 2026-12-29; browsers may still hold them.
+    const stored = encodeURIComponent(JSON.stringify({ open: ["Academics"], rail: true, search: true }));
+    expect(parseNavPrefs(stored)).toEqual({ rail: true, search: true });
     expect(parseNavPrefs("not json")).toEqual(NO_NAV_PREFS);
-    expect(parseNavPrefs(encodeURIComponent('{"open":["<script>"],"rail":"yes"}'))).toEqual(NO_NAV_PREFS);
+    expect(parseNavPrefs(encodeURIComponent('{"rail":"yes"}'))).toEqual(NO_NAV_PREFS);
     expect(parseNavPrefs(undefined)).toEqual(NO_NAV_PREFS);
-  });
-
-  it("lets the person's choice override the default, and keeps one choice per section", () => {
-    let prefs = withSection(NO_NAV_PREFS, "Operations", true);
-    expect(sectionOpen(prefs, "Operations", false)).toBe(true);
-    prefs = withSection(prefs, "Operations", false);
-    expect(prefs).toEqual({ open: [], closed: ["Operations"], rail: false });
-    expect(sectionOpen(prefs, "Operations", true)).toBe(false);
-    expect(sectionOpen(prefs, "Finance", true)).toBe(true);
   });
 });
 
@@ -139,39 +133,40 @@ describe("quick find pages", () => {
       (p) => String(p.href) === "/s/kpone-ridge/fees/owing",
     );
     expect(owing?.keywords).toMatch(/debtors/);
-    expect(owing?.context).toBe("Fees · Balances");
-  });
-
-  it("matches the Fees tabs used by the Fees page", () => {
-    const groups = feesGroups("kpone-ridge", school(["headteacher"]));
-    expect(groups.map((g) => g.label)).toEqual([
-      "Payments",
-      "Balances",
-      "Fee structure",
-      "Reports",
-      "Controls",
-    ]);
+    expect(owing?.context).toBe("Fees");
   });
 });
 
-describe("Settings tabs (2026-12-02)", () => {
-  const tabs = (roles: Role[]) =>
-    settingsGroups("kpone-ridge", school(roles)).map((g) => [g.label, g.views.map((v) => v.label)]);
+describe("tabs and the More menu (2026-12-29)", () => {
+  const split = (pages: ReturnType<typeof feesPages>) => {
+    const { tabs, more } = splitPages(pages);
+    return [tabs.map((p) => p.label), more.map((p) => p.label)];
+  };
+  const fees = (role: Role) => split(feesPages("kpone-ridge", school([role])));
+  const settings = (role: Role) => split(settingsPages("kpone-ridge", school([role])));
 
-  it("groups the proprietor's settings into a few tabs, with Campuses, Plan and Audit log gone to Administration", () => {
-    expect(tabs(["owner"])).toEqual([
-      ["School", ["Profile", "Calendar"]],
-      ["Preferences", ["Attendance", "Messages", "Assistant"]],
-      ["Security and privacy", ["Security", "Safeguarding", "Support access"]],
-      ["Data export", ["Data export"]],
+  it("gives the everyday Fees pages a tab and puts the rest under More", () => {
+    expect(fees("owner")).toEqual([
+      ["Payments", "Owing", "Families", "Fees by level", "Reports"],
+      ["Mobile Money", "Accounts", "Fee items", "Forecast", "Refunds and approvals", "Checks", "Closing"],
+    ]);
+    expect(fees("headteacher")[1]).not.toContain("Checks");
+  });
+
+  it("does the same for the proprietor's settings, without Campuses, Plan and Audit log", () => {
+    expect(settings("owner")).toEqual([
+      ["Profile", "Calendar", "Attendance", "Messages", "Security"],
+      ["Assistant", "Safeguarding", "Support access", "Data export"],
     ]);
     expect(labels(school(["owner"]))).toEqual(
       expect.arrayContaining(["Campuses", "Plan", "Audit log", "Settings"]),
     );
   });
 
-  it("names a tab after its page when the person may open only one, and leaves out tabs with none", () => {
-    expect(tabs(["headteacher"]).map(([label]) => label)).toEqual(["Calendar", "Attendance"]);
-    expect(tabs(["teacher"])).toEqual([]);
+  it("shows a few pages as tabs only, and never a menu of one", () => {
+    expect(settings("headteacher")).toEqual([["Calendar", "Attendance"], []]);
+    expect(settings("teacher")).toEqual([[], []]);
+    for (const role of ROLES)
+      for (const [, more] of [fees(role), settings(role)]) expect(more).not.toHaveLength(1);
   });
 });

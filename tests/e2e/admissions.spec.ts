@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn, waitForMessage } from "./helpers";
+import { chooseRowAction, SCHOOL, signIn, waitForMessage } from "./helpers";
 
 /**
  * Admissions (R3-4): the head teacher takes a walk-in applicant to enrolment, and a family applies online.
@@ -16,7 +16,7 @@ test("the head teacher records an applicant, offers a place and enrols the child
   await page.goto(`${SCHOOL.path}/admissions`);
   await expect(page.getByRole("heading", { level: 1, name: "Admissions" })).toBeVisible();
 
-  await page.getByRole("button", { name: "New inquiry or application" }).click();
+  await page.getByRole("button", { name: "Add applicant" }).click();
   const dialog = page.getByRole("dialog", { name: "New inquiry or application" });
   await dialog.getByLabel("This is").selectOption("applied");
   await dialog.getByLabel("Child's first name").fill(`Abena${tag}`);
@@ -27,6 +27,11 @@ test("the head teacher records an applicant, offers a place and enrols the child
   await dialog.getByLabel("Phone").fill(localPhone());
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: `Abena${tag} Owusu` })).toBeVisible();
+  // Ending an application without a place is behind "⋯", and always needs a reason.
+  await chooseRowAction(page, `Abena${tag} Owusu`, "Decline");
+  const decline = page.getByRole("dialog", { name: "Decline the application" });
+  await expect(decline.getByLabel("Reason")).toBeVisible();
+  await decline.getByRole("button", { name: "Cancel" }).click();
 
   await page.getByRole("button", { name: "Make an offer" }).click();
   const offer = page.getByRole("dialog", { name: "Offer a place" });
@@ -37,7 +42,7 @@ test("the head teacher records an applicant, offers a place and enrols the child
   await expect(page.getByRole("link", { name: "Offer letter (PDF)" })).toBeVisible();
 
   await page.getByRole("button", { name: "Enrol" }).click();
-  const enrol = page.getByRole("dialog", { name: /enrol the child/ });
+  const enrol = page.getByRole("dialog", { name: /Enrol the child/ });
   await expect(enrol.getByLabel("Class")).toHaveValue(/.+/);
   await enrol.getByRole("button", { name: "Enrol" }).click();
   await expect(page).toHaveURL(new RegExp(`${SCHOOL.path}/students/[0-9a-f-]{36}`));
@@ -67,14 +72,22 @@ test("a family applies online after confirming their phone", async ({ page, brow
   await family.getByLabel("Class applying for").selectOption({ label: "Basic 4" });
   await family.getByLabel("Your full name").fill("Grace Mensah");
   await family.getByLabel("Mobile number").fill(phone);
-  await family.getByRole("button", { name: "Send the code to my phone" }).click();
+  await family.getByRole("button", { name: "Text me the code" }).click();
   const sms = await waitForMessage(`+233${phone.slice(1)}`, /application code/);
   const code = /(\d{6})/.exec(sms.text)![1]!;
   await family.getByLabel("Code").fill(code);
   await family.getByRole("button", { name: "Send application" }).click();
   await expect(family.getByText("Application sent")).toBeVisible();
 
-  await page.goto(`${SCHOOL.path}/admissions?status=applied`);
+  // The stages are views of one list, each with its count; a search stays within the stage.
+  await page.goto(`${SCHOOL.path}/admissions`);
+  await page
+    .getByRole("navigation", { name: "Stages" })
+    .getByRole("link", { name: /^Applied/ })
+    .click();
+  await expect(page).toHaveURL(/status=applied/);
+  await page.getByLabel("Search by name, phone or reference").fill(`Kojo${tag}`);
+  await expect(page).toHaveURL(/status=applied.*q=Kojo|q=Kojo.*status=applied/);
   const row = page.getByRole("row").filter({ hasText: `Kojo${tag} Mensah` });
   await expect(row).toContainText("Online application");
 });

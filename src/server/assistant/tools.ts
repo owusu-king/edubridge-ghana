@@ -296,11 +296,11 @@ export const ASSISTANT_TOOLS: Record<string, AssistantTool> = {
     },
   },
   command_center: {
-    source: { label: "Command Center", path: "" },
+    source: { label: "Home", path: "" },
     definition: {
       name: "command_center",
       description:
-        "The Command Center for the current term: fees billed and collected and the collection rate, owed today across every term, students in classes with admissions, leavers and retention from last term, and operations now (leave waiting, repairs, purchases waiting, boarders overdue back, library books overdue, pickups refused today, visitors on site). Sections the person may not see are left out.",
+        "Home, the school's overview, for the current term: fees billed and collected and the collection rate, owed today across every term, students in classes with admissions, leavers and retention from last term, and operations now (leave waiting, repairs, purchases waiting, boarders overdue back, library books overdue, pickups refused today, visitors on site). Sections the person may not see are left out.",
       input_schema: schema({}),
       strict: true,
     },

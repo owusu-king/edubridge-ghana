@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { TimeInput } from "@/components/ui/date-field";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { RowButtons, RowMenu } from "@/components/ui/row-menu";
@@ -71,13 +72,13 @@ export function MarkActions({
       <FormDialog
         {...dialog("left")}
         title={`When did ${name} get off?`}
-        description="Ask the staff or the driver. Saved with your name."
+        description="Ask the staff or driver. Saved with your name."
         submitLabel="Save"
         action={left}
       >
         {(state) => (
           <Field label="Time" error={state.fieldErrors?.time} className="w-40">
-            {(p) => <Input {...p} name="time" type="time" defaultValue={state.values?.time ?? ""} required />}
+            {(p) => <TimeInput {...p} name="time" defaultValue={state.values?.time ?? ""} required />}
           </Field>
         )}
       </FormDialog>
@@ -85,7 +86,7 @@ export function MarkActions({
       <FormDialog
         {...dialog("match")}
         title={`Which student is “${name}”?`}
-        description="This can be done once. The name as typed is kept."
+        description="Can be done once. The typed name is kept."
         submitLabel="Match"
         action={match}
       >
@@ -115,8 +116,8 @@ export function MarkActions({
 
       <FormDialog
         {...dialog("cancel")}
-        title={`Cancel the mark for ${name}`}
-        description="The mark is kept, with your name and the reason, but no longer counts."
+        title={`Cancel ${name}'s mark`}
+        description="Kept with your name and reason, but no longer counted."
         submitLabel="Cancel the mark"
         danger
         action={cancel}

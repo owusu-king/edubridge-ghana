@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -10,8 +11,9 @@ export function AddHolidayDialog({ action }: { action: Action }) {
   return (
     <FormDialog
       trigger="Add holiday"
+      triggerVariant="primary"
       title="Add a school holiday"
-      description="A day or days the school is closed during a term, such as a public holiday or mid-term break. No register is taken on them."
+      description="Days the school is closed during a term. No registers."
       submitLabel="Add holiday"
       action={action}
     >
@@ -23,12 +25,10 @@ export function AddHolidayDialog({ action }: { action: Action }) {
               {(p) => <Input {...p} name="name" maxLength={80} defaultValue={state.values?.name} required />}
             </Field>
             <Field label="First day" error={errors.startsOn}>
-              {(p) => (
-                <Input {...p} name="startsOn" type="date" defaultValue={state.values?.startsOn} required />
-              )}
+              {(p) => <DateInput {...p} name="startsOn" defaultValue={state.values?.startsOn} required />}
             </Field>
-            <Field label="Last day" description="Leave empty for one day." error={errors.endsOn}>
-              {(p) => <Input {...p} name="endsOn" type="date" defaultValue={state.values?.endsOn} />}
+            <Field label="Last day" description="Empty: one day." error={errors.endsOn}>
+              {(p) => <DateInput {...p} name="endsOn" defaultValue={state.values?.endsOn} />}
             </Field>
           </div>
         );
@@ -63,11 +63,11 @@ export function SuggestHolidaysDialog({
     <FormDialog
       trigger={`Public holidays ${yearName}`}
       triggerVariant="ghost"
-      title={`Public holidays in ${countryName}, ${yearName}`}
+      title={`${countryName} public holidays, ${yearName}`}
       description={
         ghana
-          ? "Tick the days your school will be closed. Eid al-Fitr, Shaqq Day and Eid al-Adha are announced each year: add them yourself once the dates are known. Check against the Ministry of the Interior's list, which can move a holiday that falls on a weekend."
-          : "Tick the days your school will be closed. Holidays that follow the moon (such as Eid) are announced each year: add them yourself once the dates are known, and check this list against the official one, which can move a holiday that falls on a weekend."
+          ? "Tick the days you close. Add Eid al-Fitr, Shaqq Day and Eid al-Adha once announced. Check the Ministry of the Interior's list, which can move weekend holidays."
+          : "Tick the days you close. Add holidays that follow the moon, such as Eid, once announced. Check the official list, which can move weekend holidays."
       }
       submitLabel="Add ticked holidays"
       action={action}

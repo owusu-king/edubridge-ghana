@@ -118,7 +118,7 @@ describe("importing staff", () => {
         "Staff number T014 is already in use.",
         "Akosua Frimpong is already on your staff list.",
         "Yaw Darko is already on your staff list.",
-        "Someone called Abena Owusu is already on your staff list. If this is a different person, add their phone number or staff number to the row.",
+        "Abena Owusu is already on your staff list. If this is someone else, add their phone or staff number.",
       ]),
     );
   });

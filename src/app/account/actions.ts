@@ -32,7 +32,7 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
   } catch (error) {
     return toFormError(error);
   }
-  return { status: "success", message: "Password changed. You have been signed out on other devices." };
+  return { status: "success", message: "Password changed. Other devices are signed out." };
 }
 
 export async function signOutOthersAction(_prev: FormState): Promise<FormState> {
@@ -42,7 +42,7 @@ export async function signOutOthersAction(_prev: FormState): Promise<FormState> 
     status: "success",
     message:
       count === 0
-        ? "No other sessions were active."
+        ? "No other devices were signed in."
         : `Signed out of ${count} other ${count === 1 ? "session" : "sessions"}.`,
   };
 }

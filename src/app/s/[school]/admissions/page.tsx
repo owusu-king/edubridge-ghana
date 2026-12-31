@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { UserPlus } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/layout";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { buttonStyles } from "@/components/ui/button";
+import { FilterForm, FilterSearch } from "@/components/ui/filters";
+import { EmptyState, PageBar } from "@/components/ui/layout";
+import { ListCard, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { admissionOptions, listApplications } from "@/server/admissions/service";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -15,14 +18,12 @@ import {
   OPEN_APPLICATION_STATUSES,
   type ApplicationStatus,
 } from "@/lib/admissions";
-import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { createApplicationAction } from "./actions";
 import { NewApplicationDialog } from "./admission-controls";
-import { ExpandingSearch } from "@/components/ui/expanding-search";
 
 export const metadata: Metadata = { title: "Admissions" };
 
@@ -59,71 +60,64 @@ export default async function AdmissionsPage({
   ]);
   const base = schoolPath(slug, "admissions");
   const open = OPEN_APPLICATION_STATUSES.reduce((n, s) => n + list.counts[s], 0);
-  const tabs: { key: string; label: string; n: number }[] = [
-    { key: "open", label: "Open", n: open },
+  const stages = [
+    { id: "open", label: "Open", href: base, count: open },
     ...APPLICATION_STATUSES.map((s) => ({
-      key: s,
+      id: s,
       label: APPLICATION_STATUS_LABELS[s].split(" by ")[0]!,
-      n: list.counts[s],
+      href: `${base}?status=${s}`,
+      count: list.counts[s],
     })),
   ];
   const canManage = allowed(ctx, "admissions.manage");
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <form id="admission-filters" method="get" className="hidden" aria-label="Find an application">
-          <input type="hidden" name="status" value={status} />
-        </form>
-        <div className="ml-auto flex items-center gap-2">
-          <ExpandingSearch
-            form="admission-filters"
-            defaultValue={search.q}
-            placeholder="Name, phone or reference"
-            label="Search by name, phone or reference"
-            buttonLabel="Find applications"
-          />
-          {canManage && (
+      <PageBar
+        actions={
+          canManage && (
             <NewApplicationDialog
               action={createApplicationAction.bind(null, slug)}
               levels={options.levels}
               terms={options.terms}
             />
-          )}
-        </div>
-      </div>
+          )
+        }
+      >
+        <Views label="Stages" views={stages} current={status} />
+      </PageBar>
 
-      <nav aria-label="Stages" className="flex flex-wrap gap-1 border-b border-line pb-1">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            href={`${base}?status=${t.key}` as Route}
-            aria-current={status === t.key ? "page" : undefined}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm transition-colors",
-              status === t.key
-                ? "bg-subtle font-medium text-ink"
-                : "text-ink-2 hover:bg-subtle/60 hover:text-ink",
+      <ListCard
+        toolbar={
+          <FilterForm action={base} label="Find an application">
+            <input type="hidden" name="status" value={status} />
+            <FilterSearch
+              label="Search by name, phone or reference"
+              placeholder="Name, phone or reference"
+              value={search.q}
+            />
+            {search.q && (
+              <Link href={`${base}?status=${status}` as Route} className={buttonStyles("ghost")}>
+                Clear
+              </Link>
             )}
-          >
-            {t.label}
-            <span className="text-ink-3 tabular-nums">{t.n}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {list.rows.length === 0 ? (
-        <EmptyState
-          icon={<UserPlus />}
-          title={search.q ? "No matching applications" : "Nothing here"}
-          description={
-            status === "open"
-              ? "Record an inquiry when a family asks about a place, or turn on online applications under Settings."
-              : "No applications at this stage."
-          }
-        />
-      ) : (
-        <TableFrame>
+          </FilterForm>
+        }
+      >
+        {list.rows.length === 0 ? (
+          <EmptyState
+            plain
+            icon={<UserPlus />}
+            title={search.q ? "No matching applications" : "No applications here"}
+            description={
+              search.q
+                ? "Try another name or reference."
+                : status === "open"
+                  ? "Add an applicant, or take applications online in Settings."
+                  : "Applications at this stage appear here."
+            }
+          />
+        ) : (
           <Table>
             <caption className="sr-only">Applications</caption>
             <THead>
@@ -172,8 +166,8 @@ export default async function AdmissionsPage({
               ))}
             </TBody>
           </Table>
-        </TableFrame>
-      )}
+        )}
+      </ListCard>
     </div>
   );
 }

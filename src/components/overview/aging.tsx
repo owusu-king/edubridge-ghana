@@ -37,7 +37,7 @@ export function Aging({
                 <span className="flex items-center gap-2">
                   <span aria-hidden="true" className="h-2 flex-1 rounded-full bg-subtle">
                     <span
-                      className="block h-2 rounded-full bg-accent"
+                      className="block h-2 rounded-full bg-series"
                       style={{ width: amount > 0 ? `max(4px, ${share * 100}%)` : "0" }}
                     />
                   </span>

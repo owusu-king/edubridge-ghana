@@ -70,6 +70,8 @@ export interface StudentRow {
   sex: "female" | "male";
   status: StudentStatus;
   className: string | null;
+  /** Whether there is a photo to show (served at students/[id]/photo). */
+  photo: boolean;
   classId: string | null;
   primaryContact: { name: string; phone: string | null } | null;
 }
@@ -173,7 +175,7 @@ function mapUnique(error: unknown): never {
   if (pgErrorCode(error) === PG_UNIQUE_VIOLATION && pgConstraint(error) === "students_tenant_learner_unique")
     throw new DomainError(
       "learner_already_here",
-      "This child already has a record at your school. Find them under Students and make them active again.",
+      "This child already has a record here. Find them under Students and make them active again.",
     );
   if (pgErrorCode(error) === PG_UNIQUE_VIOLATION) {
     throw new DomainError(
@@ -241,7 +243,7 @@ export async function createStudent(
       if (!termId)
         throw new DomainError(
           "no_current_term",
-          "Set the current term in Settings → Calendar before placing students in classes.",
+          "Set the current term in Settings, Calendar first.",
           "classId",
         );
     }
@@ -353,6 +355,7 @@ export async function listStudents(
         lastName: students.lastName,
         sex: students.sex,
         status: students.status,
+        photoFileId: students.photoFileId,
         classId: classes.id,
         className: classes.name,
         guardianName: guardians.fullName,
@@ -385,6 +388,7 @@ export async function listStudents(
         fullName: fullName(r),
         sex: r.sex,
         status: r.status,
+        photo: r.photoFileId !== null,
         classId: r.classId,
         className: r.className,
         primaryContact: r.guardianName ? { name: r.guardianName, phone: r.guardianPhone } : null,

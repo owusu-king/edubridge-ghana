@@ -122,5 +122,5 @@ export async function saveAdmissionFeesAction(slug: string, _prev: FormState, fo
   } catch (error) {
     return toFormError(error, formData);
   }
-  return done(slug, "Admission fees saved. Offers made from now on include them.");
+  return done(slug, "Saved. New offers include these fees.");
 }

@@ -35,22 +35,18 @@ export default async function FamilyPayPage({ params }: { params: Promise<{ scho
         </Link>
         <h1 className="mt-2 font-display text-2xl font-medium tracking-tight">Pay for your children</h1>
         <p className="mt-1 text-sm text-ink-3">
-          {school.name}. One Mobile Money approval for all of them; each child gets their own receipt.
+          {school.name}. One Mobile Money approval; a receipt for each child.
         </p>
       </div>
       {!setup.enabled ? (
         <div className="rounded-lg border border-line bg-surface px-5 py-6">
-          <h2 className="text-md font-semibold text-ink">Online payment is not available</h2>
-          <p className="mt-2 text-base text-ink-2">
-            {school.name} does not take Mobile Money payments here yet.
-          </p>
+          <h2 className="text-md font-semibold text-ink">Online payment unavailable</h2>
+          <p className="mt-2 text-base text-ink-2">{school.name} does not take Mobile Money here yet.</p>
         </div>
       ) : owing.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-5 py-6">
           <h2 className="text-md font-semibold text-ink">Nothing to pay</h2>
-          <p className="mt-2 text-base text-ink-2">
-            None of your children at {school.name} owes fees right now.
-          </p>
+          <p className="mt-2 text-base text-ink-2">No fees owed at {school.name}.</p>
         </div>
       ) : (
         <div className="rounded-lg border border-line bg-surface px-4 py-4">

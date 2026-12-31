@@ -2,8 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { FormMessage } from "@/components/ui/toast";
 import { SETTING_RANGES, type EarlyWarningSettings, type ReviewOutcome } from "@/lib/early-warning";
 import type { FormState } from "@/web/forms";
@@ -34,7 +36,7 @@ function PlanFields({ state, today }: { state: FormState; today: string }) {
             name="actions"
             rows={3}
             defaultValue={v.actions}
-            placeholder="e.g. Call home after any absence; a weekly check-in with the class teacher."
+            placeholder="Call home after any absence; check in weekly."
             maxLength={1000}
           />
         )}
@@ -52,7 +54,7 @@ function PlanFields({ state, today }: { state: FormState; today: string }) {
           )}
         </Field>
         <Field label="Review on" error={errors.reviewOn}>
-          {(p) => <Input {...p} type="date" name="reviewOn" min={today} defaultValue={v.reviewOn} />}
+          {(p) => <DateInput {...p} name="reviewOn" min={today} defaultValue={v.reviewOn} />}
         </Field>
       </div>
     </>
@@ -60,16 +62,16 @@ function PlanFields({ state, today }: { state: FormState; today: string }) {
 }
 
 const OUTCOMES: { value: ReviewOutcome; label: string; note: string }[] = [
-  { value: "no_action", label: "No action needed", note: "You know why, and it needs nothing more." },
+  { value: "no_action", label: "No action needed", note: "You know why; nothing more is needed." },
   {
     value: "support_plan",
     label: "Open a support plan",
-    note: "Set out what the school will do, and when to review it.",
+    note: "Set what the school will do and when to review.",
   },
   {
     value: "referred",
-    label: "Refer to the Head teacher",
-    note: "The Head teacher sees it and can open a plan.",
+    label: "Refer to Head teacher",
+    note: "They can open a plan.",
   },
 ];
 
@@ -93,7 +95,7 @@ export function ReviewIndicatorDialog({
       triggerSize="sm"
       triggerLabel={`Review: ${summary}`}
       title="Review this indicator"
-      description={`${summary}. What the records show is not a judgement: say what you know and what happens next. The review is kept and cannot be changed.`}
+      description={`${summary}. A record is not a judgement: say what you know and what happens next. Reviews cannot be changed.`}
       submitLabel="Save review"
       size="lg"
       action={action}
@@ -126,7 +128,7 @@ export function ReviewIndicatorDialog({
                 name="reason"
                 rows={3}
                 defaultValue={state.values?.reason}
-                placeholder="e.g. Her mother called: she was in hospital for three days."
+                placeholder="Her mother called: she was in hospital for three days."
                 required
                 minLength={3}
                 maxLength={500}
@@ -156,7 +158,7 @@ export function OpenPlanDialog({
       triggerSize="sm"
       triggerLabel={`Open a support plan for ${studentName}`}
       title={`Support plan for ${studentName}`}
-      description="What the school will do, who is responsible, and when it is reviewed. Updates are added later; the plan itself is not edited."
+      description="What the school will do, who is responsible and when to review. The plan cannot be edited; add updates later."
       submitLabel="Open plan"
       size="lg"
       action={action}
@@ -171,8 +173,9 @@ export function PlanUpdateDialog({ action, today }: { action: Action; today: str
   return (
     <FormDialog
       trigger="Add an update"
+      triggerVariant="primary"
       title="Add an update"
-      description="What has happened since. Updates are kept as written."
+      description="Updates cannot be changed."
       submitLabel="Add update"
       action={action}
     >
@@ -192,9 +195,7 @@ export function PlanUpdateDialog({ action, today }: { action: Action; today: str
             )}
           </Field>
           <Field label="New review date" optional error={state.fieldErrors?.reviewOn}>
-            {(p) => (
-              <Input {...p} type="date" name="reviewOn" min={today} defaultValue={state.values?.reviewOn} />
-            )}
+            {(p) => <DateInput {...p} name="reviewOn" min={today} defaultValue={state.values?.reviewOn} />}
           </Field>
         </>
       )}
@@ -202,32 +203,42 @@ export function PlanUpdateDialog({ action, today }: { action: Action; today: str
   );
 }
 
-/** Closes a plan, once, with its outcome. */
-export function ClosePlanDialog({ action }: { action: Action }) {
+/** Closes a plan, once, with its outcome; behind "⋯". */
+export function ClosePlanMenu({ name, action }: { name: string; action: Action }) {
+  const [open, setOpen] = useState(false);
   return (
-    <FormDialog
-      trigger="Close the plan"
-      title="Close the plan"
-      description="How it went. A closed plan stays in the student's history and cannot be reopened."
-      submitLabel="Close plan"
-      action={action}
-    >
-      {(state) => (
-        <Field label="Outcome" error={state.fieldErrors?.outcome}>
-          {(p) => (
-            <Textarea
-              {...p}
-              name="outcome"
-              rows={3}
-              defaultValue={state.values?.outcome}
-              required
-              minLength={3}
-              maxLength={500}
-            />
-          )}
-        </Field>
-      )}
-    </FormDialog>
+    <>
+      <RowMenu
+        size="md"
+        label={`More actions for ${name}`}
+        items={[{ label: "Close the plan", onSelect: () => setOpen(true) }]}
+      />
+      <FormDialog
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        title="Close the plan"
+        description="How it went. A closed plan cannot be reopened."
+        submitLabel="Close plan"
+        action={action}
+      >
+        {(state) => (
+          <Field label="Outcome" error={state.fieldErrors?.outcome}>
+            {(p) => (
+              <Textarea
+                {...p}
+                name="outcome"
+                rows={3}
+                defaultValue={state.values?.outcome}
+                required
+                minLength={3}
+                maxLength={500}
+              />
+            )}
+          </Field>
+        )}
+      </FormDialog>
+    </>
   );
 }
 
@@ -245,7 +256,7 @@ function NumberField({
   suffix?: string;
 }) {
   return (
-    <Field label={label} description={suffix} error={error}>
+    <Field label={label} description={suffix} error={error} className="w-36">
       {(p) => (
         <Input
           {...p}
@@ -254,7 +265,6 @@ function NumberField({
           min={SETTING_RANGES[name].min}
           max={SETTING_RANGES[name].max}
           defaultValue={value}
-          className="w-28"
         />
       )}
     </Field>
@@ -269,72 +279,74 @@ export function RulesForm({ action, settings }: { action: Action; settings: Earl
   const checked = (k: keyof EarlyWarningSettings) =>
     state.values ? state.values[k] === "on" : (settings[k] as boolean);
   const rule = (k: keyof EarlyWarningSettings, title: string, children: React.ReactNode) => (
-    <fieldset className="space-y-3 border-t border-line pt-5 first:border-0 first:pt-0">
+    <fieldset className="grid gap-x-8 gap-y-3 py-4 md:grid-cols-[17rem_minmax(0,1fr)]">
       <legend className="sr-only">{title}</legend>
-      <label className="flex items-center gap-3 text-base font-medium text-ink">
+      <label className="flex h-control items-center gap-3 text-base font-medium text-ink">
         <input type="checkbox" name={k} defaultChecked={checked(k)} className="size-4 accent-accent" />
         {title}
       </label>
-      <div className="flex flex-wrap gap-4 pl-7">{children}</div>
+      <div className="flex flex-wrap gap-x-6 gap-y-4 max-md:pl-7">{children}</div>
     </fieldset>
   );
   return (
-    <form action={formAction} className="max-w-2xl space-y-5">
+    <form action={formAction} className="space-y-4">
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      {rule(
-        "attendanceOn",
-        "Attendance below a level",
-        <>
+      <div className="-mt-4 divide-y divide-line border-b border-line">
+        {rule(
+          "attendanceOn",
+          "Attendance below a level",
+          <>
+            <NumberField
+              name="attendancePercent"
+              label="Below (%)"
+              value={v("attendancePercent")}
+              error={errors.attendancePercent}
+            />
+            <NumberField
+              name="attendanceDays"
+              label="Over the last (days)"
+              value={v("attendanceDays")}
+              error={errors.attendanceDays}
+              suffix="At least 5 registers"
+            />
+          </>,
+        )}
+        {rule(
+          "absencesOn",
+          "Absent several days running",
           <NumberField
-            name="attendancePercent"
-            label="Below (%)"
-            value={v("attendancePercent")}
-            error={errors.attendancePercent}
-          />
+            name="absencesInARow"
+            label="Absences in a row"
+            value={v("absencesInARow")}
+            error={errors.absencesInARow}
+            suffix="Without a reason"
+          />,
+        )}
+        {rule(
+          "averageOn",
+          "Report-card average down",
           <NumberField
-            name="attendanceDays"
-            label="Over the last (days)"
-            value={v("attendanceDays")}
-            error={errors.attendanceDays}
-            suffix="At least 5 registers"
-          />
-        </>,
-      )}
-      {rule(
-        "absencesOn",
-        "Absent several days in a row",
-        <NumberField
-          name="absencesInARow"
-          label="Absences in a row"
-          value={v("absencesInARow")}
-          error={errors.absencesInARow}
-          suffix="Without a reason"
-        />,
-      )}
-      {rule(
-        "averageOn",
-        "Report-card average down",
-        <NumberField
-          name="averageDrop"
-          label="Down by (points)"
-          value={v("averageDrop")}
-          error={errors.averageDrop}
-          suffix="From the previous published card"
-        />,
-      )}
-      {rule(
-        "subjectsOn",
-        "Subjects below the pass mark",
-        <>
-          <NumberField
-            name="subjectsCount"
-            label="Subjects"
-            value={v("subjectsCount")}
-            error={errors.subjectsCount}
-          />
-          <NumberField name="passMark" label="Below (mark)" value={v("passMark")} error={errors.passMark} />
-        </>,
-      )}
+            name="averageDrop"
+            label="Down by (points)"
+            value={v("averageDrop")}
+            error={errors.averageDrop}
+            suffix="From the previous card"
+          />,
+        )}
+        {rule(
+          "subjectsOn",
+          "Subjects below pass mark",
+          <>
+            <NumberField
+              name="subjectsCount"
+              label="Subjects"
+              value={v("subjectsCount")}
+              error={errors.subjectsCount}
+            />
+            <NumberField name="passMark" label="Below (mark)" value={v("passMark")} error={errors.passMark} />
+          </>,
+        )}
+      </div>
       <Button type="submit" pending={pending}>
         Save rules
       </Button>

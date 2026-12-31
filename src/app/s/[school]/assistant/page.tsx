@@ -33,9 +33,9 @@ export default async function AssistantPage({ params }: { params: Promise<{ scho
   ]);
   const availability = status.platform && status.school ? await aiAvailability(db(), ctx, "assistant") : null;
   const off = !status.platform
-    ? "AI is not switched on for EduBridge yet."
+    ? "AI is not switched on yet."
     : !status.school
-      ? `The Proprietor has not turned the assistant on for this school${allowed(ctx, "assistant.manage") ? " (Settings, Assistant)" : ""}.`
+      ? `The Proprietor has not turned the assistant on${allowed(ctx, "assistant.manage") ? " (Settings, Assistant)" : ""}.`
       : availability && !availability.available
         ? availability.message
         : null;
@@ -100,29 +100,25 @@ export default async function AssistantPage({ params }: { params: Promise<{ scho
   }));
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Assistant"
-        description="Ask about the school in plain words. Answers come from the records you can see."
-        bordered={false}
-      />
+    <div className="space-y-6">
+      <PageHeader title="Assistant" />
       <ul className="-mt-4 flex flex-wrap gap-2 text-xs text-ink-2" aria-label="How the assistant works">
         <li className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
           <Lock aria-hidden="true" className="size-3.5 text-ink-3" />
-          Read-only: it never changes anything
+          Read-only
         </li>
         {(status.deidentified || !status.shareNames) && (
           <li className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
             <EyeOff aria-hidden="true" className="size-3.5 text-ink-3" />
-            Names stay private: the AI sees references
+            The AI never sees names
           </li>
         )}
       </ul>
       {off ? (
         <EmptyState
           icon={<MessageSquareText />}
-          title="The assistant is not on"
-          description={`${off} Insights shows the same figures.`}
+          title="Assistant is off"
+          description={`${off} See Insights for the same figures.`}
           action={
             <Link href={schoolPath(slug, "insights") as Route} className={buttonStyles("secondary")}>
               Open Insights

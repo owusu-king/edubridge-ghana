@@ -80,7 +80,7 @@ async function write(
       .join("\n")
       .trim();
     if (response.stop === "refusal" || !text)
-      throw new DomainError("draft_failed", "The AI could not write a draft for this. Write it yourself.");
+      throw new DomainError("draft_failed", "No draft this time. Write it yourself.");
     return { text, provider: session.provider, model: session.model };
   } catch (error) {
     if (error instanceof AiUnavailableError)
@@ -171,8 +171,7 @@ export async function draftRemarks(
     .map((r) => fillNames(r.replace(/^[-*\d.)\s]+/, ""), { "first name": firstName }).slice(0, 500))
     .filter(Boolean)
     .slice(0, 3);
-  if (!suggestions.length)
-    throw new DomainError("draft_failed", "The AI did not write a usable remark. Write it yourself.");
+  if (!suggestions.length) throw new DomainError("draft_failed", "No usable remark. Write it yourself.");
   const draftId = await keep(database, ctx, {
     task: "remarks",
     provider,
@@ -233,8 +232,7 @@ export async function draftAnnouncement(
   const values = { school: ctx.tenant.name };
   const title = fillNames(typeof json?.title === "string" ? json.title : "", values).slice(0, 100);
   const body = fillNames(typeof json?.body === "string" ? json.body : text, values).slice(0, 2000);
-  if (!title || !body)
-    throw new DomainError("draft_failed", "The AI did not write a usable draft. Write it yourself.");
+  if (!title || !body) throw new DomainError("draft_failed", "No usable draft. Write it yourself.");
   const draftId = await keep(database, ctx, {
     task: "announcements",
     provider,
@@ -256,7 +254,7 @@ export interface BoardReportDraft {
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : `${v}%`);
 
-/** The Command Center figures a board report may use, as our code formats them (only those the records have). */
+/** Home figures a board report may use, as our code formats them (only those the records have). */
 async function boardFigures(database: Database, ctx: TenantContext, termId: string, campusId: string | null) {
   const summary = await getBoardSummary(database, ctx, { termId, campusId });
   if (!summary) throw new DomainError("term_not_found", "Choose a term.");
@@ -302,7 +300,7 @@ async function boardFigures(database: Database, ctx: TenantContext, termId: stri
 }
 
 /**
- * Prose for the board around the Command Center figures (DRF-03). The model sees each figure's name and value, writes
+ * Prose for the board around Home figures (DRF-03). The model sees each figure's name and value, writes
  * placeholders, and our code puts the figures in; any figure it wrote itself that does not match ours is flagged.
  */
 export async function draftBoardReport(

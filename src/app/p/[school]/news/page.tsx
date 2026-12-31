@@ -39,7 +39,7 @@ export default async function ParentSchoolNewsPage({ params }: { params: Promise
       </div>
 
       {page.announcements.length === 0 ? (
-        <p className="text-base text-ink-2">No announcements from the school in the last few months.</p>
+        <p className="text-base text-ink-2">No recent announcements.</p>
       ) : (
         <ul aria-label="Announcements" className="divide-y divide-line border-y border-line">
           {page.announcements.map((a) => (

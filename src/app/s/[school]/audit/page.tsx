@@ -31,19 +31,15 @@ export default async function AuditPage({
   return (
     <div>
       {entries.length === 0 ? (
-        <EmptyState
-          icon={<ScrollText />}
-          title="No entries"
-          description="Changes to the school, campuses and members appear here."
-        />
+        <EmptyState icon={<ScrollText />} title="No entries" description="Sensitive changes appear here." />
       ) : (
         <div className="space-y-4">
           <TableFrame>
             <Table>
               <THead>
                 <tr>
-                  <TH>When</TH>
-                  <TH>Who</TH>
+                  <TH className="hidden sm:table-cell">When</TH>
+                  <TH className="hidden sm:table-cell">Who</TH>
                   <TH>What</TH>
                   <TH className="hidden md:table-cell">Details</TH>
                 </tr>
@@ -51,14 +47,21 @@ export default async function AuditPage({
               <TBody>
                 {entries.map((entry) => (
                   <TR key={entry.id}>
-                    <TD className="whitespace-nowrap">
+                    <TD className="hidden whitespace-nowrap sm:table-cell">
                       {formatDateTime(entry.occurredAt, ctx.tenant.timezone)}
                     </TD>
-                    <TD className="text-ink">
+                    <TD className="hidden text-ink sm:table-cell">
                       {entry.actorName ?? <span className="text-ink-3">System</span>}
                       {entry.bySupport && <span className="block text-sm text-ink-3">EduBridge support</span>}
                     </TD>
-                    <TD className="text-ink">{auditLabel(entry.action)}</TD>
+                    <TD className="font-medium text-ink">
+                      {auditLabel(entry.action)}
+                      <span className="block text-sm font-normal text-ink-3 sm:hidden">
+                        {entry.actorName ?? "System"}
+                        {entry.bySupport && " (EduBridge support)"} ·{" "}
+                        {formatDateTime(entry.occurredAt, ctx.tenant.timezone)}
+                      </span>
+                    </TD>
                     <TD
                       className="hidden max-w-md truncate md:table-cell"
                       title={auditSummary(entry.metadata, ctx.tenant.currencyCode)}

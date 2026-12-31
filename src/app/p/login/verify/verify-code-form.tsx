@@ -14,7 +14,7 @@ export function VerifyCodeForm({ next, again }: { next?: string; again: Route })
     status: "idle",
   });
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} className="space-y-4" noValidate>
       <FormError state={state} />
       {next && <input type="hidden" name="next" value={next} />}
       <Field label="Code" error={state.fieldErrors?.code}>
@@ -34,10 +34,10 @@ export function VerifyCodeForm({ next, again }: { next?: string; again: Route })
       <Button type="submit" pending={pending} className="h-11 w-full">
         Sign in
       </Button>
-      <p className="text-sm text-ink-2">
-        No text after a minute?{" "}
+      <p className="text-center text-sm text-ink-2">
+        No text?{" "}
         <Link href={again} className="font-medium text-accent hover:underline">
-          Send a new code
+          Send again
         </Link>
       </p>
     </form>

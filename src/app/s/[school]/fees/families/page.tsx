@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
-import { ExpandingSearch } from "@/components/ui/expanding-search";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { FilterForm, FilterSearch } from "@/components/ui/filters";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { PageNav } from "@/components/ui/page-nav";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
+import { ListCard, Table, TableFrame, TBody, TD, TGroupRow, TH, THead, TR } from "@/components/ui/table";
 import { db } from "@/server/db/client";
 import { allowed } from "@/server/authz/permissions";
 import { FAMILIES_PAGE_SIZE, formatPercent, listFamilies } from "@/server/fees/concessions";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Fees · Families" };
 /** Waiting changes shown before applying; the rest are counted (a new rule can change hundreds at once). */
 const PENDING_SHOWN = 50;
 
-type Search = { q?: string; page?: string };
+type Search = { q?: string; page?: string; view?: string };
 
 export default async function FamiliesPage({
   params,
@@ -40,18 +41,19 @@ export default async function FamiliesPage({
   const slug = ctx.tenant.slug;
   const canManage = allowed(ctx, "fees.manage") && ctx.campusIds === null;
   const q = search.q?.trim().slice(0, 60) || undefined;
+  const view = search.view === "discount" ? "discount" : "families";
   const requestedPage = Math.max(1, Math.min(10_000, Number.parseInt(search.page ?? "1", 10) || 1));
   const [result, rule, changes, items] = await Promise.all([
-    listFamilies(db(), ctx, { q, page: requestedPage }),
-    getSiblingRule(db(), ctx),
+    view === "families" ? listFamilies(db(), ctx, { q, page: requestedPage }) : null,
+    view === "discount" ? getSiblingRule(db(), ctx) : null,
+    // Counted on both views, so changes waiting to be applied are never out of sight.
     previewSiblingDiscounts(db(), ctx),
-    canManage ? listFeeItems(db(), ctx) : Promise.resolve([]),
+    view === "discount" && canManage ? listFeeItems(db(), ctx) : [],
   ]);
-  const { families } = result;
-  const pages = Math.max(1, Math.ceil(result.total / FAMILIES_PAGE_SIZE));
+  const path = schoolPath(slug, "fees/families");
   const pageHref = (page: number) => {
     const qs = new URLSearchParams({ ...(q ? { q } : {}), page: String(page) });
-    return `${schoolPath(slug, "fees/families")}?${qs.toString()}` as Route;
+    return `${path}?${qs.toString()}` as Route;
   };
   const pending = changes.filter((c) => c.change !== "keep");
   const count = (kind: string) => changes.filter((c) => c.change === kind).length;
@@ -60,176 +62,193 @@ export default async function FamiliesPage({
       ? `Ends: ${c.current!.label}`
       : `${formatPercent(c.proposed!.percentBasisPoints)} as the ${ordinalPlace(c.proposed!.place)} child${c.change === "replace" ? " (changed)" : ""}`;
 
-  return (
-    <div className="space-y-12">
-      <Section
-        title="Sibling discount"
-        description={
-          rule.configured
-            ? `${FIRST_CHILD_LABELS[rule.firstChild]} pays in full; the second child gets ${rule.secondPercentBasisPoints ? formatPercent(rule.secondPercentBasisPoints) : "no discount"}${rule.laterPercentBasisPoints ? `, later children ${formatPercent(rule.laterPercentBasisPoints)}` : ""}.`
-            : "Set how your school gives sibling discounts: who pays in full, and the discount for the second and later children."
-        }
-        aside={
-          canManage &&
-          pending.length > 0 && (
-            <ApplySiblingDiscounts
-              action={applySiblingDiscountsAction.bind(null, slug)}
-              added={count("add")}
-              replaced={count("replace")}
-              ended={count("end")}
+  const bar = (
+    <PageBar>
+      <Views
+        label="Families shown"
+        current={view}
+        views={[
+          { id: "families", label: "Siblings", href: path },
+          {
+            id: "discount",
+            label: "Sibling discount",
+            href: `${path}?view=discount`,
+            count: pending.length || undefined,
+          },
+        ]}
+      />
+    </PageBar>
+  );
+
+  if (rule)
+    return (
+      <div className="space-y-6">
+        {bar}
+        <Section
+          title="Sibling discount"
+          description={
+            rule.configured
+              ? `${FIRST_CHILD_LABELS[rule.firstChild]} pays in full; second child ${rule.secondPercentBasisPoints ? formatPercent(rule.secondPercentBasisPoints) : "no discount"}${rule.laterPercentBasisPoints ? `, later ${formatPercent(rule.laterPercentBasisPoints)}` : ""}.`
+              : "Set who pays in full and the discount for other children."
+          }
+          aside={
+            canManage &&
+            pending.length > 0 && (
+              <ApplySiblingDiscounts
+                action={applySiblingDiscountsAction.bind(null, slug)}
+                added={count("add")}
+                replaced={count("replace")}
+                ended={count("end")}
+              />
+            )
+          }
+        >
+          {canManage && (
+            <SiblingRuleForm
+              action={saveSiblingRuleAction.bind(null, slug)}
+              feeItems={items.filter((i) => i.status === "active").map((i) => ({ id: i.id, name: i.name }))}
+              defaults={{
+                firstChild: rule.firstChild,
+                secondPercent: rule.secondPercentBasisPoints
+                  ? formatPercent(rule.secondPercentBasisPoints).replace("%", "")
+                  : "",
+                laterPercent: rule.laterPercentBasisPoints
+                  ? formatPercent(rule.laterPercentBasisPoints).replace("%", "")
+                  : "",
+                feeItemId: rule.feeItemId ?? "",
+              }}
             />
-          )
-        }
-      >
-        {canManage && (
-          <SiblingRuleForm
-            action={saveSiblingRuleAction.bind(null, slug)}
-            feeItems={items.filter((i) => i.status === "active").map((i) => ({ id: i.id, name: i.name }))}
-            defaults={{
-              firstChild: rule.firstChild,
-              secondPercent: rule.secondPercentBasisPoints
-                ? formatPercent(rule.secondPercentBasisPoints).replace("%", "")
-                : "",
-              laterPercent: rule.laterPercentBasisPoints
-                ? formatPercent(rule.laterPercentBasisPoints).replace("%", "")
-                : "",
-              feeItemId: rule.feeItemId ?? "",
-            }}
-          />
-        )}
-        {pending.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="text-base font-semibold text-ink">Waiting to be applied</h3>
-            <TableFrame>
-              <Table>
-                <caption className="sr-only">Sibling discount changes waiting to be applied</caption>
-                <THead>
-                  <tr>
-                    <TH>Child</TH>
-                    <TH className="hidden sm:table-cell">Class</TH>
-                    <TH>Change</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {pending.slice(0, PENDING_SHOWN).map((c) => (
-                    <TR key={c.studentId}>
-                      <TD className="text-ink">{c.name || c.admissionNumber || "A former student"}</TD>
-                      <TD className="hidden sm:table-cell">
-                        {c.className ?? <span className="text-ink-3">—</span>}
-                      </TD>
-                      <TD>{describe(c)}</TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            </TableFrame>
-            {pending.length > PENDING_SHOWN && (
-              <p className="text-sm text-ink-3">
-                The first {PENDING_SHOWN} of {pending.length} changes. All {pending.length} are applied
-                together.
+          )}
+          {pending.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-base font-semibold text-ink">Waiting to be applied</h3>
+              <TableFrame>
+                <Table>
+                  <caption className="sr-only">Sibling discount changes waiting to be applied</caption>
+                  <THead>
+                    <tr>
+                      <TH>Child</TH>
+                      <TH className="hidden sm:table-cell">Class</TH>
+                      <TH>Change</TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {pending.slice(0, PENDING_SHOWN).map((c) => (
+                      <TR key={c.studentId}>
+                        <TD className="text-ink">{c.name || c.admissionNumber || "A former student"}</TD>
+                        <TD className="hidden sm:table-cell">
+                          {c.className ?? <span className="text-ink-3">—</span>}
+                        </TD>
+                        <TD>{describe(c)}</TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              </TableFrame>
+              {pending.length > PENDING_SHOWN && (
+                <p className="text-sm text-ink-3">
+                  First {PENDING_SHOWN} of {pending.length}. All {pending.length} are applied together.
+                </p>
+              )}
+            </div>
+          )}
+        </Section>
+      </div>
+    );
+
+  const { families, total, page } = result!;
+  const pages = Math.max(1, Math.ceil(total / FAMILIES_PAGE_SIZE));
+  return (
+    <div className="space-y-6">
+      {bar}
+      <ListCard
+        toolbar={
+          <FilterForm action={path} label="Find families">
+            <FilterSearch
+              label="Guardian, phone, child or admission number"
+              placeholder="Guardian, phone or child"
+              value={q}
+            />
+            {q && (
+              <Link href={path} className={buttonStyles("ghost")}>
+                Clear
+              </Link>
+            )}
+            {total > 0 && (
+              <p className="px-1 text-sm text-ink-3">
+                {total}{" "}
+                {q
+                  ? total === 1
+                    ? "family matches"
+                    : "families match"
+                  : `${total === 1 ? "family" : "families"} sharing a guardian`}
               </p>
             )}
-          </div>
-        )}
-      </Section>
-      <Section
-        title="Families with more than one child"
-        description={`${
-          q && result.total > 0
-            ? `${result.total} ${result.total === 1 ? "family matches" : "families match"} the search.`
-            : result.total > 0
-              ? `${result.total} ${result.total === 1 ? "family" : "families"} whose children share a parent or guardian.`
-              : "Children who share a parent or guardian."
-        } A discount for one child can also be added by hand from the child's page.`}
+          </FilterForm>
+        }
       >
-        <div role="search" aria-label="Find families" className="flex items-center justify-end gap-2">
-          <form id="family-search" method="get" />
-          {q && (
-            <Link href={schoolPath(slug, "fees/families")} className={buttonStyles("ghost")}>
-              Clear
-            </Link>
-          )}
-          <ExpandingSearch
-            form="family-search"
-            defaultValue={q}
-            placeholder="Guardian, phone or child"
-            label="Search by guardian, phone, child or admission number"
-            buttonLabel="Find families"
-          />
-        </div>
         {families.length === 0 ? (
-          q ? (
-            <EmptyState
-              icon={<Users />}
-              title="No families match"
-              description="Try a guardian's name or phone number, or a child's name or admission number."
-            />
-          ) : (
-            <EmptyState
-              icon={<Users />}
-              title="No families with more than one child"
-              description="Families appear here when two or more active students share a guardian."
-            />
-          )
+          <EmptyState
+            plain
+            icon={<Users />}
+            title={q ? "No families match" : "No siblings yet"}
+            description={
+              q
+                ? "Try another name, phone or admission number."
+                : "Families with two or more active students sharing a guardian appear here."
+            }
+          />
         ) : (
-          <div className="space-y-6">
+          <Table>
+            <caption className="sr-only">Siblings, by family</caption>
+            <THead>
+              <tr>
+                <TH>Child</TH>
+                <TH className="hidden sm:table-cell">Class</TH>
+                <TH>Scholarships and discounts</TH>
+              </tr>
+            </THead>
             {families.map((family) => (
-              <section
-                key={family.guardianId}
-                aria-labelledby={`family-${family.guardianId}`}
-                className="space-y-2"
-              >
-                <h3 id={`family-${family.guardianId}`} className="text-base font-semibold text-ink">
-                  {family.guardianName}
-                  {family.phone && (
-                    <span className="font-normal text-ink-3"> · {formatPhone(family.phone)}</span>
-                  )}
-                </h3>
-                <TableFrame>
-                  <Table>
-                    <caption className="sr-only">Children of {family.guardianName}</caption>
-                    <THead>
-                      <tr>
-                        <TH>Child</TH>
-                        <TH className="hidden sm:table-cell">Class</TH>
-                        <TH>Scholarships and discounts</TH>
-                      </tr>
-                    </THead>
-                    <TBody>
-                      {family.children.map((child) => (
-                        <TR key={child.id}>
-                          <TD>
-                            <Link
-                              href={schoolPath(slug, `students/${child.id}`)}
-                              className="font-medium text-ink hover:underline"
-                            >
-                              {child.name}
-                            </Link>
-                            <span className="block font-mono text-xs text-ink-3">
-                              {child.admissionNumber}
-                            </span>
-                          </TD>
-                          <TD className="hidden sm:table-cell">
-                            {child.className ?? <span className="text-ink-3">Not in a class</span>}
-                          </TD>
-                          <TD>
-                            {child.concessions.length ? (
-                              child.concessions.join(", ")
-                            ) : (
-                              <span className="text-ink-3">None</span>
-                            )}
-                          </TD>
-                        </TR>
-                      ))}
-                    </TBody>
-                  </Table>
-                </TableFrame>
-              </section>
+              <TBody key={family.guardianId} className="border-t border-line first-of-type:border-t-0">
+                <TGroupRow>
+                  <th scope="rowgroup" colSpan={3} className="px-5 py-2.5 text-left font-medium text-ink">
+                    {family.guardianName}
+                    {family.phone && (
+                      <span className="ml-2 text-sm font-normal whitespace-nowrap text-ink-3">
+                        {formatPhone(family.phone)}
+                      </span>
+                    )}
+                  </th>
+                </TGroupRow>
+                {family.children.map((child) => (
+                  <TR key={child.id}>
+                    <TD>
+                      <Link
+                        href={schoolPath(slug, `students/${child.id}?view=fees`)}
+                        className="font-medium text-ink hover:underline"
+                      >
+                        {child.name}
+                      </Link>
+                      <span className="block font-mono text-xs text-ink-3">{child.admissionNumber}</span>
+                    </TD>
+                    <TD className="hidden sm:table-cell">
+                      {child.className ?? <span className="text-ink-3">Not in a class</span>}
+                    </TD>
+                    <TD>
+                      {child.concessions.length ? (
+                        child.concessions.join(", ")
+                      ) : (
+                        <span className="text-ink-3">None</span>
+                      )}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
             ))}
-            <PageNav label="Family pages" page={result.page} pages={pages} href={pageHref} />
-          </div>
+          </Table>
         )}
-      </Section>
+      </ListCard>
+      <PageNav label="Family pages" page={page} pages={pages} href={pageHref} />
     </div>
   );
 }

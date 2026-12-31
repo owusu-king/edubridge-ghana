@@ -3,6 +3,9 @@
  * on the colour and for the colour as text on white), and the lighter and darker shades derived from it.
  */
 
+/** The page in the dark theme (`--color-surface` in globals.css). */
+const DARK_SURFACE = "#1f1f1f";
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function isHexColor(value: string): boolean {
@@ -51,19 +54,26 @@ export function accentVariables(hex: string): Record<string, string> {
     "--color-accent": hex,
     "--color-accent-hover": mix(hex, "#000000", 0.2),
     "--color-accent-soft": mix(hex, "#ffffff", 0.9),
+    "--color-action": hex,
+    "--color-action-hover": mix(hex, "#000000", 0.2),
   };
 }
 
 /**
- * The accent for the dark theme: a lighter shade of the school's colour, readable as text on the dark
- * surfaces and under the deep text used on filled buttons there (AA for any colour that passes
- * `isAccessibleAccent`). The soft tint sits on the dark surface colour from globals.css.
+ * The accent for the dark theme: a lighter shade of the school's colour, readable as text on the dark surfaces and
+ * under the deep text used on filled marks there (AA for any colour that passes `isAccessibleAccent`). Main buttons
+ * keep the school's own colour under white words, lightened only when it is too dark to stand out from the page.
  */
 export function darkAccentVariables(hex: string): Record<string, string> {
+  let action = hex;
+  for (let weight = 0.05; contrastRatio(action, DARK_SURFACE) < 2 && weight < 0.6; weight += 0.05)
+    action = mix(hex, "#ffffff", weight);
   return {
     "--color-accent": mix(hex, "#ffffff", 0.6),
     "--color-accent-hover": mix(hex, "#ffffff", 0.7),
-    "--color-accent-soft": mix(hex, "#18181b", 0.82),
+    "--color-accent-soft": mix(hex, DARK_SURFACE, 0.75),
+    "--color-action": action,
+    "--color-action-hover": mix(action, "#ffffff", 0.08),
   };
 }
 

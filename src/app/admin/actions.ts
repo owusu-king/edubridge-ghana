@@ -129,7 +129,7 @@ export async function reissueInvitationAction(
     revalidatePath(`/admin/schools/${schoolId}`);
     return {
       status: "success",
-      message: "New invitation link created. Earlier links no longer work.",
+      message: "New link created. Earlier links no longer work.",
       data: {
         inviteUrl: `${await appOrigin()}/invite/${invitation.token}`,
         email: email.trim().toLowerCase(),
@@ -189,7 +189,7 @@ export async function issueInvoiceAction(
     dispatchAfterResponse();
     revalidatePath(`/admin/schools/${schoolId}`);
     revalidatePath("/admin/billing");
-    return { status: "success", message: `Invoice ${invoiceNumber} issued and the Proprietors emailed.` };
+    return { status: "success", message: `Invoice ${invoiceNumber} issued and emailed to the Proprietors.` };
   } catch (error) {
     return toFormError(error, formData);
   }
@@ -254,7 +254,7 @@ export async function updateInvoiceDetailsAction(_prev: FormState, formData: For
     return toFormError(error, formData);
   }
   revalidatePath("/admin/billing");
-  return { status: "success", message: "Invoice details saved. New and old invoices print them." };
+  return { status: "success", message: "Saved. New and old invoices print these details." };
 }
 
 function presetInput(formData: FormData) {
@@ -300,7 +300,7 @@ export async function updatePresetAction(
     return toFormError(error, formData);
   }
   revalidatePath("/admin/plans");
-  return { status: "success", message: "Plan saved. Schools already on it keep their plan." };
+  return { status: "success", message: "Saved. Schools already on this plan keep theirs." };
 }
 
 export async function archivePresetAction(
@@ -352,8 +352,8 @@ export async function decidePlanRequestAction(
       status: "success",
       message: approve
         ? applied
-          ? "Approved: the school's plan now comes from the preset."
-          : "Approved. Make the change on the school's page if you have not yet."
+          ? "Approved. The school now has this plan."
+          : "Approved. Make the change on the school's page if not done."
         : "Declined. The school was told.",
     };
   } catch (error) {
@@ -392,8 +392,8 @@ export async function addSuggestedPlansAction(_prev: FormState): Promise<FormSta
       status: "success",
       message:
         added.plans || added.prices
-          ? `Added ${added.plans} plans and ${added.prices} add-on prices. Change any price here or on Modules.`
-          : "The suggested plans and add-on prices are already there.",
+          ? `Added ${added.plans} plans and ${added.prices} add-on prices. You can change any price.`
+          : "The suggested plans and prices are already there.",
     };
   } catch (error) {
     return toFormError(error);
@@ -432,7 +432,7 @@ export async function issueAutomaticInvoiceNowAction(schoolId: string, _prev: Fo
     const { invoiceNumber } = await issueAutomaticInvoiceNow(db(), user.id, schoolId);
     dispatchAfterResponse();
     revalidatePath(`/admin/schools/${schoolId}`);
-    return { status: "success", message: `Invoice ${invoiceNumber} issued and the Proprietors emailed.` };
+    return { status: "success", message: `Invoice ${invoiceNumber} issued and emailed to the Proprietors.` };
   } catch (error) {
     return toFormError(error);
   }
@@ -454,5 +454,5 @@ export async function addSmsTopUpAction(
     return toFormError(error, formData);
   }
   revalidatePath(`/admin/schools/${schoolId}`);
-  return { status: "success", message: "SMS added for this month. They are charged on the next invoice." };
+  return { status: "success", message: "SMS added for this month. Charged on the next invoice." };
 }

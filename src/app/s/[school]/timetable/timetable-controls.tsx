@@ -4,83 +4,123 @@ import { Plus } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { besideField, Field, Input, Select } from "@/components/ui/field";
+import { TimeInput } from "@/components/ui/date-field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu, useRowAction } from "@/components/ui/row-menu";
 import { LessonText, TimetableGrid, type GridPeriod } from "@/components/timetable/timetable-grid";
 import { cn } from "@/lib/cn";
 import { WEEKDAY_NAMES } from "@/lib/timetable";
 import type { FormState } from "@/web/forms";
-import { FormError, FormMessage } from "@/components/ui/toast";
+import { FormError } from "@/components/ui/toast";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
-/** Adds a period to the school day, or changes one. */
-export function PeriodDialog({ action, period }: { action: Action; period?: GridPeriod }) {
+/** Adds a period to the school day. */
+export function AddPeriodDialog({ action }: { action: Action }) {
   return (
     <FormDialog
-      trigger={period ? "Edit" : "Add period"}
-      triggerVariant={period ? "ghost" : "secondary"}
-      triggerSize="sm"
-      triggerLabel={period ? `Edit ${period.name}` : undefined}
-      title={period ? `Edit ${period.name}` : "Add a period"}
-      description="Times are the school's local time. Periods may not overlap."
+      trigger="Add period"
+      triggerVariant="primary"
+      title="Add a period"
+      description="Local time, without overlaps."
       submitLabel="Save"
       action={action}
     >
-      {(state) => {
-        const errors = state.fieldErrors ?? {};
-        const v = (name: keyof GridPeriod) => state.values?.[name] ?? period?.[name] ?? "";
-        return (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name" error={errors.name} className="sm:col-span-2">
-              {(p) => (
-                <Input
-                  {...p}
-                  name="name"
-                  maxLength={40}
-                  defaultValue={v("name")}
-                  placeholder="Period 1"
-                  required
-                />
-              )}
-            </Field>
-            <Field label="Starts" error={errors.startsAt}>
-              {(p) => <Input {...p} name="startsAt" type="time" defaultValue={v("startsAt")} required />}
-            </Field>
-            <Field label="Ends" error={errors.endsAt}>
-              {(p) => <Input {...p} name="endsAt" type="time" defaultValue={v("endsAt")} required />}
-            </Field>
-            <Field label="Kind" error={errors.kind} className="sm:col-span-2">
-              {(p) => (
-                <Select {...p} name="kind" defaultValue={v("kind") || "lesson"}>
-                  <option value="lesson">Lesson</option>
-                  <option value="break">Break (no lessons)</option>
-                </Select>
-              )}
-            </Field>
-          </div>
-        );
-      }}
+      {(state) => <PeriodFields state={state} />}
     </FormDialog>
   );
 }
 
+/** A period's "⋯": change it, or take it out of the day. */
+export function PeriodMenu({
+  period,
+  save,
+  remove,
+}: {
+  period: GridPeriod;
+  save: Action;
+  remove: (prev: FormState) => Promise<FormState>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const removal = useRowAction(remove);
+  return (
+    <>
+      <RowMenu
+        label={`More actions for ${period.name}`}
+        items={[
+          { label: "Edit", onSelect: () => setEditing(true) },
+          { label: "Remove", danger: true, onSelect: removal.run },
+        ]}
+      />
+      {removal.feedback}
+      {editing && (
+        <FormDialog
+          trigger={null}
+          open
+          onOpenChange={setEditing}
+          title={`Edit ${period.name}`}
+          description="Local time, without overlaps. Lessons and registers are not changed."
+          submitLabel="Save"
+          action={save}
+        >
+          {(state) => <PeriodFields state={state} period={period} />}
+        </FormDialog>
+      )}
+    </>
+  );
+}
+
+function PeriodFields({ state, period }: { state: FormState; period?: GridPeriod }) {
+  const errors = state.fieldErrors ?? {};
+  const v = (name: keyof GridPeriod) => state.values?.[name] ?? period?.[name] ?? "";
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label="Name" error={errors.name} className="sm:col-span-2">
+        {(p) => (
+          <Input {...p} name="name" maxLength={40} defaultValue={v("name")} placeholder="Period 1" required />
+        )}
+      </Field>
+      <Field label="Starts" error={errors.startsAt}>
+        {(p) => <TimeInput {...p} name="startsAt" defaultValue={v("startsAt")} required />}
+      </Field>
+      <Field label="Ends" error={errors.endsAt}>
+        {(p) => <TimeInput {...p} name="endsAt" defaultValue={v("endsAt")} required />}
+      </Field>
+      <Field label="Kind" error={errors.kind} className="sm:col-span-2">
+        {(p) => (
+          <Select {...p} name="kind" defaultValue={v("kind") || "lesson"}>
+            <option value="lesson">Lesson</option>
+            <option value="break">Break (no lessons)</option>
+          </Select>
+        )}
+      </Field>
+    </div>
+  );
+}
+
 /** Copies another term's timetables into this term (classes already planned are left alone). */
-export function CopyTimetableForm({
+export function CopyTimetableDialog({
   action,
+  into,
   terms,
 }: {
   action: Action;
+  into: string;
   terms: { id: string; label: string }[];
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   return (
-    <form action={formAction} className="max-w-2xl space-y-3">
-      {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      <div className="flex flex-wrap items-start gap-2">
+    <FormDialog
+      trigger="Copy from another term"
+      title={`Copy lessons into ${into}`}
+      description="Classes that already have lessons are skipped."
+      submitLabel="Copy timetables"
+      action={action}
+    >
+      {(state) => (
         <Field label="Copy from" error={state.fieldErrors?.fromTermId}>
           {(p) => (
-            <Select {...p} name="fromTermId" defaultValue={terms[0]?.id} className="min-w-56">
+            <Select {...p} name="fromTermId" defaultValue={state.values?.fromTermId ?? terms[0]?.id}>
               {terms.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
@@ -89,11 +129,8 @@ export function CopyTimetableForm({
             </Select>
           )}
         </Field>
-        <Button type="submit" variant="secondary" className={besideField} pending={pending}>
-          Copy timetables
-        </Button>
-      </div>
-    </form>
+      )}
+    </FormDialog>
   );
 }
 
@@ -219,7 +256,7 @@ function LessonForm({
   if (subjects.length === 0)
     return (
       <p className="text-base text-ink-2">
-        This class&apos;s level takes no subjects yet. Choose them under Assessment, Setup.
+        No subjects for this level yet. Choose them in Assessment, Setup.
       </p>
     );
   return (
@@ -248,11 +285,7 @@ function LessonForm({
           </Select>
         )}
       </Field>
-      <Field
-        label="Teacher"
-        description="A teacher cannot be in two classes at the same time."
-        error={errors.membershipId}
-      >
+      <Field label="Teacher" description="One class at a time per teacher." error={errors.membershipId}>
         {(p) => (
           <Select {...p} name="membershipId" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
             <option value="">No teacher yet</option>
@@ -267,7 +300,7 @@ function LessonForm({
       <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-5">
         {lesson ? (
           <Button type="submit" name="intent" value="clear" variant="danger-outline" disabled={pending}>
-            Clear this lesson
+            Clear lesson
           </Button>
         ) : (
           <span />

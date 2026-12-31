@@ -65,5 +65,5 @@ export async function saveSchoolContactsAction(
     return toFormError(error, formData);
   }
   revalidatePath(schoolPath(slug, "settings"));
-  return { status: "success", message: "Contact details saved. Families see them in the parent view." };
+  return { status: "success", message: "Saved. Families see these in the parent view." };
 }

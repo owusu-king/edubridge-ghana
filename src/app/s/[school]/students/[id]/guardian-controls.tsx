@@ -22,7 +22,7 @@ export function AddGuardianDialog({ action }: { action: Action }) {
       triggerVariant="ghost"
       triggerSize="sm"
       title="Add guardian"
-      description="If the school already has this phone number, the student is linked to that guardian."
+      description="A phone number already on file links to that guardian."
       submitLabel="Add guardian"
       action={action}
     >
@@ -36,7 +36,7 @@ export function AddGuardianDialog({ action }: { action: Action }) {
               className="size-4 accent-ink"
               defaultChecked={state.values?.isPrimary === "on"}
             />
-            Make this the primary contact
+            Primary contact
           </label>
         </>
       )}
@@ -58,7 +58,7 @@ export function EditGuardianDialog({
       triggerSize="sm"
       triggerLabel={`Edit ${guardian.fullName}`}
       title={`Edit ${guardian.fullName}`}
-      description="Changes apply to every student this guardian is linked to."
+      description="Changes apply to all this guardian's children here."
       submitLabel="Save"
       action={action}
     >
@@ -85,7 +85,7 @@ export function MakePrimaryButton({
       triggerSize="sm"
       triggerLabel={`Make ${name} the primary contact`}
       title={`Make ${name} the primary contact?`}
-      description="Fee reminders and messages about this student will go to them."
+      description="They will get reminders and messages about this student."
       submitLabel="Make primary"
       action={action}
       open={open}
@@ -112,7 +112,7 @@ export function RemoveGuardianButton({
       triggerSize="sm"
       triggerLabel={`Remove ${name}`}
       title={`Remove ${name} from this student?`}
-      description="Their details stay with any other children they are linked to."
+      description="They stay linked to their other children."
       submitLabel="Remove"
       danger
       action={action}
@@ -143,7 +143,7 @@ export function ParentAccessButton({
       triggerSize="sm"
       triggerLabel={`Allow ${name} to use the parent view`}
       title={`Allow ${name} to use the parent view again?`}
-      description="They can sign in with a code sent to their phone and see the fees of every child they are linked to."
+      description="They can sign in with an SMS code and see the fees of all their children here."
       submitLabel="Allow"
       action={action}
       open={open}
@@ -156,7 +156,7 @@ export function ParentAccessButton({
       triggerSize="sm"
       triggerLabel={`Block ${name} from the parent view`}
       title={`Block ${name} from the parent view?`}
-      description="From their next page they see nothing from this school, for every child they are linked to, and links in fee reminders sent to them stop working. Their details and messages from the school are not affected."
+      description="They lose access to this school for all their children, and links in past fee reminders stop working. Messages still reach them."
       submitLabel="Block"
       danger
       action={action}

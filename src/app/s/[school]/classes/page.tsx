@@ -4,22 +4,10 @@ import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { School } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { buttonStyles } from "@/components/ui/button";
+import { FilterForm, FilterSearch, FilterSelect } from "@/components/ui/filters";
 import { EmptyState, PageHeader } from "@/components/ui/layout";
-import { MoreMenu } from "@/components/ui/more-menu";
-import {
-  RowActions,
-  Table,
-  TableFrame,
-  TBody,
-  TD,
-  TGroupLabel,
-  TGroupRow,
-  TH,
-  THead,
-  TR,
-} from "@/components/ui/table";
+import { ListCard, Table, TBody, TD, TGroupLabel, TGroupRow, TH, THead, TR } from "@/components/ui/table";
 import { getCurrentTerm } from "@/server/academics/calendar";
 import {
   listLevelsWithClasses,
@@ -42,15 +30,7 @@ import {
   setupLevelsAction,
   updateClassAction,
 } from "./actions";
-import {
-  AddClassDialog,
-  AddLevelDialog,
-  ClassStatusDialog,
-  EditClassDialog,
-  RenameLevelDialog,
-  SetupLevelsDialog,
-} from "./class-controls";
-import { ExpandingSearch } from "@/components/ui/expanding-search";
+import { AddClassDialog, ClassesMenu, ClassRowMenu, SetupLevelsDialog } from "./class-controls";
 
 export const metadata: Metadata = { title: "Classes" };
 
@@ -93,15 +73,7 @@ export default async function ClassesPage({
     .map((c) => ({ value: c.id, label: c.name }));
   const teacherOptions = teachers.map((t) => ({ value: t.membershipId, label: t.name }));
   const multiCampus = campusOptions.length > 1;
-  const addClass = (levelId?: string) => (
-    <AddClassDialog
-      action={addClassAction.bind(null, slug)}
-      levels={levelOptions}
-      campuses={campusOptions}
-      teachers={teacherOptions}
-      levelId={levelId}
-    />
-  );
+  const options = { levels: levelOptions, campuses: campusOptions, teachers: teacherOptions };
 
   // Find and filter: archived classes are hidden unless asked for.
   const show: Show = search.show === "archived" || search.show === "all" ? search.show : "active";
@@ -124,7 +96,9 @@ export default async function ClassesPage({
     if (last && last.stage === level.stage) last.levels.push(level);
     else stages.push({ stage: level.stage, levels: [level] });
   }
-  const columns = 3 + (multiCampus ? 1 : 0) + (canManage ? 1 : 0);
+  // Said only when archived classes are among those shown.
+  const showStatus = show === "all";
+  const columns = 2 + (multiCampus ? 1 : 0) + (showStatus ? 1 : 0) + (canManage ? 1 : 0);
 
   const status = (cls: ClassSummary) =>
     cls.status === "active" ? (
@@ -134,57 +108,40 @@ export default async function ClassesPage({
     );
   const teacher = (cls: ClassSummary) =>
     cls.classTeacher?.name ?? <span className="text-ink-3">Not assigned</span>;
-  const classActions = (cls: ClassSummary) => (
-    <>
-      <EditClassDialog
-        action={updateClassAction.bind(null, slug, cls.id)}
-        name={cls.name}
-        teacherId={cls.classTeacher?.membershipId}
-        teachers={teacherOptions}
-      />
-      <ClassStatusDialog
-        action={setClassStatusAction.bind(
-          null,
-          slug,
-          cls.id,
-          cls.status === "active" ? "archived" : "active",
-        )}
-        name={cls.name}
-        archived={cls.status === "archived"}
-      />
-    </>
-  );
+  const forLevel = (level: (typeof levels)[number]) => ({
+    id: level.id,
+    name: level.name,
+    rename: renameLevelAction.bind(null, slug, level.id),
+    addClass: addClassAction.bind(null, slug),
+  });
+  const forClass = (cls: ClassSummary) => ({
+    name: cls.name,
+    teacherId: cls.classTeacher?.membershipId,
+    archived: cls.status === "archived",
+    update: updateClassAction.bind(null, slug, cls.id),
+    setStatus: setClassStatusAction.bind(null, slug, cls.id, cls.status === "active" ? "archived" : "active"),
+  });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow={currentTerm ? `${currentTerm.name}, ${currentTerm.yearName}` : undefined}
         title="Classes"
-        description="Levels in promotion order, and the classes in each."
+        description={currentTerm ? `${currentTerm.name}, ${currentTerm.yearName}` : undefined}
         actions={
+          canManage &&
           levels.length > 0 && (
             <>
-              <ExpandingSearch
-                form="class-filters"
-                defaultValue={search.q}
-                placeholder="Class or level"
-                label="Find a class or level"
-                buttonLabel="Find classes"
+              <ClassesMenu
+                links={[
+                  { label: "Teaching", href: schoolPath(slug, "classes/teaching") },
+                  ...(ctx.campusIds === null
+                    ? [{ label: "Move to another term", href: schoolPath(slug, "classes/move") }]
+                    : []),
+                ]}
+                addLevel={addLevelAction.bind(null, slug)}
+                stages={stageOptions}
               />
-              {canManage && (
-                <>
-                  <MoreMenu
-                    items={[
-                      ...(ctx.campusIds === null
-                        ? [{ label: "Move to another term", href: schoolPath(slug, "classes/move") }]
-                        : []),
-                      { label: "Teaching", href: schoolPath(slug, "classes/teaching") },
-                    ]}
-                  />
-                  <AddLevelDialog action={addLevelAction.bind(null, slug)} stages={stageOptions} />
-                  {addClass()}
-                </>
-              )}
+              <AddClassDialog action={addClassAction.bind(null, slug)} {...options} />
             </>
           )
         }
@@ -196,8 +153,8 @@ export default async function ClassesPage({
           title="No levels yet"
           description={
             canManage
-              ? `Start from ${template.name}, or another starting point, then rename levels to match your school.`
-              : "Your school has not set up its classes yet."
+              ? `Start from ${template.name} or another template, then edit.`
+              : "Classes are not set up yet."
           }
           action={
             canManage && (
@@ -210,163 +167,125 @@ export default async function ClassesPage({
           }
         />
       ) : (
-        <div className="space-y-4">
-          <form
-            id="class-filters"
-            method="get"
-            className="flex flex-col gap-2 sm:flex-row"
-            role="search"
-            aria-label="Find classes"
-          >
-            <label htmlFor="class-show" className="sr-only">
-              Which classes
-            </label>
-            <Select id="class-show" name="show" defaultValue={show} className="sm:max-w-[10rem]">
-              <option value="active">Active</option>
-              <option value="archived">Archived</option>
-              <option value="all">All</option>
-            </Select>
-            <Button type="submit" variant="secondary">
-              Search
-            </Button>
-            {filtered && (
-              <Link href={schoolPath(slug, "classes")} className={buttonStyles("ghost")}>
-                Clear
-              </Link>
-            )}
-          </form>
-
+        <ListCard
+          toolbar={
+            <FilterForm action={schoolPath(slug, "classes")} label="Find classes">
+              <FilterSearch label="Class or level" placeholder="Class or level" value={search.q} />
+              <FilterSelect name="show" label="Which classes" value={show}>
+                <option value="active">Active</option>
+                <option value="archived">Archived</option>
+                <option value="all">All</option>
+              </FilterSelect>
+              {filtered && (
+                <Link href={schoolPath(slug, "classes")} className={buttonStyles("ghost")}>
+                  Clear
+                </Link>
+              )}
+            </FilterForm>
+          }
+        >
           {shownLevels.length === 0 ? (
             <EmptyState
+              plain
               icon={<School />}
               title={show === "archived" && !q ? "No archived classes" : "No classes match"}
-              description={
-                show === "archived" && !q
-                  ? "Archived classes appear here."
-                  : "Try another class or level name."
-              }
+              description={show === "archived" && !q ? "Archived classes appear here." : "Try another name."}
             />
           ) : (
-            <TableFrame>
-              <Table>
-                <caption className="sr-only">Classes by level, in promotion order</caption>
-                <THead>
-                  <tr>
-                    <TH>Class</TH>
-                    {multiCampus && <TH className="hidden sm:table-cell">Campus</TH>}
-                    <TH className="hidden sm:table-cell">Class teacher</TH>
-                    <TH className="hidden sm:table-cell">Status</TH>
-                    {canManage && (
-                      <TH>
-                        <span className="sr-only">Actions</span>
-                      </TH>
-                    )}
-                  </tr>
-                </THead>
-                {stages.map((group) => (
-                  <TBody key={`${group.stage}-${group.levels[0]!.id}`}>
-                    <TGroupLabel colSpan={columns}>{template.stageLabels[group.stage]}</TGroupLabel>
-                    {group.levels.map((level) => {
-                      // One class: the level row carries it, without repeating the name.
-                      const only = level.shown.length === 1 ? level.shown[0]! : null;
-                      const empty = level.shown.length === 0;
-                      // A level heads its rows only when it has several classes; otherwise it is the row.
-                      const LevelRow = level.shown.length > 1 ? TGroupRow : TR;
-                      const levelActions = canManage && (
-                        <>
-                          <RenameLevelDialog
-                            action={renameLevelAction.bind(null, slug, level.id)}
-                            name={level.name}
-                          />
-                          {/* An empty level offers Add class in its row; on phones it stays here. */}
-                          {empty ? (
-                            <span className="sm:hidden">{addClass(level.id)}</span>
-                          ) : (
-                            addClass(level.id)
-                          )}
-                        </>
-                      );
-                      return (
-                        <Fragment key={level.id}>
-                          <LevelRow>
-                            <TD>
-                              <span className="font-medium text-ink">{level.name}</span>
-                              {only && only.name !== level.name && (
-                                <span className="ml-2 text-sm text-ink-3">{only.name}</span>
-                              )}
-                              {level.shown.length > 1 && (
-                                <span className="ml-2 text-sm text-ink-3 tabular-nums">
-                                  {level.shown.length} classes
-                                </span>
-                              )}
-                              {only && (
-                                <span className="block text-sm text-ink-3 sm:hidden">
-                                  {only.classTeacher?.name ?? "No class teacher"}
-                                </span>
-                              )}
-                              {empty && (
-                                <span className="block text-sm text-ink-3 sm:hidden">
-                                  {level.classes.length === 0 ? "No classes yet" : `No ${show} classes`}
-                                </span>
-                              )}
+            <Table>
+              <caption className="sr-only">Classes by level, in promotion order</caption>
+              <THead>
+                <tr>
+                  <TH>Class</TH>
+                  <TH className="hidden sm:table-cell">Class teacher</TH>
+                  {multiCampus && <TH className="hidden sm:table-cell">Campus</TH>}
+                  {showStatus && <TH className="hidden sm:table-cell">Status</TH>}
+                  {canManage && (
+                    <TH>
+                      <span className="sr-only">Actions</span>
+                    </TH>
+                  )}
+                </tr>
+              </THead>
+              {stages.map((group) => (
+                <TBody key={`${group.stage}-${group.levels[0]!.id}`}>
+                  <TGroupLabel colSpan={columns}>{template.stageLabels[group.stage]}</TGroupLabel>
+                  {group.levels.map((level) => {
+                    // One class: the level row carries it, without repeating the name.
+                    const only = level.shown.length === 1 ? level.shown[0]! : null;
+                    const empty = level.shown.length === 0;
+                    // A level heads its rows only when it has several classes; otherwise it is the row.
+                    const LevelRow = level.shown.length > 1 ? TGroupRow : TR;
+                    return (
+                      <Fragment key={level.id}>
+                        <LevelRow>
+                          <TD>
+                            <span className="font-medium text-ink">{level.name}</span>
+                            {only && only.name !== level.name && (
+                              <span className="ml-2 text-sm text-ink-3">{only.name}</span>
+                            )}
+                            {level.shown.length > 1 && (
+                              <span className="ml-2 text-sm text-ink-3 tabular-nums">
+                                {level.shown.length} classes
+                              </span>
+                            )}
+                            {empty && (
+                              <span className="ml-2 text-sm text-ink-3">
+                                {level.classes.length === 0 ? "No classes yet" : `No ${show} classes`}
+                              </span>
+                            )}
+                            {/* On small screens the class teacher sits under the class name. */}
+                            {only && (
+                              <span className="block text-sm text-ink-3 sm:hidden">
+                                {only.classTeacher?.name ?? "No class teacher"}
+                              </span>
+                            )}
+                          </TD>
+                          <TD className="hidden sm:table-cell">{only && teacher(only)}</TD>
+                          {multiCampus && <TD className="hidden sm:table-cell">{only?.campusName}</TD>}
+                          {showStatus && <TD className="hidden sm:table-cell">{only && status(only)}</TD>}
+                          {canManage && (
+                            <TD className="w-px text-right">
+                              <ClassRowMenu
+                                label={`More actions for ${only ? only.name : `level ${level.name}`}`}
+                                level={forLevel(level)}
+                                cls={only ? forClass(only) : undefined}
+                                {...options}
+                              />
                             </TD>
-                            {empty ? (
-                              <TD
-                                colSpan={columns - 1 - (canManage ? 1 : 0)}
-                                className="hidden sm:table-cell"
-                              >
-                                <span className="text-sm text-ink-3">
-                                  {level.classes.length === 0 ? "No classes yet" : `No ${show} classes`}
+                          )}
+                        </LevelRow>
+                        {level.shown.length > 1 &&
+                          level.shown.map((cls) => (
+                            <TR key={cls.id}>
+                              <TD className="pl-10!">
+                                <span className="text-ink">{cls.name}</span>
+                                <span className="block text-sm text-ink-3 sm:hidden">
+                                  {cls.classTeacher?.name ?? "No class teacher"}
                                 </span>
-                                {canManage && level.classes.length === 0 && (
-                                  <span className="ml-2 inline-block">{addClass(level.id)}</span>
-                                )}
                               </TD>
-                            ) : (
-                              <>
-                                {multiCampus && <TD className="hidden sm:table-cell">{only?.campusName}</TD>}
-                                <TD className="hidden sm:table-cell">{only && teacher(only)}</TD>
-                                <TD className="hidden sm:table-cell">{only && status(only)}</TD>
-                              </>
-                            )}
-                            {canManage && (
-                              <TD className="text-right whitespace-nowrap">
-                                <RowActions>
-                                  {levelActions}
-                                  {only && classActions(only)}
-                                </RowActions>
-                              </TD>
-                            )}
-                          </LevelRow>
-                          {level.shown.length > 1 &&
-                            level.shown.map((cls) => (
-                              <TR key={cls.id}>
-                                <TD className="pl-10!">
-                                  <span className="text-ink">{cls.name}</span>
-                                  {/* On small screens the class teacher sits under the class name. */}
-                                  <span className="block text-sm text-ink-3 sm:hidden">
-                                    {cls.classTeacher?.name ?? "No class teacher"}
-                                  </span>
+                              <TD className="hidden sm:table-cell">{teacher(cls)}</TD>
+                              {multiCampus && <TD className="hidden sm:table-cell">{cls.campusName}</TD>}
+                              {showStatus && <TD className="hidden sm:table-cell">{status(cls)}</TD>}
+                              {canManage && (
+                                <TD className="w-px text-right">
+                                  <ClassRowMenu
+                                    label={`More actions for ${cls.name}`}
+                                    cls={forClass(cls)}
+                                    {...options}
+                                  />
                                 </TD>
-                                {multiCampus && <TD className="hidden sm:table-cell">{cls.campusName}</TD>}
-                                <TD className="hidden sm:table-cell">{teacher(cls)}</TD>
-                                <TD className="hidden sm:table-cell">{status(cls)}</TD>
-                                {canManage && (
-                                  <TD className="text-right whitespace-nowrap">
-                                    <RowActions>{classActions(cls)}</RowActions>
-                                  </TD>
-                                )}
-                              </TR>
-                            ))}
-                        </Fragment>
-                      );
-                    })}
-                  </TBody>
-                ))}
-              </Table>
-            </TableFrame>
+                              )}
+                            </TR>
+                          ))}
+                      </Fragment>
+                    );
+                  })}
+                </TBody>
+              ))}
+            </Table>
           )}
-        </div>
+        </ListCard>
       )}
     </div>
   );

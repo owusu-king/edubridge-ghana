@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChoiceForm } from "@/components/ui/action-forms";
-import { Section } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getTransportSettings } from "@/server/transport/setup";
@@ -21,16 +21,15 @@ export default async function TransportSettingsPage({ params }: { params: Promis
   const current = settings.optionalItems.find((i) => i.id === settings.feeItemId);
 
   return (
-    <div className="space-y-10">
-      <Section
+    <SettingRows>
+      <SettingRow
         title="Fees"
-        description="Transport is billed as one of the school's optional fee items. Billing the term charges it to each student on a route, at their stop's fare, and to nobody else."
+        description="Billed as an optional fee item, only to students on a route, at their stop's fare."
       >
         {allowed(ctx, "fees.manage") ? (
           settings.optionalItems.length === 0 ? (
             <p className="text-base text-ink-3">
-              The school has no optional fee item yet. Add one called Transport under Fees, Items, and mark it
-              optional.
+              Add an optional fee item called Transport under Fees, Items first.
             </p>
           ) : (
             <FeeItemForm
@@ -41,25 +40,25 @@ export default async function TransportSettingsPage({ params }: { params: Promis
           )
         ) : (
           <p className="text-base text-ink">
-            {current ? `Billed as ${current.name}.` : "Not billed from routes yet."}
+            {current ? `Billed as ${current.name}.` : "Not billed from routes."}
             <span className="block text-sm text-ink-3">The Proprietor or Accountant chooses this.</span>
           </p>
         )}
-      </Section>
+      </SettingRow>
 
-      <Section title="Families">
+      <SettingRow title="Families">
         {allowed(ctx, "transport.manage") ? (
           <ChoiceForm
             action={setNotifyAction.bind(null, slug)}
             name="notify"
-            label="When a child gets on or off the bus"
+            label="When a child gets on or off"
             value={settings.notifyFamilies ? "on" : "off"}
             options={[
               {
                 value: "on",
                 label: "Tell their family",
                 description:
-                  "A free notification to phones with notifications on, saying only that there is a bus update. The parent view shows the times.",
+                  "A free notification that says only that there is a bus update. Times show in the parent view.",
               },
               {
                 value: "off",
@@ -75,11 +74,11 @@ export default async function TransportSettingsPage({ params }: { params: Promis
               : "Families are not told."}
           </p>
         )}
-      </Section>
+      </SettingRow>
 
-      <Section
+      <SettingRow
         title="Unfinished trips"
-        description="Staff on the bus finish each trip once they have checked that the bus is empty. If a trip is not finished by these times, the office is told."
+        description="The office is told if a trip is not finished by these times."
       >
         {allowed(ctx, "transport.manage") ? (
           <FinishTimesForm
@@ -93,7 +92,7 @@ export default async function TransportSettingsPage({ params }: { params: Promis
             {settings.afternoonFinishBy ?? "no set time"}.
           </p>
         )}
-      </Section>
-    </div>
+      </SettingRow>
+    </SettingRows>
   );
 }

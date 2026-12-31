@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
+import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
 import type { InviteResult } from "../../actions";
 import { InviteLinkPanel } from "@/components/ui/invite-link";
@@ -16,51 +16,30 @@ function Message({ state }: { state: FormState<unknown> }) {
   return <FormMessage state={state} />;
 }
 
-export function StatusControl({
-  action,
-  status,
-  schoolName,
-}: {
-  action: Action;
-  status: "active" | "suspended";
-  schoolName: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    async (prev, formData) => {
-      const result = await action(prev, formData);
-      if (result.status === "success") setOpen(false);
-      return result;
-    },
-    { status: "idle" },
-  );
-  const suspending = status === "active";
+/** Chosen from the "⋯" beside the school's name. */
+export function SuspendSchoolDialog({ action, schoolName }: { action: Action; schoolName: string }) {
   return (
-    <div className="space-y-3">
-      <Message state={state} />
-      <Button variant={suspending ? "danger" : "primary"} onClick={() => setOpen(true)}>
-        {suspending ? "Suspend school" : "Reactivate school"}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title={suspending ? `Suspend ${schoolName}?` : `Reactivate ${schoolName}?`}
-        description={
-          suspending
-            ? "Everyone at this school loses access immediately. No data is deleted, and you can reactivate the school later."
-            : "Members regain access immediately."
-        }
-      >
-        <form action={formAction} className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" variant={suspending ? "danger" : "primary"} pending={pending}>
-            {suspending ? "Suspend school" : "Reactivate school"}
-          </Button>
-        </form>
-      </Dialog>
-    </div>
+    <FormDialog
+      trigger="Suspend school"
+      title={`Suspend ${schoolName}?`}
+      description="Everyone at this school loses access at once. No data is deleted; you can reactivate it."
+      submitLabel="Suspend school"
+      danger
+      action={action}
+    />
+  );
+}
+
+export function ReactivateSchoolDialog({ action, schoolName }: { action: Action; schoolName: string }) {
+  return (
+    <FormDialog
+      trigger="Reactivate school"
+      triggerVariant="primary"
+      title={`Reactivate ${schoolName}?`}
+      description="Members regain access immediately."
+      submitLabel="Reactivate school"
+      action={action}
+    />
   );
 }
 
@@ -93,7 +72,7 @@ export function ReissueInvitationForm({
           )}
         </Field>
         <Button type="submit" variant="secondary" pending={pending} className="sm:mt-6.5">
-          Create new proprietor link
+          New proprietor link
         </Button>
       </form>
     </div>

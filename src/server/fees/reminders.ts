@@ -45,7 +45,7 @@ const sendSchema = z.object({
 export function smsPaused(): DomainError {
   return new DomainError(
     "sms_paused",
-    "SMS to families are paused because an EduBridge invoice is overdue. Everything else works as usual; SMS resume as soon as it is paid.",
+    "SMS are paused: an EduBridge invoice is overdue. They resume once it is paid.",
   );
 }
 

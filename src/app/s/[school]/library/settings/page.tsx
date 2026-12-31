@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getRules } from "@/server/library/loans";
@@ -23,11 +23,8 @@ export default async function LibrarySettingsPage({ params }: { params: Promise<
   const rules = await getRules(db(), ctx);
 
   return (
-    <div className="space-y-10">
-      <Section
-        title="Loans"
-        description="New loans and renewals use these; books already out keep their due date."
-      >
+    <SettingRows>
+      <SettingRow title="Loans" description="For new loans and renewals only.">
         {manage ? (
           <LoanRulesForm
             action={saveLoanRulesAction.bind(null, slug)}
@@ -36,14 +33,11 @@ export default async function LibrarySettingsPage({ params }: { params: Promise<
           />
         ) : (
           <p className="text-base text-ink">
-            {rules.loanDays} days, up to {rules.maxLoans} books at once.
+            {rules.loanDays} days, {rules.maxLoans} books at once.
           </p>
         )}
-      </Section>
-      <Section
-        title="Fines"
-        description="A fine is waived by reversing it on the student's fee account, like any charge."
-      >
+      </SettingRow>
+      <SettingRow title="Fines" description="To waive a fine, reverse it on the student's fees.">
         {fees ? (
           <FineRulesForm
             action={saveFineRulesAction.bind(null, slug)}
@@ -60,7 +54,7 @@ export default async function LibrarySettingsPage({ params }: { params: Promise<
             <span className="block text-sm text-ink-3">The Proprietor or Accountant sets fines.</span>
           </p>
         )}
-      </Section>
-    </div>
+      </SettingRow>
+    </SettingRows>
   );
 }

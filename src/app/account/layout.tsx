@@ -19,16 +19,15 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const user = await requireUser();
   const area = await resolveAccountArea(user);
   const content = (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <div className="space-y-6">
         <PageHeader
           eyebrow="Your account"
           title={user.name}
           description={user.email}
-          bordered={false}
           actions={
             <form action={signOut}>
-              <Button type="submit" variant="danger-outline">
+              <Button type="submit" variant="secondary">
                 Sign out
               </Button>
             </form>

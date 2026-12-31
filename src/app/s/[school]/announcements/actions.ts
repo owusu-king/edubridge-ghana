@@ -38,13 +38,13 @@ export async function postAnnouncementAction(
     if (posted.scheduledFor)
       return {
         status: "success",
-        message: "Announcement scheduled. Nothing is sent until then, and you can cancel it until it goes.",
+        message: "Scheduled. You can cancel it until it goes out.",
       };
     return {
       status: "success",
       message: posted.sms
-        ? `Announcement posted and sent by SMS to ${posted.sms} ${posted.sms === 1 ? "family" : "families"}.`
-        : "Announcement posted. Families see it in the parent view.",
+        ? `Posted, and sent by SMS to ${posted.sms} ${posted.sms === 1 ? "family" : "families"}.`
+        : "Posted to the parent view.",
     };
   } catch (error) {
     return toFormError(error, formData);

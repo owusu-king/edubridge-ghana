@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
 import { Section } from "@/components/ui/layout";
-import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
-  ApprovalAmountForm,
-  DecideExpenseDialog,
+  ApprovalLimitDialog,
+  DecideExpense,
   ExpenseDialog,
-  ReasonDialog,
+  ReasonMenu,
 } from "@/components/finance/finance-forms";
 import { getCurrentTerm } from "@/server/academics/calendar";
 import { allowed } from "@/server/authz/permissions";
@@ -65,52 +65,60 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
   const canApprove = allowed(ctx, "expenses.approve");
   const approvalNote =
     threshold === 0
-      ? "Every expense waits for the Proprietor's approval before it counts."
-      : `Expenses of ${show(threshold)} or more wait for the Proprietor's approval before they count.`;
+      ? "Every expense needs the Proprietor's approval."
+      : `${show(threshold)} or more needs the Proprietor's approval.`;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6">
       <Section
         title="Expenses"
-        description={`Since ${formatCalendarDate(from)}, with any still waiting for approval first. ${approvalNote}`}
+        description={`Since ${formatCalendarDate(from)}. ${approvalNote}`}
         aside={
-          canRecord && open.length > 0 ? (
-            <ExpenseDialog
-              action={recordExpenseAction.bind(null, slug)}
-              currency={currency}
-              accounts={open.map((a) => ({ value: a.id, label: a.name }))}
-              today={today}
-              approvalNote={
-                canApprove ? "You are the Proprietor: what you record counts at once." : approvalNote
-              }
-            />
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            {canApprove && (
+              <ApprovalLimitDialog
+                action={setApprovalAmountAction.bind(null, slug)}
+                currency={currency}
+                value={minorToInput(threshold, currency)}
+              />
+            )}
+            {canRecord && open.length > 0 && (
+              <ExpenseDialog
+                action={recordExpenseAction.bind(null, slug)}
+                currency={currency}
+                accounts={open.map((a) => ({ value: a.id, label: a.name }))}
+                today={today}
+                approvalNote={canApprove ? "Yours count at once." : approvalNote}
+              />
+            )}
+          </div>
         }
       >
         {open.length === 0 ? (
           <p className="text-base text-ink-2">
-            Add the school&apos;s bank accounts and cash box first, under{" "}
+            Add bank accounts and the cash box under{" "}
             <Link
               href={schoolPath(slug, "finance/accounts") as Route}
               className="text-accent hover:underline"
             >
               Accounts
-            </Link>
-            : every expense says which one it was paid from.
+            </Link>{" "}
+            first.
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-base text-ink-2">No expenses recorded since {formatCalendarDate(from)}.</p>
+          <p className="text-base text-ink-2">None since {formatCalendarDate(from)}.</p>
         ) : (
           <TableFrame>
             <Table>
               <THead>
                 <tr>
                   <TH>Expense</TH>
-                  <TH>Paid to</TH>
-                  <TH>Category</TH>
-                  <TH>From</TH>
-                  <TH numeric>Amount</TH>
-                  <TH>Status</TH>
+                  <TH className="hidden md:table-cell">Category</TH>
+                  <TH className="hidden lg:table-cell">From</TH>
+                  <TH numeric className="hidden sm:table-cell">
+                    Amount
+                  </TH>
+                  <TH className="hidden sm:table-cell">Status</TH>
                   <TH>
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -119,24 +127,31 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
               <TBody>
                 {rows.map((e) => (
                   <TR key={e.id}>
-                    <TD>
-                      {e.expenseNumber}
-                      <span className="block text-sm text-ink-3">{formatCalendarDate(e.spentOn)}</span>
-                    </TD>
-                    <TD>
-                      {e.payee}
+                    <TD className="lg:min-w-60">
+                      <span className="text-ink">{e.payee}</span>
+                      {/* On a phone the amount and status stand here, where the row's buttons never cover them. */}
+                      <span className="flex flex-wrap gap-x-3 sm:hidden">
+                        <span className="font-medium text-ink tabular-nums">{show(e.amountPesewas)}</span>
+                        <StatusText tone={STATUS[e.status].tone}>{STATUS[e.status].label}</StatusText>
+                      </span>
+                      <span className="block text-sm text-ink-3">
+                        {e.expenseNumber} ·{" "}
+                        <span className="whitespace-nowrap">{formatCalendarDate(e.spentOn)}</span>
+                      </span>
                       {e.description && <span className="block text-sm text-ink-3">{e.description}</span>}
                     </TD>
-                    <TD>{e.category}</TD>
-                    <TD>
+                    <TD className="hidden md:table-cell">{e.category}</TD>
+                    <TD className="hidden lg:table-cell">
                       {e.accountName}
                       <span className="block text-sm text-ink-3">
                         {EXPENSE_METHOD_LABELS[e.method]}
                         {e.reference ? ` · ${e.reference}` : ""}
                       </span>
                     </TD>
-                    <TD numeric>{show(e.amountPesewas)}</TD>
-                    <TD>
+                    <TD numeric className="hidden sm:table-cell">
+                      {show(e.amountPesewas)}
+                    </TD>
+                    <TD className="hidden sm:table-cell">
                       <StatusText tone={STATUS[e.status].tone}>{STATUS[e.status].label}</StatusText>
                       <span className="block text-sm text-ink-3">
                         {e.status === "voided"
@@ -146,33 +161,24 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
                               .join(" · ")}
                       </span>
                     </TD>
-                    <TD>
-                      <RowActions>
-                        {canApprove && e.status === "pending" && (
-                          <>
-                            <DecideExpenseDialog
-                              action={decideExpenseAction.bind(null, slug, e.id, true)}
-                              approve
-                              label={`Approve expense ${e.expenseNumber}`}
-                            />
-                            <DecideExpenseDialog
-                              action={decideExpenseAction.bind(null, slug, e.id, false)}
-                              approve={false}
-                              label={`Reject expense ${e.expenseNumber}`}
-                            />
-                          </>
-                        )}
-                        {canApprove && e.status === "approved" && (
-                          <ReasonDialog
-                            action={voidExpenseAction.bind(null, slug, e.id)}
-                            trigger="Void"
-                            label={`Void expense ${e.expenseNumber}`}
-                            title={`Void expense ${e.expenseNumber}?`}
-                            description="It then counts nowhere. The record and your reason are kept."
-                            submitLabel="Void expense"
-                          />
-                        )}
-                      </RowActions>
+                    <TD className="text-right">
+                      {canApprove && e.status === "pending" && (
+                        <DecideExpense
+                          number={e.expenseNumber}
+                          approve={decideExpenseAction.bind(null, slug, e.id, true)}
+                          reject={decideExpenseAction.bind(null, slug, e.id, false)}
+                        />
+                      )}
+                      {canApprove && e.status === "approved" && (
+                        <ReasonMenu
+                          action={voidExpenseAction.bind(null, slug, e.id)}
+                          menuLabel={`More actions for expense ${e.expenseNumber}`}
+                          item="Void"
+                          title={`Void expense ${e.expenseNumber}?`}
+                          description="It no longer counts. The record and your reason are kept."
+                          submitLabel="Void expense"
+                        />
+                      )}
                     </TD>
                   </TR>
                 ))}
@@ -181,18 +187,6 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
           </TableFrame>
         )}
       </Section>
-      {canApprove && (
-        <Section
-          title="Approval"
-          description="The amount from which an expense waits for you before it counts."
-        >
-          <ApprovalAmountForm
-            action={setApprovalAmountAction.bind(null, slug)}
-            currency={currency}
-            value={minorToInput(threshold, currency)}
-          />
-        </Section>
-      )}
     </div>
   );
 }

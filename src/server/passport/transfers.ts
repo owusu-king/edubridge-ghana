@@ -531,8 +531,8 @@ export async function acceptTransfer(
     throw new DomainError(
       "record_invalid",
       verification.status === "revoked"
-        ? "The school being left has revoked this record. Ask them to approve again."
-        : "The record could not be verified, so the child cannot be enrolled from it.",
+        ? "The other school revoked this record. Ask them to approve again."
+        : "This record could not be verified, so the child cannot be enrolled from it.",
     );
   const record = verification.record;
   return withTenant(database, scope(ctx), async (tx) => {

@@ -26,12 +26,12 @@ export function ConsentAnswer({
       <FormError state={state} />
       <SuccessToast state={state} />
       <label className="block space-y-1.5">
-        <span className="text-sm font-medium text-ink">Note for the school (optional)</span>
+        <span className="text-sm font-medium text-ink">Note (optional)</span>
         <input
           name="note"
           maxLength={300}
           defaultValue={state.values?.note ?? note ?? ""}
-          placeholder="For example an allergy, or who will collect"
+          placeholder="Such as an allergy"
           className="block h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink"
         />
       </label>
@@ -42,7 +42,7 @@ export function ConsentAnswer({
           value="yes"
           disabled={pending}
           aria-label={`Yes for ${child}`}
-          className={`${buttonClass} bg-accent text-white hover:bg-accent/90`}
+          className={`${buttonClass} bg-action text-on-action hover:bg-action-hover`}
         >
           {current === "no" ? "Change to yes" : "Yes"}
         </button>

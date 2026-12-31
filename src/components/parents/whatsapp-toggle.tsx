@@ -35,8 +35,8 @@ export function WhatsAppToggle({
       </h2>
       <p className="text-base text-ink-2">
         {on
-          ? `School messages come to ${phone} on WhatsApp, from EduBridge's WhatsApp number, instead of SMS. If WhatsApp cannot deliver one, it comes by SMS.`
-          : `Get receipts, fee notices, absence alerts, announcements, forms and reminders from ${schools.join(" and ")} on WhatsApp at ${phone}, instead of SMS.`}{" "}
+          ? `School messages come to ${phone} on WhatsApp instead of SMS, or by SMS if WhatsApp fails.`
+          : `Get messages from ${schools.join(" and ")} on WhatsApp at ${phone} instead of SMS: receipts, fees, absences, news, forms and reminders.`}{" "}
         Sign-in codes always come by SMS. Reply STOP on WhatsApp at any time to stop.
       </p>
       <form action={formAction}>

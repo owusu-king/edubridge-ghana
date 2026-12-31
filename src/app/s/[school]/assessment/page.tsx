@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { listAssessmentClasses } from "@/server/assessment/scores";
 import { allowed } from "@/server/authz/permissions";
@@ -34,7 +34,7 @@ export default async function AssessmentPage({
       <EmptyState
         icon={<ClipboardList />}
         title="No terms yet"
-        description="Scores and report cards are kept per term. Add your academic year and its terms first."
+        description="Add your academic year and terms first."
         action={
           allowed(ctx, "academics.manage") && (
             <Link href={schoolPath(slug, "settings/calendar")} className={buttonStyles("primary")}>
@@ -50,15 +50,17 @@ export default async function AssessmentPage({
 
   return (
     <div className="space-y-6">
-      <TermPicker terms={terms} termId={term.id} />
+      <PageBar>
+        <TermPicker action={schoolPath(slug, "assessment")} terms={terms} termId={term.id} />
+      </PageBar>
       {classes.length === 0 ? (
         <EmptyState
           icon={<ClipboardList />}
           title="No classes to assess"
           description={
             allowed(ctx, "academics.manage")
-              ? "Add classes under Classes, then come back to enter scores."
-              : "You enter scores for the classes you are class teacher of, and for the subjects you teach in other classes. Ask the head teacher to assign you."
+              ? "Add classes first."
+              : "Ask the head teacher to assign you a class or subject."
           }
         />
       ) : (
@@ -71,7 +73,7 @@ export default async function AssessmentPage({
                 <TH numeric className="hidden sm:table-cell">
                   Students
                 </TH>
-                <TH>Scores complete</TH>
+                <TH>Marks</TH>
                 <TH>Report cards</TH>
               </tr>
             </THead>
@@ -126,7 +128,7 @@ export default async function AssessmentPage({
                     </TD>
                     <TD>
                       {!wholeClass ? (
-                        <span className="text-ink-3">Kept by the class teacher</span>
+                        <span className="text-ink-3">Class teacher</span>
                       ) : students === 0 ? (
                         <span className="text-ink-3">No students</span>
                       ) : (

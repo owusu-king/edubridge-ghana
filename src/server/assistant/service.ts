@@ -53,7 +53,7 @@ const questionSchema = z.object({
 
 export interface AssistantSource {
   label: string;
-  /** The page under the school, e.g. "fees/owing" ("" for the Command Center). */
+  /** The page under the school, e.g. "fees/owing" ("" for Home). */
   path: string;
 }
 
@@ -96,7 +96,7 @@ export async function askAssistant(
   if (!prefs.assistantEnabled)
     throw new DomainError(
       "assistant_off_for_school",
-      "The Proprietor has not turned the assistant on for this school (Settings, Assistant).",
+      "The Proprietor has not turned the assistant on (Settings, Assistant).",
     );
   let session: AiSession;
   try {
@@ -201,8 +201,7 @@ export async function runAssistant(
       }
       messages.push({ role: "user", content: results });
     }
-    if (!answer)
-      answer = "The assistant could not finish an answer. Try a simpler question, or see Insights.";
+    if (!answer) answer = "No answer this time. Try a simpler question, or see Insights.";
     else if (people) answer = people.reveal(answer);
   } catch (error) {
     status = "failed";

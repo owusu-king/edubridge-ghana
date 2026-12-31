@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
+import { Truck } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -23,13 +24,25 @@ export default async function SuppliersPage({ params }: { params: Promise<{ scho
   const manage = allowed(ctx, "inventory.manage");
   const suppliers = await listSuppliers(db(), ctx);
 
+  const add = manage && <SupplierDialog action={saveSupplierAction.bind(null, slug, null)} />;
+  const active = suppliers.filter((s) => s.status === "active").length;
+
   return (
-    <Section
-      title="Suppliers"
-      aside={manage ? <SupplierDialog action={saveSupplierAction.bind(null, slug, null)} /> : undefined}
-    >
+    <div className="space-y-6">
+      {suppliers.length > 0 && (
+        <PageBar actions={add}>
+          <p className="text-sm text-ink-3">
+            {active} {active === 1 ? "supplier" : "suppliers"}
+          </p>
+        </PageBar>
+      )}
       {suppliers.length === 0 ? (
-        <p className="text-base text-ink-3">No suppliers yet.</p>
+        <EmptyState
+          icon={<Truck />}
+          title="No suppliers yet"
+          description="Add who the school buys from."
+          action={add}
+        />
       ) : (
         <TableFrame>
           <Table>
@@ -58,21 +71,26 @@ export default async function SuppliersPage({ params }: { params: Promise<{ scho
                       "—"}
                   </TD>
                   {manage && (
-                    <TD className="text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-2">
-                        {s.status === "active" && (
-                          <SupplierDialog
-                            action={saveSupplierAction.bind(null, slug, s.id)}
-                            supplier={{ ...s, phone: s.phone ? formatPhone(s.phone) : "" }}
-                          />
-                        )}
-                        <ActionButton
-                          action={setSupplierArchivedAction.bind(null, slug, s.id, s.status === "active")}
-                          label={s.status === "active" ? "Archive" : "Restore"}
-                          variant={s.status === "active" ? "danger-outline" : "secondary"}
-                          ariaLabel={`${s.status === "active" ? "Archive" : "Restore"} ${s.name}`}
-                        />
-                      </div>
+                    <TD className="w-px py-1.5 text-right">
+                      <RowActionMenu
+                        label={`More actions for ${s.name}`}
+                        items={[
+                          s.status === "active" && {
+                            label: "Edit",
+                            dialog: (
+                              <SupplierDialog
+                                action={saveSupplierAction.bind(null, slug, s.id)}
+                                supplier={{ ...s, phone: s.phone ? formatPhone(s.phone) : "" }}
+                              />
+                            ),
+                          },
+                          {
+                            label: s.status === "active" ? "Archive" : "Restore",
+                            danger: s.status === "active",
+                            action: setSupplierArchivedAction.bind(null, slug, s.id, s.status === "active"),
+                          },
+                        ]}
+                      />
                     </TD>
                   )}
                 </TR>
@@ -81,6 +99,6 @@ export default async function SuppliersPage({ params }: { params: Promise<{ scho
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

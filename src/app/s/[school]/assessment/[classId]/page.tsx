@@ -1,10 +1,11 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { Badge, StatusText } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/layout";
+import { StatusText } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { EmptyState, PageBar, PageHeader } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { getClassOverview } from "@/server/assessment/report-cards";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -28,7 +29,7 @@ export default async function ClassAssessmentPage({
   searchParams,
 }: {
   params: Promise<{ school: string; classId: string }>;
-  searchParams: Promise<{ term?: string }>;
+  searchParams: Promise<{ term?: string; view?: string }>;
 }) {
   const [{ school, classId }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
@@ -48,54 +49,71 @@ export default async function ClassAssessmentPage({
   const showAggregate = students.some((s) => s.result.aggregate !== null);
   const published = students.length - drafts.length;
   const canPublish = allowed(ctx, "reports.publish");
+  // Teachers come to enter marks; those who publish come for the report cards.
+  const view =
+    search.view === "marks" || search.view === "cards" ? search.view : canPublish ? "cards" : "marks";
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Link
-            href={`${schoolPath(slug, "assessment")}${q}` as Route}
-            className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            All classes
-          </Link>
-          <h2 className="mt-1 font-display text-xl font-medium tracking-tight text-ink">{cls.name}</h2>
-          <p className="mt-1 text-sm text-ink-3">
-            {term.label} · {overview.componentsLabel}
-            {cls.classTeacherName ? ` · Class teacher ${cls.classTeacherName}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {published > 0 && (
-            <PrintDialog
-              action={printAction.bind(null, slug, term.id, [cls.id])}
-              label={`${cls.name} report cards`}
-              count={published}
-            />
-          )}
-          {canPublish && drafts.length > 0 && subjects.length > 0 && (
-            <PublishDialog
-              action={publishAction.bind(null, slug, term.id, cls.id, null)}
-              title={`Publish ${cls.name} report cards`}
-              ready={drafts.length - incomplete}
-              incomplete={incomplete}
-            />
-          )}
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: `${schoolPath(slug, "assessment")}${q}`, label: "All classes" }}
+        title={cls.name}
+        description={[
+          term.label,
+          overview.componentsLabel,
+          cls.classTeacherName && `Class teacher ${cls.classTeacherName}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+      <PageBar
+        actions={
+          view === "cards" && (
+            <>
+              {published > 0 && (
+                <PrintDialog
+                  action={printAction.bind(null, slug, term.id, [cls.id])}
+                  label={`${cls.name} report cards`}
+                  count={published}
+                />
+              )}
+              {canPublish && drafts.length > 0 && subjects.length > 0 && (
+                <PublishDialog
+                  action={publishAction.bind(null, slug, term.id, cls.id, null)}
+                  title={`Publish ${cls.name} report cards`}
+                  ready={drafts.length - incomplete}
+                  incomplete={incomplete}
+                />
+              )}
+            </>
+          )
+        }
+      >
+        <Views
+          label={`${cls.name} assessment`}
+          views={[
+            { id: "marks", label: "Marks", href: `${base}${q}&view=marks` },
+            { id: "cards", label: "Report cards", href: `${base}${q}&view=cards` },
+          ]}
+          current={view}
+        />
+        <p className="text-sm text-ink-3 tabular-nums">
+          {view === "cards"
+            ? `${published} of ${students.length} published`
+            : subjects.length > 0 &&
+              `${subjects.filter((x) => x.complete === x.takers).length} of ${subjects.length} subjects complete`}
+        </p>
+      </PageBar>
 
-      <section aria-labelledby="subjects" className="space-y-3">
-        <h3 id="subjects" className="text-md font-semibold text-ink">
-          Score sheets
-        </h3>
-        {subjects.length === 0 ? (
+      {view === "marks" ? (
+        subjects.length === 0 ? (
           <EmptyState
-            title="No subjects for this level"
+            title="No subjects yet"
             description={
               allowed(ctx, "academics.manage")
-                ? `Choose the subjects ${cls.levelName} takes under Assessment, Setup.`
-                : `The head teacher has not chosen the subjects ${cls.levelName} takes yet.`
+                ? `Choose ${cls.levelName}'s subjects in Assessment, Setup.`
+                : `The head teacher has not chosen ${cls.levelName}'s subjects yet.`
             }
           />
         ) : (
@@ -105,7 +123,7 @@ export default async function ClassAssessmentPage({
               <THead>
                 <tr>
                   <TH>Subject</TH>
-                  <TH>Complete</TH>
+                  <TH>Marks</TH>
                   <TH>
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -139,13 +157,13 @@ export default async function ClassAssessmentPage({
                       {subject.canEnter ? (
                         <Link
                           href={`${base}/subjects/${subject.id}${q}` as Route}
-                          className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-accent hover:bg-accent-soft"
+                          className={buttonStyles("secondary", "sm")}
                           aria-label={`Enter ${subject.name} scores`}
                         >
                           Enter scores
                         </Link>
                       ) : (
-                        <span className="text-sm text-ink-3">Subject teacher enters</span>
+                        <span className="text-sm text-ink-3">Subject teacher</span>
                       )}
                     </TD>
                   </TR>
@@ -153,104 +171,88 @@ export default async function ClassAssessmentPage({
               </TBody>
             </Table>
           </TableFrame>
-        )}
-      </section>
-
-      <section aria-labelledby="reports" className="space-y-3">
-        <div>
-          <h3 id="reports" className="text-md font-semibold text-ink">
-            Report cards
-          </h3>
-          <p className="mt-0.5 text-sm text-ink-3">
-            {published} of {students.length} published. Open a student to write remarks and check the report
-            card.
-          </p>
-        </div>
-        {students.length === 0 ? (
-          <EmptyState
-            title="No students in this class"
-            description="Students placed in this class for the term appear here."
-          />
-        ) : (
-          <TableFrame>
-            <Table>
-              <caption className="sr-only">Report cards for {cls.name}</caption>
-              <THead>
-                <tr>
-                  <TH>Student</TH>
-                  <TH numeric>Average</TH>
-                  {showAggregate && <TH numeric>Aggregate</TH>}
-                  {showPositions && (
-                    <TH numeric className="hidden sm:table-cell">
-                      Position
-                    </TH>
-                  )}
-                  <TH className="hidden md:table-cell">Graded</TH>
-                  <TH className="hidden md:table-cell">Remarks</TH>
-                  <TH>Status</TH>
-                </tr>
-              </THead>
-              <TBody>
-                {students.map((s) => (
-                  <TR key={s.id}>
-                    <TD>
-                      <Link
-                        href={`${base}/students/${s.id}${q}` as Route}
-                        className="font-medium text-ink hover:text-accent hover:underline"
-                      >
-                        {s.name}
-                      </Link>
-                      <span className="block text-sm text-ink-3">{s.admissionNumber}</span>
-                    </TD>
-                    <TD numeric>
-                      {s.result.average !== null ? (
-                        s.result.average.toFixed(1)
+        )
+      ) : students.length === 0 ? (
+        <EmptyState title="No students" description="Place students in this class first." />
+      ) : (
+        <TableFrame>
+          <Table>
+            <caption className="sr-only">Report cards for {cls.name}</caption>
+            <THead>
+              <tr>
+                <TH>Student</TH>
+                <TH numeric>Average</TH>
+                {showAggregate && (
+                  <TH numeric className="hidden sm:table-cell">
+                    Aggregate
+                  </TH>
+                )}
+                {showPositions && (
+                  <TH numeric className="hidden sm:table-cell">
+                    Position
+                  </TH>
+                )}
+                <TH className="hidden md:table-cell">Graded</TH>
+                <TH className="hidden md:table-cell">Remarks</TH>
+                <TH>Status</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {students.map((s) => (
+                <TR key={s.id}>
+                  <TD>
+                    <Link
+                      href={`${base}/students/${s.id}${q}` as Route}
+                      className="font-medium text-ink hover:text-accent hover:underline"
+                    >
+                      {s.name}
+                    </Link>
+                    <span className="block text-sm text-ink-3">{s.admissionNumber}</span>
+                  </TD>
+                  <TD numeric>
+                    {s.result.average !== null ? (
+                      s.result.average.toFixed(1)
+                    ) : (
+                      <span className="text-ink-3">—</span>
+                    )}
+                  </TD>
+                  {showAggregate && (
+                    <TD numeric className="hidden sm:table-cell">
+                      {s.result.aggregate !== null ? (
+                        s.result.aggregate
                       ) : (
                         <span className="text-ink-3">—</span>
                       )}
                     </TD>
-                    {showAggregate && (
-                      <TD numeric>
-                        {s.result.aggregate !== null ? (
-                          s.result.aggregate
-                        ) : (
-                          <span className="text-ink-3">—</span>
-                        )}
-                      </TD>
-                    )}
-                    {showPositions && (
-                      <TD numeric className="hidden sm:table-cell">
-                        {s.result.position !== null ? (
-                          ordinal(s.result.position)
-                        ) : (
-                          <span className="text-ink-3">—</span>
-                        )}
-                      </TD>
-                    )}
-                    <TD className="hidden md:table-cell">
-                      <span className={s.result.graded < s.result.subjectCount ? "text-caution" : undefined}>
-                        {s.result.graded} of {s.result.subjectCount}
-                      </span>
-                    </TD>
-                    <TD className="hidden md:table-cell">
-                      {[s.hasClassTeacherRemark && "Class teacher", s.hasHeadTeacherRemark && "Head teacher"]
-                        .filter(Boolean)
-                        .join(", ") || <span className="text-ink-3">None yet</span>}
-                    </TD>
-                    <TD>
-                      {s.status === "published" ? (
-                        <Badge tone="positive">Published</Badge>
+                  )}
+                  {showPositions && (
+                    <TD numeric className="hidden sm:table-cell">
+                      {s.result.position !== null ? (
+                        ordinal(s.result.position)
                       ) : (
-                        <StatusText tone={STATUS[s.status].tone}>{STATUS[s.status].label}</StatusText>
+                        <span className="text-ink-3">—</span>
                       )}
                     </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableFrame>
-        )}
-      </section>
+                  )}
+                  <TD className="hidden md:table-cell">
+                    <span className={s.result.graded < s.result.subjectCount ? "text-caution" : undefined}>
+                      {s.result.graded} of {s.result.subjectCount}
+                    </span>
+                  </TD>
+                  <TD className="hidden md:table-cell">
+                    {[s.hasClassTeacherRemark && "Class teacher", s.hasHeadTeacherRemark && "Head teacher"]
+                      .filter(Boolean)
+                      .join(", ") || <span className="text-ink-3">None yet</span>}
+                  </TD>
+                  <TD>
+                    <StatusText tone={STATUS[s.status].tone}>{STATUS[s.status].label}</StatusText>
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </TableFrame>
+      )}
     </div>
   );
 }

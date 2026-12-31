@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
-import { besideField, Field, Input, Select } from "@/components/ui/field";
+import { MonthInput } from "@/components/ui/date-field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import {
   COMPONENT_BASES,
@@ -17,29 +16,30 @@ import type { FormState } from "@/web/forms";
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 /** Prepares (or reopens) a month's payroll as a draft. */
-export function PrepareForm({ action, month }: { action: Action; month: string }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
+export function PrepareDialog({ action, month }: { action: Action; month: string }) {
   return (
-    <form action={formAction} className="flex flex-wrap items-start gap-3" noValidate>
-      <Field
-        label="Month"
-        error={state.fieldErrors?.month ?? (state.status === "error" ? state.message : undefined)}
-      >
-        {(p) => (
-          <Input
-            {...p}
-            name="month"
-            type="month"
-            max={month}
-            defaultValue={state.values?.month ?? month}
-            required
-          />
-        )}
-      </Field>
-      <Button type="submit" variant="primary" className={besideField} pending={pending}>
-        Prepare payroll
-      </Button>
-    </form>
+    <FormDialog
+      trigger="Prepare payroll"
+      triggerVariant="primary"
+      title="Prepare payroll"
+      description="A draft from the salaries set. The Proprietor then approves it."
+      submitLabel="Prepare"
+      action={action}
+    >
+      {(state) => (
+        <Field label="Month" error={state.fieldErrors?.month}>
+          {(p) => (
+            <MonthInput
+              {...p}
+              name="month"
+              max={month}
+              defaultValue={state.values?.month ?? month}
+              required
+            />
+          )}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
 
@@ -70,7 +70,7 @@ export function SetSalaryDialog({
       trigger={basic ? "Change salary" : "Set salary"}
       triggerVariant={basic ? "secondary" : "primary"}
       title="Salary from a month"
-      description="A new salary from the month you choose; earlier months keep the salary they were paid. Leave a component empty if it does not apply."
+      description="From the month you choose; earlier months stay. Leave components empty if they do not apply."
       submitLabel="Save salary"
       size="lg"
       action={action}
@@ -83,16 +83,15 @@ export function SetSalaryDialog({
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="From" error={e.effectiveMonth}>
                 {(p) => (
-                  <Input
+                  <MonthInput
                     {...p}
                     name="effectiveMonth"
-                    type="month"
                     defaultValue={v.effectiveMonth ?? month}
                     required
                   />
                 )}
               </Field>
-              <Field label={`Basic salary a month (${currencySymbol})`} error={e.basic}>
+              <Field label={`Basic monthly salary (${currencySymbol})`} error={e.basic}>
                 {(p) => (
                   <Input {...p} name="basic" inputMode="decimal" defaultValue={v.basic ?? basic} required />
                 )}
@@ -142,7 +141,7 @@ export function AdjustmentDialog({
     <FormDialog
       trigger="Add adjustment"
       title="Add an adjustment"
-      description="An amount paid or taken once, such as overtime, a correction for a paid month, or an advance. It goes into the first payroll approved for its month or later."
+      description="A one-off, such as overtime, a correction or an advance. Paid in the first payroll approved for its month or later."
       submitLabel="Add adjustment"
       action={action}
     >
@@ -173,7 +172,7 @@ export function AdjustmentDialog({
               {(p) => <Input {...p} name="amount" inputMode="decimal" defaultValue={v.amount} required />}
             </Field>
             <Field label="Month" error={e.month}>
-              {(p) => <Input {...p} name="month" type="month" defaultValue={v.month ?? month} required />}
+              {(p) => <MonthInput {...p} name="month" defaultValue={v.month ?? month} required />}
             </Field>
           </div>
         );
@@ -186,8 +185,9 @@ export function ComponentDialog({ action }: { action: Action }) {
   return (
     <FormDialog
       trigger="Add a component"
+      triggerVariant="primary"
       title="Add a pay component"
-      description="Its kind and how it is worked out cannot change later. Each person's amount or percentage is set on their salary."
+      description="The kind and method cannot change later. Set each person's amount on their salary."
       submitLabel="Add component"
       action={action}
     >

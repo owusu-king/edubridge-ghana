@@ -189,7 +189,7 @@ export async function getTermTrends(database: Database, ctx: TenantContext, limi
   });
 }
 
-/** The same figures for any one term (the Command Center's chosen term, per campus), or null. */
+/** The same figures for any one term (Home's chosen term, per campus), or null. */
 export async function getTermPoint(
   database: Database,
   ctx: TenantContext,

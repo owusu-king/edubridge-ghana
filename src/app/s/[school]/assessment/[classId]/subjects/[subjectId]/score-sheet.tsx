@@ -118,7 +118,7 @@ export function ScoreSheet({
     });
     return {
       status: "success",
-      message: `You are offline. ${cells.length} ${cells.length === 1 ? "mark is" : "marks are"} kept on this device and will be sent when you are back online.`,
+      message: `Offline. ${cells.length} ${cells.length === 1 ? "mark is" : "marks are"} kept on this device until you reconnect.`,
     };
   }
 
@@ -140,11 +140,16 @@ export function ScoreSheet({
       <WaitingMarks queue={queue} students={sheet.students} components={sheet.components} sync={sync} />
       <Grid key={version} {...sheet} />
       {editable && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" pending={pending}>
+        <div
+          data-page-bar
+          className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border"
+        >
+          <p className="text-sm text-ink-3 [@media(pointer:coarse)]:hidden">
+            Enter or arrow keys move up and down.
+          </p>
+          <Button type="submit" pending={pending} className="ml-auto">
             Save scores
           </Button>
-          <p className="text-sm text-ink-3">Press Enter or the arrow keys to move up and down a column.</p>
         </div>
       )}
     </form>
@@ -190,7 +195,7 @@ function WaitingMarks({
     <div className="space-y-3" aria-live="polite">
       {waiting > 0 && (
         <Alert tone="info">
-          {waiting} {waiting === 1 ? "mark is" : "marks are"} kept on this device, waiting for a connection.
+          {waiting} {waiting === 1 ? "mark is" : "marks are"} waiting to send.
           {queue.sending ? " Sending…" : ""}
         </Alert>
       )}
@@ -207,8 +212,8 @@ function WaitingMarks({
           >
             <p className="text-sm font-medium text-ink">
               {cells.length
-                ? "Someone else changed these marks while yours were waiting on this device. Which should stay?"
-                : "Some marks from this device were not saved."}
+                ? "Someone else changed these marks first. Which should stay?"
+                : "Some marks were not saved."}
             </p>
             {cells.length > 0 && (
               <ul className="space-y-1 text-sm text-ink-2">
@@ -222,8 +227,7 @@ function WaitingMarks({
             )}
             {locked > 0 && (
               <p className="text-sm text-ink-2">
-                {locked} {locked === 1 ? "mark was" : "marks were"} not saved because the report card was
-                published.
+                {locked} {locked === 1 ? "mark was" : "marks were"} not saved: report card published.
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -275,34 +279,34 @@ function Grid({ components, bands, students, subjectName }: SheetProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-raised">
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
       <table className="w-full border-collapse text-left text-base">
         <caption className="sr-only">{subjectName} scores</caption>
-        <thead className="border-b border-line bg-canvas/60">
+        <thead className="border-b border-line">
           <tr>
-            <th scope="col" className="h-9 px-4 pl-5 text-xs font-medium tracking-wide text-ink-3 uppercase">
+            <th
+              scope="col"
+              className="sticky left-0 z-1 h-9 bg-surface px-4 py-2 pl-5 text-sm font-medium text-ink-3"
+            >
               Student
             </th>
             {components.map((c) => (
               <th
                 key={c.key}
                 scope="col"
-                className="h-9 px-2 text-right text-xs font-medium tracking-wide whitespace-nowrap text-ink-3 uppercase"
+                className="h-9 px-2 py-2 text-right text-sm font-medium whitespace-nowrap text-ink-3"
               >
                 {c.name}
-                <span className="block font-normal normal-case">
+                <span className="block text-xs font-normal">
                   out of {c.outOf}
                   {c.outOf !== c.weight ? ` (${c.weight}%)` : ""}
                 </span>
               </th>
             ))}
-            <th
-              scope="col"
-              className="h-9 px-3 text-right text-xs font-medium tracking-wide text-ink-3 uppercase"
-            >
+            <th scope="col" className="h-9 px-3 text-right text-sm font-medium text-ink-3">
               Total
             </th>
-            <th scope="col" className="h-9 px-3 pr-5 text-xs font-medium tracking-wide text-ink-3 uppercase">
+            <th scope="col" className="h-9 px-3 pr-5 text-sm font-medium text-ink-3">
               Grade
             </th>
           </tr>
@@ -320,15 +324,15 @@ function Grid({ components, bands, students, subjectName }: SheetProps) {
             const total = invalidRow ? null : subjectTotal(components, tenths);
             const band = total === null ? null : bandFor(bands, total);
             return (
-              <tr key={student.id} className={student.locked ? "bg-canvas/60" : undefined}>
-                <th scope="row" className="px-4 py-2 pl-5 text-left font-normal">
+              <tr key={student.id} className={student.locked ? "text-ink-2" : undefined}>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-1 bg-surface px-4 py-2 pl-5 text-left font-normal max-sm:max-w-36"
+                >
                   <span className="flex items-center gap-1.5 font-medium text-ink">
                     {student.name}
                     {student.locked && (
-                      <Lock
-                        aria-label="Report card published: marks locked"
-                        className="size-3.5 text-ink-3"
-                      />
+                      <Lock aria-label="Published: marks locked" className="size-3.5 shrink-0 text-ink-3" />
                     )}
                   </span>
                   <span className="block text-sm text-ink-3">{student.admissionNumber}</span>
@@ -354,7 +358,7 @@ function Grid({ components, bands, students, subjectName }: SheetProps) {
                         aria-label={`${student.name}, ${c.name} (out of ${c.outOf})`}
                         aria-invalid={bad || undefined}
                         className={cn(
-                          "h-10 w-20 rounded-md border bg-surface px-2 text-right text-base text-ink tabular-nums transition-colors",
+                          "h-control w-16 rounded-md border bg-surface px-2 text-right text-base text-ink tabular-nums transition-colors sm:w-20",
                           "focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/25",
                           bad ? "border-critical bg-critical-soft" : "border-line-strong hover:border-ink-3",
                           student.locked && "border-transparent bg-transparent text-ink-2",

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn, openSidebar } from "./helpers";
+import { SCHOOL, signIn, sidebarLabels, sidebarLink } from "./helpers";
 
 test("teachers see only what their role allows", async ({ page }) => {
   await signIn(page, "teacher@example.test");
   await page.goto(`${SCHOOL.path}`);
-  const nav = await openSidebar(page);
-  await expect(nav.getByRole("link", { name: "Command Center" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Members" })).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  const sidebar = await sidebarLabels(page);
+  expect(sidebar).toContain("Home");
+  expect(sidebar).not.toContain("Members");
+  expect(sidebar).not.toContain("Settings");
 
   // Page-level checks run inside a streaming boundary, so the status may already be 200; the content must be the 404.
   await page.goto(`${SCHOOL.path}/members`);
@@ -29,7 +29,7 @@ test("users with several schools are asked to choose", async ({ page }) => {
   await signIn(page, "owner@example.test");
   await expect(page).toHaveURL("/schools");
   await page.getByRole("link", { name: /Adenta Hall Academy/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Adenta Hall Academy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Current school: Adenta Hall Academy/ })).toBeVisible();
 });
 
 test("administrators can update the school profile", async ({ page }) => {
@@ -65,24 +65,29 @@ test("the school's two-step policy is enforced for required roles", async ({ pag
   await expect(page).toHaveURL("/account/security?required=school");
   // Adenta Hall's policy requires no roles, so the same owner can enter it.
   await page.goto("/s/adenta-hall");
-  await expect(page.getByRole("heading", { level: 1, name: "Adenta Hall Academy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Current school: Adenta Hall Academy/ })).toBeVisible();
 });
 
 test("head teachers see staff but cannot manage them or the school's settings", async ({ page }) => {
   await signIn(page, "head@example.test");
   await page.goto(SCHOOL.path);
-  const nav = await openSidebar(page);
-  await expect(nav.getByRole("link", { name: "Members" })).toBeVisible();
+  const sidebar = await sidebarLabels(page);
+  expect(sidebar).toContain("Members");
   // Settings opens on the calendar only; the school profile stays with proprietors and administrators.
-  await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute(
+  await expect(await sidebarLink(page, "Settings")).toHaveAttribute(
     "href",
     `${SCHOOL.path}/settings/calendar`,
   );
   await page.goto(`${SCHOOL.path}/settings`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.goto(SCHOOL.path);
-  await nav.getByRole("link", { name: "Members" }).click();
+  await (await sidebarLink(page, "Members")).click();
   await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Invite member" })).toHaveCount(0);
-  await expect(page.getByRole("row", { name: /Comfort Adjei/ }).getByText("Head teacher")).toBeVisible();
+  await expect(
+    page
+      .getByRole("row", { name: /Comfort Adjei/ })
+      .getByText("Head teacher")
+      .filter({ visible: true }),
+  ).toBeVisible();
 });

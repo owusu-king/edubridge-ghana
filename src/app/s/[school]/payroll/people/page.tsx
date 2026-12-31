@@ -24,13 +24,7 @@ export default async function SalariesPage({ params }: { params: Promise<{ schoo
   const base = schoolPath(ctx.tenant.slug, "payroll/people");
 
   if (!people.length)
-    return (
-      <EmptyState
-        icon={<IdCard />}
-        title="No staff yet"
-        description="Add staff under Staff first; their salaries are set here."
-      />
-    );
+    return <EmptyState icon={<IdCard />} title="No staff yet" description="Add staff under Staff first." />;
   return (
     <TableFrame>
       <Table>

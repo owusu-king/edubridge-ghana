@@ -49,9 +49,7 @@ export function ChildFacts({ currency, child }: { currency: string; child: Child
   return (
     <ul className="space-y-1 text-sm text-ink-2">
       {child.overduePesewas > 0 && (
-        <li className="font-medium text-critical">
-          {formatMoney(child.overduePesewas, currency)} overdue on the payment plan
-        </li>
+        <li className="font-medium text-critical">{formatMoney(child.overduePesewas, currency)} overdue</li>
       )}
       {child.nextDue && (
         <li>

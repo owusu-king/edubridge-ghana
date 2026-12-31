@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, openStudentTab, signIn } from "./helpers";
 
 /** Bills whatever is outstanding this term (other specs add students; earlier runs may leave reversals). */
 async function billOutstanding(page: Page) {
@@ -17,6 +17,7 @@ async function openStudent(page: Page, name: string) {
   await page.goto(`${SCHOOL.path}/students?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await openStudentTab(page, "Fees");
 }
 
 test("the head teacher sees billing progress and a student's statement, read-only", async ({ page }) => {
@@ -24,7 +25,7 @@ test("the head teacher sees billing progress and a student's statement, read-onl
   await page.goto(`${SCHOOL.path}/fees`);
   await expect(page.getByRole("heading", { name: "Billing" })).toBeVisible();
   // Other specs add students, so counts vary between runs.
-  await expect(page.getByText(/\d+ of \d+ students billed for Term 1, 2026\/2027\./)).toBeVisible();
+  await expect(page.getByText(/^\d+ of \d+$/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Bill / })).toHaveCount(0);
 
   // Esi is not touched by other specs; Basic 4 pays GH₵1,140.00.

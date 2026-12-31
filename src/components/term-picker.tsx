@@ -1,35 +1,35 @@
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import type { Route } from "next";
+import type { ReactNode } from "react";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
 import type { TermOption } from "@/web/terms";
 
-/** Chooses the term shown (a plain GET form, so it works before scripts load). */
+/** Chooses the term a page shows, at once. `children` are other choices made with it (whose lessons). */
 export function TermPicker({
+  action,
+  view,
   terms,
   termId,
-  id = "term-picker",
+  children,
 }: {
+  action: Route;
+  /** The page's open view, kept while the term changes. */
+  view?: string;
   terms: TermOption[];
   termId: string;
-  id?: string;
+  children?: ReactNode;
 }) {
   return (
-    <form method="get" className="flex items-end gap-2" aria-label="Choose term">
-      <div className="space-y-1.5">
-        <label htmlFor={id} className="block text-sm font-medium text-ink">
-          Term
-        </label>
-        <Select id={id} name="term" defaultValue={termId} className="min-w-56">
-          {terms.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-              {t.isCurrent ? " (current)" : ""}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <button type="submit" className={buttonStyles("secondary")}>
-        Show
-      </button>
-    </form>
+    <FilterForm action={action} label="Choose what to show">
+      {view && <input type="hidden" name="view" value={view} />}
+      <FilterSelect name="term" label="Term" value={termId} className="max-sm:basis-full sm:min-w-52">
+        {terms.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+            {t.isCurrent ? " (current)" : ""}
+          </option>
+        ))}
+      </FilterSelect>
+      {children}
+    </FilterForm>
   );
 }

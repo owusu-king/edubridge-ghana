@@ -40,8 +40,7 @@ export function PaymentPlanView({
         )}
       </div>
       <p className="text-sm text-ink-2">
-        {formatMoney(p.paidPesewas, currency)} paid towards it, {formatMoney(p.remainingPesewas, currency)} to
-        go
+        {formatMoney(p.paidPesewas, currency)} paid, {formatMoney(p.remainingPesewas, currency)} to go
         {p.overduePesewas > 0 && (
           <span className="font-medium text-critical">
             , {formatMoney(p.overduePesewas, currency)} overdue

@@ -16,9 +16,8 @@ export default function VerifyPage() {
         <div>
           <h1 className="font-display text-2xl font-medium tracking-tight">Check a learner record</h1>
           <p className="mt-2 text-base text-ink-2">
-            Schools on EduBridge give families and other schools a signed record of a child&apos;s classes,
-            report cards and attendance. Check one here: it shows who issued it and whether it has been
-            changed or withdrawn. The file is checked, not kept.
+            See who issued a learner record and whether it was changed or withdrawn. The file is checked, not
+            kept.
           </p>
         </div>
         <VerifyForm action={verifyRecordAction} />

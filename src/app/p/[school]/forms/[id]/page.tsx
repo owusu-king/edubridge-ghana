@@ -40,8 +40,8 @@ export default async function ParentConsentFormPage({
           {form.cancelled
             ? "The school cancelled this form."
             : form.open
-              ? `Please answer by the end of ${formatCalendarDate(form.deadline)}.`
-              : `Answers closed on ${formatCalendarDate(form.deadline)}. Contact the school to change an answer.`}
+              ? `Answer by ${formatCalendarDate(form.deadline)}.`
+              : `Closed on ${formatCalendarDate(form.deadline)}. Contact the school to change an answer.`}
         </p>
       </div>
 
@@ -91,9 +91,8 @@ export default async function ParentConsentFormPage({
       </ul>
 
       <p className="text-sm text-ink-3">
-        Your answer is sent to {form.schoolName} with the time and the number you signed in with,{" "}
-        {formatPhone(phone)}. Any guardian of the child can answer; the latest answer counts until the
-        deadline.
+        {form.schoolName} receives your answer with the time and your number, {formatPhone(phone)}. Any
+        guardian can answer; the latest answer counts until the deadline.
       </p>
     </div>
   );

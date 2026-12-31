@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { FormMessage } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { DateInput } from "@/components/ui/date-field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Disclosure } from "@/components/ui/disclosure";
 import { FormDialog } from "@/components/ui/form-dialog";
 import {
@@ -84,7 +85,7 @@ function DetailFields({
         )}
       </Field>
       <Field label="Date of birth" error={e.dateOfBirth}>
-        {(p) => <Input {...p} name="dateOfBirth" type="date" defaultValue={v("dateOfBirth")} />}
+        {(p) => <DateInput birthday {...p} name="dateOfBirth" defaultValue={v("dateOfBirth")} />}
       </Field>
       <Field label="Phone" error={e.phone}>
         {(p) => <Input {...p} name="phone" type="tel" inputMode="tel" defaultValue={v("phone")} />}
@@ -99,11 +100,7 @@ function DetailFields({
       <Field label="Address" error={e.address}>
         {(p) => <Input {...p} name="address" maxLength={300} defaultValue={v("address")} />}
       </Field>
-      <Field
-        label="Qualifications"
-        description="For example certificates and teaching licence."
-        error={e.qualifications}
-      >
+      <Field label="Qualifications" description="Certificates and teaching licence." error={e.qualifications}>
         {(p) => (
           <Textarea
             {...p}
@@ -249,7 +246,7 @@ export function AddStaffDialog({
       trigger="Add staff"
       triggerVariant="primary"
       title="Add a staff member"
-      description="Anyone who works at the school, with or without an EduBridge account. A staff number is given."
+      description="No EduBridge account needed. A staff number is given."
       submitLabel="Add staff member"
       size="lg"
       action={action}
@@ -260,13 +257,7 @@ export function AddStaffDialog({
           <EmploymentFields state={state} options={options} />
           <Field label="Started" error={state.fieldErrors?.startedOn}>
             {(p) => (
-              <Input
-                {...p}
-                name="startedOn"
-                type="date"
-                defaultValue={state.values?.startedOn ?? today}
-                required
-              />
+              <DateInput {...p} name="startedOn" defaultValue={state.values?.startedOn ?? today} required />
             )}
           </Field>
         </div>
@@ -297,20 +288,19 @@ const EMPLOYMENT_COPY = {
   changed: {
     trigger: "Change employment",
     title: "Change employment",
-    description:
-      "A new position, department, campus or type of employment, from a date. The history is kept.",
+    description: "From a date. The history is kept.",
     submit: "Save change",
   },
   left: {
     trigger: "Record leaving",
     title: "Record leaving",
-    description: "The last working day and why. Their records are kept, and they can return later.",
+    description: "Last working day and reason. Records are kept.",
     submit: "Record leaving",
   },
   returned: {
     trigger: "Record return",
     title: "Record their return",
-    description: "The first working day back and their employment from then.",
+    description: "First day back and new employment.",
     submit: "Record return",
   },
 } as const;
@@ -353,10 +343,9 @@ export function EmploymentDialog({
           )}
           <Field label={kind === "left" ? "Last working day" : "From"} error={state.fieldErrors?.effectiveOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
                 name="effectiveOn"
-                type="date"
                 defaultValue={state.values?.effectiveOn ?? today}
                 required
               />
@@ -389,7 +378,7 @@ export function LinkMemberDialog({
     <FormDialog
       trigger={current ? "Change account" : "Link an account"}
       title="EduBridge account"
-      description="The member's account at this school, so they can ask for their own leave. One staff record per member."
+      description="So they can ask for leave themselves. One staff record per member."
       submitLabel="Save"
       action={action}
     >
@@ -423,8 +412,9 @@ export function RecordLeaveDialog({
   return (
     <FormDialog
       trigger="Record leave"
+      triggerVariant="primary"
       title="Record leave"
-      description="Approved as you record it. Days are working days, Monday to Friday, less the school's holidays."
+      description="Approved at once. Counts Monday to Friday, without school holidays."
       submitLabel="Record leave"
       action={action}
     >
@@ -462,14 +452,10 @@ export function LeaveFields({
         )}
       </Field>
       <Field label="First day" error={e.startsOn}>
-        {(p) => (
-          <Input {...p} name="startsOn" type="date" defaultValue={state.values?.startsOn ?? today} required />
-        )}
+        {(p) => <DateInput {...p} name="startsOn" defaultValue={state.values?.startsOn ?? today} required />}
       </Field>
       <Field label="Last day" error={e.endsOn}>
-        {(p) => (
-          <Input {...p} name="endsOn" type="date" defaultValue={state.values?.endsOn ?? today} required />
-        )}
+        {(p) => <DateInput {...p} name="endsOn" defaultValue={state.values?.endsOn ?? today} required />}
       </Field>
       <Field label="Reason" optional error={e.reason} className="sm:col-span-2">
         {(p) => (
@@ -479,7 +465,7 @@ export function LeaveFields({
       {confirm && e.confirmOverBalance && (
         <label className="flex items-start gap-2 text-base text-ink sm:col-span-2">
           <input type="checkbox" name="confirmOverBalance" className="mt-1 size-4 accent-accent" />
-          <span>Record it beyond the year&apos;s allowance</span>
+          <span>Allow beyond the year&apos;s allowance</span>
         </label>
       )}
     </div>
@@ -487,25 +473,21 @@ export function LeaveFields({
 }
 
 /** Adds a department or position by name. */
-export function AddNameForm({ action, label }: { action: Action; label: string }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
+export function AddNameDialog({ action, what, example }: { action: Action; what: string; example: string }) {
   return (
-    <form action={formAction} className="flex flex-wrap items-start gap-3" noValidate>
-      <Field label={label} error={state.fieldErrors?.name} className="min-w-0 grow basis-56 sm:max-w-xs">
-        {(p) => (
-          <Input
-            {...p}
-            name="name"
-            maxLength={80}
-            required
-            defaultValue={state.status === "error" ? state.values?.name : undefined}
-          />
-        )}
-      </Field>
-      <Button type="submit" variant="secondary" className={besideField} pending={pending}>
-        Add
-      </Button>
-    </form>
+    <FormDialog
+      trigger={`Add ${what}`}
+      triggerVariant="primary"
+      title={`Add a ${what}`}
+      submitLabel="Add"
+      action={action}
+    >
+      {(state) => (
+        <Field label="Name" description={example} error={state.fieldErrors?.name}>
+          {(p) => <Input {...p} name="name" maxLength={80} required defaultValue={state.values?.name} />}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
 
@@ -518,11 +500,10 @@ export function LeaveTypeDialog({
 }) {
   return (
     <FormDialog
-      trigger={values ? "Edit" : "Add a leave type"}
-      triggerSize={values ? "sm" : "md"}
-      triggerLabel={values ? `Edit ${values.name}` : undefined}
+      trigger="Add leave type"
+      triggerVariant="primary"
       title={values ? `Edit ${values.name}` : "Add a leave type"}
-      description="Changing the days a year changes balances from now on; leave already approved stays as it is."
+      description="Changes balances from now on; approved leave stays."
       submitLabel="Save"
       action={action}
     >
@@ -637,73 +618,76 @@ export function StaffAttendanceSheet({
           ))}
         </ul>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-3">
-          {unmarked ? `${unmarked} not marked yet.` : "Everyone is marked."} {changed.length} to save.
-        </p>
-        <div className="flex gap-2">
-          {unmarked > 0 && (
-            <Button variant="secondary" onClick={markAll}>
-              Mark the rest present
-            </Button>
-          )}
-          <Button variant="primary" onClick={submit} pending={pending} disabled={!changed.length}>
-            Save
-          </Button>
-        </div>
-      </div>
-      <ul className="divide-y divide-line border-y border-line">
-        {rows.map((r) => (
-          <li
-            key={r.staffId}
-            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0">
-              <p className="text-base text-ink">{r.name}</p>
-              <p className="text-sm text-ink-3">
-                {[r.staffNumber, r.position].filter(Boolean).join(" · ")}
-                {r.mark && !r.onLeave ? ` · marked by ${r.mark.by}` : ""}
-              </p>
-            </div>
-            {r.onLeave ? (
-              <p className="text-sm text-ink-2">On leave: {r.onLeave}</p>
-            ) : (
-              <fieldset className="grid grid-cols-4 gap-1.5 sm:w-96">
-                <legend className="sr-only">{r.name}</legend>
-                {STAFF_ATTENDANCE_MARKS.map((m) => (
-                  <label
-                    key={m}
-                    className={cn(
-                      "flex h-11 cursor-pointer items-center justify-center rounded-md border text-sm font-medium transition-colors select-none",
-                      "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent/40",
-                      marks[r.staffId] === m
-                        ? m === "present"
-                          ? "border-positive bg-positive-soft text-positive"
-                          : m === "late"
-                            ? "border-caution bg-caution-soft text-caution"
-                            : m === "absent"
-                              ? "border-critical bg-critical-soft text-critical"
-                              : "border-accent bg-accent-soft text-accent"
-                        : "border-line-strong bg-surface text-ink-2 hover:bg-subtle",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name={`mark-${r.staffId}`}
-                      value={m}
-                      checked={marks[r.staffId] === m}
-                      onChange={() => setMarks((all) => ({ ...all, [r.staffId]: m }))}
-                      aria-label={`${r.name}: ${STAFF_ATTENDANCE_LABELS[m]}`}
-                      className="sr-only"
-                    />
-                    {STAFF_ATTENDANCE_LABELS[m]}
-                  </label>
-                ))}
-              </fieldset>
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
+          <p className="text-sm text-ink-3 tabular-nums">
+            {unmarked ? `${unmarked} not marked` : "All marked"}
+            {changed.length > 0 && `, ${changed.length} to save`}
+          </p>
+          <div className="flex gap-2">
+            {unmarked > 0 && (
+              <Button variant="secondary" onClick={markAll}>
+                Rest present
+              </Button>
             )}
-          </li>
-        ))}
-      </ul>
+            <Button variant="primary" onClick={submit} pending={pending} disabled={!changed.length}>
+              Save
+            </Button>
+          </div>
+        </div>
+        <ul className="divide-y divide-line">
+          {rows.map((r) => (
+            <li
+              key={r.staffId}
+              className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            >
+              <div className="min-w-0">
+                <p className="text-base font-medium text-ink">{r.name}</p>
+                <p className="text-sm text-ink-3">
+                  {[r.staffNumber, r.position].filter(Boolean).join(" · ")}
+                  {r.mark && !r.onLeave ? ` · marked by ${r.mark.by}` : ""}
+                </p>
+              </div>
+              {r.onLeave ? (
+                <p className="text-sm text-ink-2">On leave: {r.onLeave}</p>
+              ) : (
+                <fieldset className="grid grid-cols-4 gap-1.5 sm:w-96">
+                  <legend className="sr-only">{r.name}</legend>
+                  {STAFF_ATTENDANCE_MARKS.map((m) => (
+                    <label
+                      key={m}
+                      className={cn(
+                        "flex h-control cursor-pointer items-center justify-center rounded-md border text-sm font-medium transition-colors select-none",
+                        "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent/40",
+                        marks[r.staffId] === m
+                          ? m === "present"
+                            ? "border-positive bg-positive-soft text-positive"
+                            : m === "late"
+                              ? "border-caution bg-caution-soft text-caution"
+                              : m === "absent"
+                                ? "border-critical bg-critical-soft text-critical"
+                                : "border-accent bg-accent-soft text-accent"
+                          : "border-line-strong bg-surface text-ink-2 hover:bg-subtle",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={`mark-${r.staffId}`}
+                        value={m}
+                        checked={marks[r.staffId] === m}
+                        onChange={() => setMarks((all) => ({ ...all, [r.staffId]: m }))}
+                        aria-label={`${r.name}: ${STAFF_ATTENDANCE_LABELS[m]}`}
+                        className="sr-only"
+                      />
+                      {STAFF_ATTENDANCE_LABELS[m]}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

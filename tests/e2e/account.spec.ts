@@ -20,7 +20,7 @@ test("an owner's account security journey", async ({ browser }) => {
   await page.goto(invitePath);
   await page.getByLabel("Full name").fill("Owner Secure");
   await page.getByLabel("Password").fill("first-strong-password");
-  await page.getByRole("button", { name: "Create account and join" }).click();
+  await page.getByRole("button", { name: "Join" }).click();
 
   // The default policy requires owners to set up two-step verification before entering the school.
   await expect(page).toHaveURL("/account/security?required=school");
@@ -30,7 +30,7 @@ test("an owner's account security journey", async ({ browser }) => {
   await page.reload();
   await expect(page.getByText("10 of 10 recovery codes left.")).toBeVisible();
   await page.goto(`/s/${slug}`);
-  await expect(page.getByRole("heading", { level: 1, name: `Secure School ${id}` })).toBeVisible();
+  await expect(page.getByRole("banner").getByText(`Secure School ${id}`)).toBeVisible();
 
   // Change password from the account's Security page.
   await page.goto("/account/security");
@@ -51,7 +51,7 @@ test("an owner's account security journey", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Two-step verification" })).toBeVisible();
   await page.getByLabel("Verification code").fill("000000");
   await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page.getByText("That code is not valid.")).toBeVisible();
+  await expect(page.getByText("Incorrect code.")).toBeVisible();
   await page.getByLabel("Verification code").fill(recoveryCodes[0]!);
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).not.toHaveURL(/\/login/);
@@ -64,13 +64,13 @@ test("an owner's account security journey", async ({ browser }) => {
   // Wait for the new page so the sign-in form's Email field is not filled by mistake.
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByText("If an account matches")).toBeVisible();
   const resetPath = linkPath((await waitForMessage(email, /reset-password/)).text);
   await page.goto(resetPath);
   await page.getByLabel("New password").fill("third-strong-password");
-  await page.getByRole("button", { name: "Set new password" }).click();
-  await expect(page.getByText("Your password has been changed.")).toBeVisible();
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByText("Password changed.")).toBeVisible();
   await page.goto(resetPath);
   await expect(page.getByRole("heading", { name: "Link expired" })).toBeVisible();
 
@@ -98,6 +98,6 @@ test("the two-step page cannot be used without a pending sign-in", async ({ page
 test("password reset does not reveal whether an account exists", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(`unknown-${randomUUID().slice(0, 8)}@example.test`);
-  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByText("If an account matches")).toBeVisible();
 });

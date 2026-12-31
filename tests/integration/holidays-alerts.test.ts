@@ -98,7 +98,7 @@ describe("school holidays", () => {
     ]);
     expect((await listHolidays(conn.app, s.teacher)).map((h) => h.name)).toEqual(["Mid-term break"]);
     expect((await listRegisters(conn.app, s.teacher, today)).lock).toBe(
-      "This day is a school holiday (Mid-term break). No register is taken.",
+      "School holiday (Mid-term break): no register.",
     );
     await expect(take(s, s.teacher, today, { [ama]: "present" })).rejects.toMatchObject({
       code: "register_locked",

@@ -89,12 +89,12 @@ export async function copyTimetableAction(
     if (result.lessons === 0)
       return {
         status: "success",
-        message: "Nothing was copied: every class already has lessons this term, or the other term has none.",
+        message: "Nothing copied: every class has lessons already, or the other term has none.",
       };
     revalidatePath(schoolPath(slug, "timetable"), "layout");
     return {
       status: "success",
-      message: `Copied ${result.lessons} ${result.lessons === 1 ? "lesson" : "lessons"} into ${result.classes} ${result.classes === 1 ? "class" : "classes"}.${result.skipped ? ` ${result.skipped} left out because the teacher was already teaching then.` : ""}`,
+      message: `Copied ${result.lessons} ${result.lessons === 1 ? "lesson" : "lessons"} into ${result.classes} ${result.classes === 1 ? "class" : "classes"}.${result.skipped ? ` ${result.skipped} skipped: teacher busy then.` : ""}`,
     };
   } catch (error) {
     return toFormError(error, formData);

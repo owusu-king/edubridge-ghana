@@ -11,7 +11,7 @@ let copy = "";
 test("the office adds a book, lends it, takes a reservation and returns it", async ({ page }) => {
   await signIn(page, "admin@example.test", `${SCHOOL.path}/library`);
   await page.goto(`${SCHOOL.path}/library`);
-  await page.getByRole("button", { name: "Add a book" }).click();
+  await page.getByRole("button", { name: "Add book" }).click();
   const add = page.getByRole("dialog", { name: "Add a book" });
   await add.getByLabel("Title").fill(book);
   await add.getByLabel(/Author/).fill("Ama Ata Aidoo");
@@ -48,7 +48,7 @@ test("the office adds a book, lends it, takes a reservation and returns it", asy
   await giveBack.getByRole("button", { name: "Return" }).click();
   const returnedToast = page.getByRole("status").filter({ hasText: `${copy} returned.` });
   await expect(returnedToast).toBeVisible();
-  await expect(returnedToast).toContainText("it is held for Esi Quaye");
+  await expect(returnedToast).toContainText("Keep aside for Esi Quaye");
 
   // Lent to Esi, which fulfils her reservation; then back again.
   await lend.getByLabel("Copy number").fill(copy);
@@ -63,9 +63,8 @@ test("a teacher finds the book in the catalogue but cannot lend", async ({ page 
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/library`);
   await page.goto(`${SCHOOL.path}/library`);
   await page.getByLabel("Title, author or ISBN").fill("Ama Ata Aidoo");
-  await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(page.getByRole("link", { name: book })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add a book" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add book" })).toHaveCount(0);
   await page.goto(`${SCHOOL.path}/library/loans`);
   await expect(page.getByRole("form", { name: "Lend a book" })).toHaveCount(0);
 });

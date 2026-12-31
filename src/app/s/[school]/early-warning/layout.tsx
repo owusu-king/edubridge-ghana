@@ -19,23 +19,21 @@ export default async function EarlyWarningLayout({
   if (!allowed(ctx, "early_warning.view")) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="space-y-6">
         <PageHeader
           title="Early warning"
-          description="Students who may need support, from this term's registers and report cards. The records show what happened; a teacher decides what it means. Never shown to families or students."
-          bordered={false}
+          description="Never shown to families or students."
+          help="Students who may need support, from registers and report cards. A record is not a judgement: a teacher decides what it means."
         />
-        <div>
-          <SubNav
-            label="Early warning"
-            items={[
-              { label: "Indicators", href: schoolPath(slug, "early-warning") },
-              { label: "Support plans", href: schoolPath(slug, "early-warning/plans") },
-              { label: "Rules", href: schoolPath(slug, "early-warning/rules") },
-            ]}
-          />
-        </div>
+        <SubNav
+          label="Early warning"
+          items={[
+            { label: "Indicators", href: schoolPath(slug, "early-warning") },
+            { label: "Support plans", href: schoolPath(slug, "early-warning/plans") },
+            { label: "Rules", href: schoolPath(slug, "early-warning/rules") },
+          ]}
+        />
       </div>
       {children}
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SettingRow } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { getVerifiedPhone } from "@/server/auth/phone";
 import { db } from "@/server/db/client";
 import { requireUser } from "@/web/auth";
@@ -17,24 +17,18 @@ export default async function AccountPage() {
   const phone = await getVerifiedPhone(db(), user.id);
   const publicKey = pushPublicKey();
   return (
-    <div className="divide-y divide-line">
-      <SettingRow
-        title="Name"
-        description="How colleagues see you across EduBridge, in every school you belong to."
-      >
+    <SettingRows>
+      <SettingRow title="Name" description="Shown to colleagues in every school you belong to.">
         <ProfileForm name={user.name} />
       </SettingRow>
       <SettingRow
         title="Phone number"
-        description="Used for sign-in and account recovery by SMS. Enter it with the country code, or Ghanaian numbers as 024 123 4567."
+        description="For sign-in and SMS recovery. Include the country code, or use 024 123 4567."
       >
         <PhoneSection phone={phone} />
       </SettingRow>
       {publicKey && (
-        <SettingRow
-          title="Notifications"
-          description="Be told on this device when something needs you. Each device is set separately."
-        >
+        <SettingRow title="Notifications" description="For this device only.">
           <PushToggle
             audience="staff"
             framed={false}
@@ -44,6 +38,6 @@ export default async function AccountPage() {
           />
         </SettingRow>
       )}
-    </div>
+    </SettingRows>
   );
 }

@@ -81,7 +81,7 @@ describe("what a plan includes", () => {
     expect(allowed(off.head, "assessment.enter")).toBe(true);
     await expect(listRegisters(conn.app, off.head, today)).rejects.toMatchObject({
       code: "feature_not_included",
-      message: "Attendance is not included in this school's plan. Ask EduBridge to add it.",
+      message: "Attendance is not in this school's plan. Ask EduBridge to add it.",
     });
     await expect(sendFeeReminders(conn.app, off.bursar, { studentIds: [ama.id] })).rejects.toMatchObject({
       code: "feature_not_included",

@@ -102,6 +102,6 @@ describe("staff permissions and read-only access (HR-05, ENT-08)", () => {
     expect(() => assertAllowed(readOnly, "leave.request")).toThrow("Staff and HR has ended for this school");
     const off = { ...owner, features: withoutHr, modules: { staff_hr: { state: "off" as const } } };
     expect(allowed(off, "staff.view")).toBe(false);
-    expect(() => assertAllowed(off, "staff.view")).toThrow("is not included in this school's plan");
+    expect(() => assertAllowed(off, "staff.view")).toThrow("is not in this school's plan");
   });
 });

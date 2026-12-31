@@ -38,11 +38,11 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-ink/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in dark:bg-canvas/70" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <RadixDialog.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[min(calc(100dvh-2rem),44rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
-            "overflow-hidden rounded-lg border border-line bg-surface shadow-overlay focus:outline-none",
+            "overflow-hidden rounded-lg border border-line bg-raised shadow-overlay focus:outline-none",
             "data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
             size === "lg" ? "w-[min(38rem,calc(100vw-2rem))]" : "w-[min(28rem,calc(100vw-2rem))]",
           )}

@@ -27,15 +27,13 @@ export default async function LoansPage({ params }: { params: Promise<{ school: 
   const overdue = loans.filter((l) => l.daysLate > 0).length;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {manage && (
-        <Section title="Desk" description="Type or scan the number written in the book.">
-          <DeskForms
-            lend={lendAction.bind(null, slug)}
-            giveBack={returnByNumberAction.bind(null, slug)}
-            borrowers={borrowers}
-          />
-        </Section>
+        <DeskForms
+          lend={lendAction.bind(null, slug)}
+          giveBack={returnByNumberAction.bind(null, slug)}
+          borrowers={borrowers}
+        />
       )}
 
       <Section
@@ -88,7 +86,7 @@ export default async function LoansPage({ params }: { params: Promise<{ school: 
                       )}
                     </TD>
                     {manage && (
-                      <TD className="text-right">
+                      <TD className="w-px py-1.5 text-right">
                         <LoanActions
                           copy={l.copy}
                           returnAction={returnAction.bind(null, slug, l.id)}

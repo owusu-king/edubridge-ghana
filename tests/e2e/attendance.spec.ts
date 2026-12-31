@@ -28,7 +28,7 @@ test("a teacher takes the register, loses the connection, keeps working, and it 
   await page.goto(`${SCHOOL.path}/attendance`);
   await expect(page.getByRole("link", { name: "Basic 4B" })).toHaveCount(0);
   // Today's registers are saved on the device for offline use.
-  await expect(page.getByText("Today's registers are saved on this device")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Today's registers also open offline.")).toBeVisible({ timeout: 15_000 });
 
   await openTodaysRegister(page);
   for (const name of ["Akua Owusu", "Kwame Mensah", "Yaw Darko", "Abena Asante"])
@@ -38,7 +38,7 @@ test("a teacher takes the register, loses the connection, keeps working, and it 
   await page.getByRole("button", { name: "Save register" }).click();
   await expect(page.getByText("Register saved.")).toBeVisible();
   // The copy that opens offline is brought up to date after saving.
-  await expect(page.getByText(/^Saved on this device at/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Saved at .* opens offline/)).toBeVisible({ timeout: 15_000 });
 
   // No connection: the page still opens (from the service worker) and marks are kept on the device.
   await context.setOffline(true);
@@ -47,7 +47,7 @@ test("a teacher takes the register, loses the connection, keeps working, and it 
   await expect(page.getByText("No connection.")).toBeVisible();
   await mark(page, "Abena Asante", "Late");
   await page.getByRole("button", { name: "Save register" }).click();
-  await expect(page.getByText("1 mark is kept on this device, not sent yet")).toBeVisible();
+  await expect(page.getByText("1 mark is waiting to send until you reconnect.")).toBeVisible();
   await expect(page.getByText("Not sent yet", { exact: true })).toBeVisible();
 
   // Back online: it is sent without anyone doing anything.
@@ -70,7 +70,7 @@ test("a change made offline that clashes with someone else's is shown for the te
   await context.setOffline(true);
   await mark(page, "Kwame Mensah", "Absent");
   await page.getByRole("button", { name: "Save register" }).click();
-  await expect(page.getByText("1 mark is kept on this device, not sent yet")).toBeVisible();
+  await expect(page.getByText("1 mark is waiting to send until you reconnect.")).toBeVisible();
 
   // Meanwhile the head teacher, at the office, marks Kwame late.
   const office = await browser.newContext();

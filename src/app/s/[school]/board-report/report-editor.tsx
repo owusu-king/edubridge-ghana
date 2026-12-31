@@ -14,7 +14,7 @@ type Draft = (
 >;
 
 /**
- * The board report (R5-5, DRF-03): a draft around the Command Center figures, which the Proprietor edits and
+ * The board report (R5-5, DRF-03): a draft around Home figures, which the Proprietor edits and
  * downloads with the board summary as one PDF. The figures in it were put in by EduBridge, not written by the AI.
  */
 export function ReportEditor({
@@ -37,7 +37,7 @@ export function ReportEditor({
   const [draftId, setDraftId] = useState("");
   const [unchecked, setUnchecked] = useState<string[]>([]);
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       {available ? (
         <Button
           type="button"
@@ -56,24 +56,18 @@ export function ReportEditor({
           {text ? "Draft again" : "Draft the report"}
         </Button>
       ) : (
-        <p className="text-base text-ink-2">
-          Drafting is not available: {unavailableMessage} You can still write the report yourself below.
+        <p className="text-sm text-ink-3">
+          Drafting is unavailable: {unavailableMessage} You can still write it below.
         </p>
       )}
       {unchecked.length > 0 && (
-        <Alert tone="info">
-          The draft contains figures that are not from the Command Center: {unchecked.join(", ")}. Check or
-          remove them.
-        </Alert>
+        <Alert tone="info">Figures not from Home: {unchecked.join(", ")}. Check or remove them.</Alert>
       )}
       <form method="post" action={downloadUrl} className="space-y-4">
         <input type="hidden" name="term" value={termId} />
         {campusId && <input type="hidden" name="campus" value={campusId} />}
         <input type="hidden" name="draftId" value={draftId} />
-        <Field
-          label="Report"
-          description="Edit it as you wish. Figures in a draft come from the Command Center; the summary of figures is printed after the report."
-        >
+        <Field label="Report" description="The figures from Home are printed after your text.">
           {(p) => (
             <Textarea
               {...p}

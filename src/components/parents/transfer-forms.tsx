@@ -30,7 +30,7 @@ export function ConsentButtons({
           <button
             type="submit"
             disabled={allowing || refusing}
-            className={`${buttonClass} bg-accent text-white hover:bg-accent/90`}
+            className={`${buttonClass} bg-action text-on-action hover:bg-action-hover`}
             aria-label={`Allow the records of ${child} to be sent`}
           >
             Allow
@@ -85,8 +85,8 @@ export function MoveSchoolForm({
         </select>
       </label>
       <p className="text-sm text-ink-3">
-        By sending this you agree that {child}&apos;s records (classes, report cards, attendance and
-        guardians) are sent to the new school once this school approves.
+        You agree that {child}&apos;s records (classes, report cards, attendance and guardians) go to the new
+        school once this school approves.
       </p>
       <button
         type="submit"

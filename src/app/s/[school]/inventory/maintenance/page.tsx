@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Wrench } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -35,25 +35,32 @@ export default async function MaintenancePage({ params }: { params: Promise<{ sc
   const [requests, assets] = await Promise.all([listMaintenance(db(), ctx), listAssetChoices(db(), ctx)]);
   const open = requests.filter((r) => r.status === "open" || r.status === "in_progress").length;
 
+  const report = (
+    <MaintenanceDialog
+      action={reportMaintenanceAction.bind(null, slug)}
+      assets={assets.map((a) => ({
+        id: a.id,
+        label: [`${a.tag} · ${a.name}`, a.location].filter(Boolean).join(", "),
+      }))}
+    />
+  );
+
   return (
-    <Section
-      title={all ? "Maintenance" : "Your reports"}
-      description={requests.length ? (open ? `${open} not done yet.` : "All done.") : undefined}
-      aside={
-        <MaintenanceDialog
-          action={reportMaintenanceAction.bind(null, slug)}
-          assets={assets.map((a) => ({
-            id: a.id,
-            label: [`${a.tag} · ${a.name}`, a.location].filter(Boolean).join(", "),
-          }))}
-        />
-      }
-    >
+    <div className="space-y-6">
+      {requests.length > 0 && (
+        <PageBar actions={report}>
+          <p className="text-sm text-ink-3">
+            {all ? "" : "Your reports: "}
+            {open ? `${open} not done yet` : "all done"}
+          </p>
+        </PageBar>
+      )}
       {requests.length === 0 ? (
         <EmptyState
           icon={<Wrench />}
           title="Nothing reported"
-          description="Report a broken window, a leaking tap or a faulty projector, and follow it until it is fixed."
+          description="Report a broken window or faulty projector and follow the repair."
+          action={report}
         />
       ) : (
         <TableFrame>
@@ -77,9 +84,11 @@ export default async function MaintenancePage({ params }: { params: Promise<{ sc
                     >
                       {r.reference} · {r.title}
                     </Link>
-                    <span className="block text-sm text-ink-3">
-                      {[r.location, r.asset].filter(Boolean).join(" · ") || " "}
-                    </span>
+                    {(r.location || r.asset) && (
+                      <span className="block text-sm text-ink-3">
+                        {[r.location, r.asset].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
                   </TD>
                   <TD>
                     <StatusText tone={STATUS_TONE[r.status]}>
@@ -106,6 +115,6 @@ export default async function MaintenancePage({ params }: { params: Promise<{ sc
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

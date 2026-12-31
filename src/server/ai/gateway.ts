@@ -40,9 +40,7 @@ export class AiUnavailableError extends DomainError<AiErrorCode> {}
 
 /** Visitors trying the demo school never reach the AI provider: every call costs money. */
 const demoBlocked = (ctx: TenantContext) =>
-  ctx.demoVisitor
-    ? new AiUnavailableError("ai_demo", "AI features are switched off for visitors to the demo school.")
-    : null;
+  ctx.demoVisitor ? new AiUnavailableError("ai_demo", "AI is off in the demo school.") : null;
 
 const scope = (ctx: TenantContext) => ({
   tenantId: ctx.tenant.id,
@@ -122,12 +120,12 @@ export function limitReached(
   if (c.platformTokens >= limits.platformMonthlyTokens)
     return new AiUnavailableError(
       "ai_limit_platform",
-      `EduBridge's AI allowance for this month is used up. It starts again on ${resets}.`,
+      `EduBridge's AI allowance is used up. It resets on ${resets}.`,
     );
   if (c.schoolTokens >= limits.schoolMonthlyTokens)
     return new AiUnavailableError(
       "ai_limit_school",
-      `This school's AI allowance for this month is used up. It starts again on ${resets}.`,
+      `This school's AI allowance is used up. It resets on ${resets}.`,
     );
   if (c.userTokensToday >= limits.userDailyTokens)
     return new AiUnavailableError(
@@ -137,10 +135,7 @@ export function limitReached(
   if (newRequest && c.userRequestsMinute >= limits.userPerMinute)
     return new AiUnavailableError("ai_limit_minute", "You are asking quickly. Wait a minute and try again.");
   if (newRequest && c.userRequestsHour >= limits.userPerHour)
-    return new AiUnavailableError(
-      "ai_limit_hour",
-      "You have reached the hourly limit for AI requests. Try again within the hour.",
-    );
+    return new AiUnavailableError("ai_limit_hour", "Hourly AI limit reached. Try again within the hour.");
   return null;
 }
 

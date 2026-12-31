@@ -40,7 +40,7 @@ export async function reportConcernAction(
     revalidatePath(base(slug));
     return {
       status: "success",
-      message: `Thank you. Your report ${reference} has gone to the school's safeguarding leads.`,
+      message: `Thank you. Report ${reference} was sent to the safeguarding leads.`,
     };
   } catch (error) {
     return toFormError(error, formData);
@@ -178,5 +178,5 @@ export async function endLeadAction(slug: string, leadId: string, _prev: FormSta
     return toFormError(error);
   }
   revalidatePath(schoolPath(slug, "settings/safeguarding"));
-  return { status: "success", message: "Ended. They no longer see any case." };
+  return { status: "success", message: "Ended. They can no longer see cases." };
 }

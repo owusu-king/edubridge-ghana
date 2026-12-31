@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { InviteLinkPanel, type InviteLink } from "@/components/ui/invite-link";
+import { RowMenu } from "@/components/ui/row-menu";
 import type { FormState } from "@/web/forms";
 
 type Action<T = undefined> = (prev: FormState<T>, formData: FormData) => Promise<FormState<T>>;
@@ -116,7 +117,7 @@ export function InviteMemberDialog({
           if (!o) setKey((k) => k + 1); // fresh form next time
         }}
         title="Invite a member"
-        description="They receive a single-use link to join this school."
+        description="They get a single-use link."
       >
         <InviteForm
           key={key}
@@ -217,26 +218,21 @@ export function MemberActions({
   const close = () => setDialog(null);
   return (
     <>
-      {canEdit && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setDialog("edit")}
-          aria-label={`Edit access for ${name}`}
-        >
-          Edit
-        </Button>
-      )}
-      {canChangeStatus && (
-        <Button
-          variant={status === "active" ? "danger-outline" : "ghost"}
-          size="sm"
-          onClick={() => setDialog("status")}
-          aria-label={`${status === "active" ? "Suspend" : "Reactivate"} ${name}`}
-        >
-          {status === "active" ? "Suspend" : "Reactivate"}
-        </Button>
-      )}
+      <RowMenu
+        label={`More actions for ${name}`}
+        items={[
+          ...(canEdit ? [{ label: "Edit access", onSelect: () => setDialog("edit") }] : []),
+          ...(canChangeStatus
+            ? [
+                {
+                  label: status === "active" ? "Suspend" : "Reactivate",
+                  danger: status === "active",
+                  onSelect: () => setDialog("status"),
+                },
+              ]
+            : []),
+        ]}
+      />
       {dialog === "edit" && (
         <Dialog open onOpenChange={(o) => !o && close()} title={`Edit access for ${name}`}>
           <EditForm
@@ -255,8 +251,8 @@ export function MemberActions({
           title={status === "active" ? `Suspend ${name}?` : `Reactivate ${name}?`}
           description={
             status === "active"
-              ? "They lose access to this school on their next action. Their records and history are kept."
-              : "They regain access with their previous roles."
+              ? "They lose access at once. Their records are kept."
+              : "They regain their previous roles."
           }
         >
           <ConfirmForm
@@ -356,28 +352,19 @@ export function InvitationActions({
   const close = () => setDialog(null);
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setDialog("link")}
-        aria-label={`New link for ${email}`}
-      >
-        New link
-      </Button>
-      <Button
-        variant="danger-outline"
-        size="sm"
-        onClick={() => setDialog("revoke")}
-        aria-label={`Revoke invitation for ${email}`}
-      >
-        Revoke
-      </Button>
+      <RowMenu
+        label={`More actions for ${email}`}
+        items={[
+          { label: "New link", onSelect: () => setDialog("link") },
+          { label: "Revoke", danger: true, onSelect: () => setDialog("revoke") },
+        ]}
+      />
       {dialog === "link" && (
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
           title={`New link for ${email}`}
-          description="The previous link stops working."
+          description="The old link stops working."
         >
           <ReissueForm action={reissue} onDone={close} />
         </Dialog>
@@ -387,7 +374,7 @@ export function InvitationActions({
           open
           onOpenChange={(o) => !o && close()}
           title={`Revoke invitation for ${email}?`}
-          description="The link stops working immediately."
+          description="The link stops working at once."
         >
           <ConfirmForm action={revoke} onDone={close} label="Revoke invitation" danger />
         </Dialog>
@@ -416,7 +403,7 @@ function ReissueForm({ action, onDone }: { action: Action<InviteLink>; onDone: (
           Cancel
         </Button>
         <Button type="submit" pending={pending}>
-          Create new link
+          New link
         </Button>
       </div>
     </form>

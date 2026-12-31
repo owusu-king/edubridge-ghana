@@ -18,13 +18,9 @@ export default async function AssessmentLayout({
   if (!allowed(ctx, "assessment.enter")) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="space-y-6 print:hidden">
-        <PageHeader
-          title="Assessment"
-          description="Scores, report cards and printing, class by class."
-          bordered={false}
-        />
+        <PageHeader title="Assessment" />
         <SubNav
           label="Assessment"
           items={[

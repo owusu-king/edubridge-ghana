@@ -1,9 +1,10 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
 import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { RowButtons } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -24,8 +25,7 @@ import {
 import {
   AcceptTransferDialog,
   ApproveTransferDialog,
-  CancelTransferDialog,
-  DeclineTransferDialog,
+  EndTransferMenu,
   ImportRecordDialog,
   RequestTransferDialog,
 } from "./transfer-forms";
@@ -62,15 +62,21 @@ export default async function TransfersPage({ params }: { params: Promise<{ scho
   const outgoing = rows.filter((r) => r.direction === "outgoing");
   const when = (d: Date) => formatDate(d, ctx.tenant.timezone);
 
+  const status = (r: TransferRow) => (
+    <>
+      <StatusText tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusText>
+      {r.declineReason && <span className="block text-sm text-ink-3">{r.declineReason}</span>}
+    </>
+  );
   const table = (list: TransferRow[], label: string) => (
     <TableFrame>
       <Table>
         <THead>
           <tr>
             <TH>Child</TH>
-            <TH>{label}</TH>
-            <TH>Started</TH>
-            <TH>Status</TH>
+            <TH className="hidden sm:table-cell">{label}</TH>
+            <TH className="hidden md:table-cell">Started</TH>
+            <TH className="hidden sm:table-cell">Status</TH>
             <TH>
               <span className="sr-only">Actions</span>
             </TH>
@@ -100,45 +106,47 @@ export default async function TransfersPage({ params }: { params: Promise<{ scho
                 <span className="block text-sm text-ink-3">
                   {r.requestedBy === "guardian" ? "Started by the family" : "Requested by the new school"}
                 </span>
+                {/* On a phone the school and the status sit under the name, clear of the row's buttons. */}
+                <span className="block space-y-0.5 text-sm text-ink-3 sm:hidden">
+                  <span className="block">{r.otherSchool}</span>
+                  {status(r)}
+                </span>
               </TD>
-              <TD>{r.otherSchool}</TD>
-              <TD className="whitespace-nowrap">{when(r.createdAt)}</TD>
-              <TD>
-                <StatusText tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusText>
-                {r.declineReason && <span className="block text-sm text-ink-3">{r.declineReason}</span>}
-              </TD>
-              <TD className="text-right">
-                <div className="flex justify-end gap-2">
-                  {r.direction === "outgoing" && r.status === "awaiting_origin" && (
-                    <>
-                      <DeclineTransferDialog
-                        action={declineTransferAction.bind(null, slug, r.id)}
-                        child={r.childName}
-                      />
-                      <ApproveTransferDialog
-                        action={approveTransferAction.bind(null, slug, r.id)}
-                        child={r.childName}
-                        balance={
-                          r.balancePesewas && r.balancePesewas > 0 ? showMoney(r.balancePesewas) : null
-                        }
-                      />
-                    </>
-                  )}
-                  {r.direction === "incoming" && r.status === "approved" && (
-                    <AcceptTransferDialog
-                      action={acceptTransferAction.bind(null, slug, r.id)}
+              <TD className="hidden sm:table-cell">{r.otherSchool}</TD>
+              <TD className="hidden whitespace-nowrap md:table-cell">{when(r.createdAt)}</TD>
+              <TD className="hidden sm:table-cell">{status(r)}</TD>
+              <TD className="w-px text-right">
+                {r.direction === "outgoing" && r.status === "awaiting_origin" && (
+                  <RowButtons>
+                    <ApproveTransferDialog
+                      action={approveTransferAction.bind(null, slug, r.id)}
                       child={r.childName}
-                      classes={classOptions}
+                      balance={r.balancePesewas && r.balancePesewas > 0 ? showMoney(r.balancePesewas) : null}
                     />
-                  )}
-                  {r.direction === "incoming" &&
-                    ["awaiting_consent", "awaiting_origin", "approved"].includes(r.status) && (
-                      <CancelTransferDialog
+                    <EndTransferMenu
+                      kind="decline"
+                      action={declineTransferAction.bind(null, slug, r.id)}
+                      child={r.childName}
+                    />
+                  </RowButtons>
+                )}
+                {r.direction === "incoming" &&
+                  ["awaiting_consent", "awaiting_origin", "approved"].includes(r.status) && (
+                    <RowButtons>
+                      {r.status === "approved" && (
+                        <AcceptTransferDialog
+                          action={acceptTransferAction.bind(null, slug, r.id)}
+                          child={r.childName}
+                          classes={classOptions}
+                        />
+                      )}
+                      <EndTransferMenu
+                        kind="withdraw"
                         action={cancelTransferAction.bind(null, slug, r.id)}
                         child={r.childName}
                       />
-                    )}
-                </div>
+                    </RowButtons>
+                  )}
               </TD>
             </TR>
           ))}
@@ -148,41 +156,36 @@ export default async function TransfersPage({ params }: { params: Promise<{ scho
   );
 
   return (
-    <div className="space-y-8">
-      <div>
-        <Link
-          href={schoolPath(slug, "students") as Route}
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Students
-        </Link>
-        <PageHeader
-          title="Transfers"
-          description="Children joining from or leaving for other schools, with their records. Records are signed, so the receiving school can check them; nothing moves without the family's consent."
-          bordered={false}
-          actions={
-            <>
-              <ImportRecordDialog action={importRecordAction.bind(null, slug)} classes={classOptions} />
-              <RequestTransferDialog action={requestTransferAction.bind(null, slug)} schools={schools} />
-            </>
-          }
-        />
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Transfers"
+        back={{ href: schoolPath(slug, "students"), label: "Students" }}
+        description="Nothing moves without the family's consent."
+        actions={
+          <>
+            <ImportRecordDialog action={importRecordAction.bind(null, slug)} classes={classOptions} />
+            <RequestTransferDialog action={requestTransferAction.bind(null, slug)} schools={schools} />
+          </>
+        }
+      />
       <Section title="Joining this school">
         {incoming.length === 0 ? (
           <EmptyState
             icon={<ArrowRightLeft />}
             title="No children joining"
-            description="When a family moves a child here, or you request a child's records, it appears here."
+            description="Transfer requests appear here."
           />
         ) : (
           table(incoming, "From")
         )}
       </Section>
-      <Section title="Leaving this school" description="Shown once the family has consented.">
+      <Section title="Leaving this school" description="Shown after the family consents.">
         {outgoing.length === 0 ? (
-          <p className="text-base text-ink-2">No children are moving to another school.</p>
+          <EmptyState
+            icon={<ArrowRightLeft />}
+            title="No children leaving"
+            description="Requests from other schools appear here."
+          />
         ) : (
           table(outgoing, "To")
         )}

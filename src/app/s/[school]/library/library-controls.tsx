@@ -4,8 +4,9 @@ import { useActionState, useState } from "react";
 import { RowButtons, RowMenu, useRowAction, type RowMenuItem } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Section } from "@/components/ui/layout";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FormError, SuccessToast } from "@/components/ui/toast";
+import { FormError, SuccessToast, toast } from "@/components/ui/toast";
 import type { FormState } from "@/web/forms";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -17,11 +18,11 @@ const val = (s: FormState) => s.values ?? {};
 function BorrowerSelect({ state, borrowers }: { state: FormState; borrowers: BorrowerOption[] }) {
   const groups = [...new Set(borrowers.map((b) => b.group))];
   return (
-    <Field label="Borrower" error={err(state).borrower}>
+    <Field label="Borrower" error={err(state).borrower} className="min-w-0 grow basis-48">
       {(p) => (
         <Select {...p} name="borrower" defaultValue={val(state).borrower ?? ""} required>
           <option value="" disabled>
-            Choose a student or member of staff
+            Choose a student or staff member
           </option>
           {groups.map((g) => (
             <optgroup key={g} label={g}>
@@ -57,10 +58,10 @@ export function TitleDialog({
 }) {
   return (
     <FormDialog
-      trigger={title ? "Edit" : "Add a book"}
+      trigger={title ? "Edit" : "Add book"}
       triggerVariant={title ? "secondary" : "primary"}
       title={title ? "Edit book" : "Add a book"}
-      description={title ? undefined : "Each copy gets a number (B0001, B0002, …): write it in the book."}
+      description={title ? undefined : "Write each copy's number (B0001, B0002, …) in the book."}
       submitLabel="Save"
       size="lg"
       action={action}
@@ -225,7 +226,7 @@ export function ReserveDialog({ action, borrowers }: { action: Action; borrowers
     <FormDialog
       trigger="Reserve"
       title="Reserve this book"
-      description="The next copy returned is held for them."
+      description="They get the next copy returned."
       submitLabel="Add to the queue"
       action={action}
     >
@@ -250,45 +251,66 @@ export function DeskForms({
   const [lent, lendAction, lending] = useActionState(lend, { status: "idle" } as FormState);
   const [back, backAction, returning] = useActionState(giveBack, { status: "idle" } as FormState);
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <form action={lendAction} className="space-y-4" noValidate aria-label="Lend a book">
-        <h3 className="text-base font-semibold text-ink">Lend</h3>
-        <FormError state={lent} />
-        <SuccessToast state={lent} />
-        <Field label="Copy number" error={err(lent).copy}>
-          {(p) => (
-            <Input
-              {...p}
-              name="copy"
-              maxLength={20}
-              placeholder="B0012"
-              autoComplete="off"
-              defaultValue={val(lent).copy}
-              required
-            />
-          )}
-        </Field>
-        <BorrowerSelect state={lent} borrowers={borrowers} />
-        <Button type="submit" variant="primary" pending={lending}>
-          Lend
-        </Button>
-      </form>
-      <form action={backAction} className="space-y-4" noValidate aria-label="Return a book">
-        <h3 className="text-base font-semibold text-ink">Return</h3>
-        <SuccessToast state={back} />
-        <FormError state={back} />
-        <Field label="Copy number" error={err(back).copy}>
-          {(p) => <Input {...p} name="copy" maxLength={20} placeholder="B0012" autoComplete="off" required />}
-        </Field>
-        <Button type="submit" variant="secondary" pending={returning}>
-          Return
-        </Button>
-      </form>
+    <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+      <Section title="Lend a book" help="Type or scan the number written in the book.">
+        <form
+          action={lendAction}
+          className="flex flex-wrap items-start gap-3"
+          noValidate
+          aria-label="Lend a book"
+        >
+          <SuccessToast state={lent} />
+          <Field label="Copy number" error={err(lent).copy} className="w-32">
+            {(p) => (
+              <Input
+                {...p}
+                name="copy"
+                maxLength={20}
+                placeholder="B0012"
+                autoComplete="off"
+                defaultValue={val(lent).copy}
+                required
+              />
+            )}
+          </Field>
+          <BorrowerSelect state={lent} borrowers={borrowers} />
+          <Button type="submit" variant="primary" className={besideField} pending={lending}>
+            Lend
+          </Button>
+          <div className="w-full empty:hidden">
+            <FormError state={lent} />
+          </div>
+        </form>
+      </Section>
+      <Section title="Return a book" help="The fine, if any, and who is waiting are shown at once.">
+        <form
+          action={backAction}
+          className="flex flex-wrap items-start gap-3"
+          noValidate
+          aria-label="Return a book"
+        >
+          <SuccessToast state={back} />
+          <Field label="Copy number" error={err(back).copy} className="w-32">
+            {(p) => (
+              <Input {...p} name="copy" maxLength={20} placeholder="B0012" autoComplete="off" required />
+            )}
+          </Field>
+          <Button type="submit" variant="secondary" className={besideField} pending={returning}>
+            Return
+          </Button>
+          <div className="w-full empty:hidden">
+            <FormError state={back} />
+          </div>
+        </form>
+      </Section>
     </div>
   );
 }
 
-/** The outcome of returning from the list of loans, kept on screen (fines, holds). */
+/**
+ * Returning a copy from the list of loans. Its row leaves the list with the loan, so what the return means (a fine, who
+ * the copy is now held for) is said in a toast as soon as the answer comes, not from the row.
+ */
 export function ReturnButton({
   action,
   label,
@@ -296,23 +318,20 @@ export function ReturnButton({
   action: (prev: FormState) => Promise<FormState>;
   label: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
+  const [state, formAction, pending] = useActionState(
+    async (prev: FormState): Promise<FormState> => {
+      const next = await action(prev);
+      if (next.status === "success" && next.message) toast(next.message, "positive", 10_000);
+      return next;
+    },
+    { status: "idle" } as FormState,
+  );
   return (
     <form action={formAction} className="inline-flex flex-col items-end gap-1">
       <Button type="submit" size="sm" variant="secondary" pending={pending} aria-label={label}>
         Return
       </Button>
-      {state.status !== "idle" && (
-        <span
-          className={
-            state.status === "error"
-              ? "max-w-xs text-right text-sm text-critical"
-              : "max-w-xs text-right text-sm text-positive"
-          }
-        >
-          {state.message}
-        </span>
-      )}
+      <FormError state={state} />
     </form>
   );
 }
@@ -386,9 +405,9 @@ export function FineRulesForm({
           className="mt-1 size-4 accent-accent"
         />
         <span>
-          Fine students who return books late
+          Fine late returns
           <span className="block text-sm text-ink-3">
-            Added to the student&apos;s fee account when the book comes back. Staff are not fined.
+            Added to the student&apos;s fees on return. Staff are not fined.
           </span>
         </span>
       </label>
@@ -398,7 +417,7 @@ export function FineRulesForm({
             <Input {...p} name="finePerDay" inputMode="decimal" defaultValue={v.finePerDay ?? perDay} />
           )}
         </Field>
-        <Field label={`Most for one book (${currency})`} optional error={e.fineCap} className="w-56">
+        <Field label={`Maximum per book (${currency})`} optional error={e.fineCap} className="w-56">
           {(p) => <Input {...p} name="fineCap" inputMode="decimal" defaultValue={v.fineCap ?? cap} />}
         </Field>
       </div>
@@ -442,7 +461,7 @@ export function LoanActions({
         trigger="Lost"
         triggerLabel={`${copy} is lost`}
         title={`${copy} is lost`}
-        description="Closes the loan and withdraws the copy. To charge for the book, the Accountant adds a charge to the student's fee account."
+        description="Closes the loan and withdraws the copy. To charge for it, the Accountant adds it to the student's fees."
         label="Note"
         required={false}
         submitLabel="Mark lost"

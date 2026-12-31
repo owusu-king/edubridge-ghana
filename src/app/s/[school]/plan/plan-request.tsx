@@ -30,8 +30,8 @@ export function ModuleRequestDialog({
       title={adding ? `Add ${moduleName}` : `Cancel ${moduleName}`}
       description={
         adding
-          ? `EduBridge confirms the price with you before it is charged.${priceNote ? ` Usual price: ${priceNote}.` : ""} You keep your plan.`
-          : "It stays until the end of the period you have paid for. Nothing your school recorded with it is deleted."
+          ? `EduBridge confirms the price before charging.${priceNote ? ` Usual price: ${priceNote}.` : ""} You keep your plan.`
+          : "It stays until your paid period ends. Nothing recorded is deleted."
       }
       submitLabel="Send request"
       action={action}
@@ -103,14 +103,14 @@ export function PlanRequestForm({
                 defaultChecked={chosen === ""}
                 className="mt-1 size-4 accent-accent"
               />
-              <span className="text-base text-ink">Something else (say what below)</span>
+              <span className="text-base text-ink">Something else</span>
             </label>
           </div>
         </fieldset>
       )}
       <Field
-        label={plans.length ? "Anything EduBridge should know (optional)" : "What you need"}
-        description="For example more students, another campus, or a module."
+        label={plans.length ? "Note for EduBridge (optional)" : "What you need"}
+        description="Such as more students, another campus or a module."
         error={errors.message}
       >
         {(p) => (

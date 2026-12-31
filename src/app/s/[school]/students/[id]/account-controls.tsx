@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BadgePercent, Banknote, CalendarClock, History, Plus } from "lucide-react";
+import { Banknote } from "lucide-react";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -21,11 +22,11 @@ export function ReverseEntryDialog({
   return (
     <FormDialog
       trigger="Reverse"
-      triggerVariant="ghost"
+      triggerVariant="danger-quiet"
       triggerSize="sm"
       triggerLabel={`Reverse ${description}`}
       title="Reverse this entry?"
-      description={`${description}, ${amount}. An opposite entry is added; the original stays on the statement, marked as reversed.`}
+      description={`${description}, ${amount}. An opposite entry is added; the original stays, marked as reversed.`}
       submitLabel="Reverse entry"
       danger
       action={action}
@@ -33,7 +34,7 @@ export function ReverseEntryDialog({
       {(state) => (
         <Field
           label="Reason"
-          description="Shown on the statement and in the audit log."
+          description="Shown on the statement and audit log."
           error={state.fieldErrors?.reason}
         >
           {(p) => <Input {...p} name="reason" defaultValue={state.values?.reason} required maxLength={120} />}
@@ -74,9 +75,8 @@ export function RecordPaymentDialog({
         </>
       }
       triggerVariant="primary"
-      triggerSize="sm"
       title="Record payment"
-      description={`Money received for ${studentName}. A receipt is issued straight away.`}
+      description={`For ${studentName}. A receipt is issued at once.`}
       submitLabel="Record and issue receipt"
       action={action}
     >
@@ -145,12 +145,12 @@ function PaymentFields({
       {state.fieldErrors?.reference?.includes("is already on receipt") && (
         <label className="flex items-start gap-3 text-base text-ink">
           <input type="checkbox" name="confirmDuplicate" className="mt-1 size-4 accent-accent" />
-          <span>This is a different payment with the same reference</span>
+          <span>A different payment with the same reference</span>
         </label>
       )}
       <Field
         label="Received from"
-        description="Optional. The person who brought the money."
+        description="Optional. Who brought the money."
         error={state.fieldErrors?.payerName}
       >
         {(p) => (
@@ -164,33 +164,32 @@ function PaymentFields({
       </Field>
       <Field label="Date received" error={state.fieldErrors?.paidOn}>
         {(p) => (
-          <Input
-            {...p}
-            name="paidOn"
-            type="date"
-            max={today}
-            defaultValue={state.values?.paidOn ?? today}
-            required
-          />
+          <DateInput {...p} name="paidOn" max={today} defaultValue={state.values?.paidOn ?? today} required />
         )}
       </Field>
     </>
   );
 }
 
-export function AdjustmentDialog({ currency, action }: { currency: string; action: Action }) {
+/* The four dialogs below open from the account's "⋯" menu (fee-actions.tsx). */
+interface FromMenu {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function AdjustmentDialog({
+  currency,
+  action,
+  open,
+  onOpenChange,
+}: FromMenu & { currency: string; action: Action }) {
   return (
     <FormDialog
-      trigger={
-        <>
-          <Plus aria-hidden="true" />
-          Add charge or credit
-        </>
-      }
-      triggerVariant="ghost"
-      triggerSize="sm"
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Add a charge or credit"
-      description="For one-off amounts outside the fee structure, such as a lost book or a refund owed."
+      description="For one-offs outside the fee structure, such as a lost book."
       submitLabel="Add to account"
       action={action}
     >
@@ -251,23 +250,20 @@ export function OpeningBalanceDialog({
   currency,
   action,
   asOf,
-}: {
+  open,
+  onOpenChange,
+}: FromMenu & {
   currency: string;
   action: Action;
   asOf: string;
 }) {
   return (
     <FormDialog
-      trigger={
-        <>
-          <History aria-hidden="true" />
-          Set opening balance
-        </>
-      }
-      triggerVariant="ghost"
-      triggerSize="sm"
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Opening balance"
-      description="What this family owed (or had paid in advance) in your records before using EduBridge."
+      description="What the family owed, or had paid ahead, before EduBridge."
       submitLabel="Record opening balance"
       action={action}
     >
@@ -275,7 +271,7 @@ export function OpeningBalanceDialog({
         <>
           <Field
             label={`Balance (${currencySymbol(currency)})`}
-            description="For example 450.50 owed, or -120 for a credit."
+            description="Such as 450.50 owed, or -120 in credit."
             error={state.fieldErrors?.amount}
           >
             {(p) => (
@@ -291,12 +287,10 @@ export function OpeningBalanceDialog({
           </Field>
           <Field
             label="As of"
-            description="Usually the day before this term began."
+            description="Usually the day before the term began."
             error={state.fieldErrors?.asOf}
           >
-            {(p) => (
-              <Input {...p} name="asOf" type="date" defaultValue={state.values?.asOf ?? asOf} required />
-            )}
+            {(p) => <DateInput {...p} name="asOf" defaultValue={state.values?.asOf ?? asOf} required />}
           </Field>
         </>
       )}
@@ -308,7 +302,9 @@ export function AddConcessionDialog({
   currency,
   action,
   items,
-}: {
+  open,
+  onOpenChange,
+}: FromMenu & {
   /** The school's currency (ISO 4217). */
   currency: string;
   action: Action;
@@ -316,16 +312,11 @@ export function AddConcessionDialog({
 }) {
   return (
     <FormDialog
-      trigger={
-        <>
-          <BadgePercent aria-hidden="true" />
-          Add scholarship or discount
-        </>
-      }
-      triggerVariant="ghost"
-      triggerSize="sm"
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Add a scholarship or discount"
-      description="Applied each term when fees are billed, as its own line on the statement."
+      description="Applied at each term's billing."
       submitLabel="Add"
       action={action}
     >
@@ -348,7 +339,7 @@ function ConcessionFields({
     <>
       <Field
         label="Name"
-        description="For example Academic scholarship, Staff child or Sibling discount."
+        description="Such as Staff child or Sibling discount."
         error={state.fieldErrors?.label}
       >
         {(p) => <Input {...p} name="label" defaultValue={state.values?.label} required maxLength={60} />}
@@ -357,7 +348,7 @@ function ConcessionFields({
         <legend className="mb-1.5 text-sm font-medium text-ink">Discount</legend>
         {[
           { value: "percent", label: "A percentage" },
-          { value: "amount", label: "A fixed amount each term" },
+          { value: "amount", label: "Fixed amount" },
         ].map((o) => (
           <label key={o.value} className="flex items-center gap-2.5 text-base text-ink">
             <input
@@ -415,7 +406,7 @@ export function EndConcessionButton({ action, label }: { action: Action; label: 
       triggerSize="sm"
       triggerLabel={`End ${label}`}
       title={`End ${label}?`}
-      description="It no longer applies from the next billing. Discounts already on the statement stay; reverse them there to take them back."
+      description="Stops from the next billing. Reverse past discounts on the statement."
       submitLabel="End discount"
       danger
       action={action}
@@ -428,7 +419,9 @@ export function PaymentPlanDialog({
   action,
   defaultTotal,
   firstDue,
-}: {
+  open,
+  onOpenChange,
+}: FromMenu & {
   /** The school's currency (ISO 4217). */
   currency: string;
   action: Action;
@@ -437,16 +430,11 @@ export function PaymentPlanDialog({
 }) {
   return (
     <FormDialog
-      trigger={
-        <>
-          <CalendarClock aria-hidden="true" />
-          Agree a payment plan
-        </>
-      }
-      triggerVariant="ghost"
-      triggerSize="sm"
+      trigger={null}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Agree a payment plan"
-      description="Spread what the family owes over equal instalments. Payments recorded from now on count towards it."
+      description="Splits the balance into equal instalments. Payments from now on count towards it."
       submitLabel="Agree plan"
       action={action}
     >
@@ -488,10 +476,9 @@ export function PaymentPlanDialog({
           </div>
           <Field label="First instalment due" error={state.fieldErrors?.firstDueOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
                 name="firstDueOn"
-                type="date"
                 min={firstDue}
                 defaultValue={state.values?.firstDueOn ?? firstDue}
                 required
@@ -511,7 +498,7 @@ export function CancelPlanButton({ action }: { action: Action }) {
       triggerVariant="ghost"
       triggerSize="sm"
       title="Cancel this payment plan?"
-      description="The schedule is removed from the account. Payments and balances are not affected."
+      description="Removes the schedule. Payments and balances stay."
       submitLabel="Cancel plan"
       danger
       action={action}

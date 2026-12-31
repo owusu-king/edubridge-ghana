@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { besideField, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { DateInput } from "@/components/ui/date-field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FormMessage, SuccessToast } from "@/components/ui/toast";
+import { Dialog } from "@/components/ui/dialog";
+import { RowButtons, RowMenu, useRowAction } from "@/components/ui/row-menu";
+import { FormError, FormMessage, SuccessToast } from "@/components/ui/toast";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatCalendarDate } from "@/lib/format";
 import { currencySymbol, moneyFormatter } from "@/lib/money";
@@ -21,24 +24,27 @@ import type { FormState } from "@/web/forms";
 export { ActionButton } from "@/components/ui/action-forms";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+type Bare = (prev: FormState) => Promise<FormState>;
 type Option = { value: string; label: string };
+/** A dialog opened from a row's "⋯" menu rather than by its own button. */
+type Opened = { open?: boolean; onOpenChange?: (open: boolean) => void };
 
 /** Adding a bank account, cash box or wallet, or changing one's details. */
 export function AccountDialog({
   action,
   account,
-}: {
+  ...opened
+}: Opened & {
   action: Action;
   account?: { name: string; kind: string; institution: string | null; accountEnding: string | null };
 }) {
   return (
     <FormDialog
-      trigger={account ? "Edit" : "Add an account"}
-      triggerVariant={account ? "secondary" : "primary"}
-      triggerSize={account ? "sm" : "md"}
-      triggerLabel={account ? `Edit ${account.name}` : undefined}
+      {...opened}
+      trigger={account ? null : "Add an account"}
+      triggerVariant="primary"
       title={account ? `Edit ${account.name}` : "Add an account"}
-      description="Where the school keeps money. For a bank account, record only the last digits of its number."
+      description="For a bank account, enter only the last digits of its number."
       submitLabel="Save"
       action={action}
     >
@@ -80,9 +86,9 @@ export function AccountDialog({
             )}
           </Field>
           <Field
-            label="Last digits of the account number"
+            label="Last digits of account number"
             optional
-            description="2 to 6 digits, to tell accounts apart."
+            description="2 to 6 digits."
             error={state.fieldErrors?.accountEnding}
           >
             {(p) => (
@@ -98,6 +104,40 @@ export function AccountDialog({
         </div>
       )}
     </FormDialog>
+  );
+}
+
+/** An account's "⋯" menu: change its details, or close it (it keeps its history) and open it again. */
+export function AccountActions({
+  account,
+  edit,
+  setStatus,
+}: {
+  account: {
+    name: string;
+    kind: string;
+    institution: string | null;
+    accountEnding: string | null;
+    status: string;
+  };
+  edit: Action;
+  setStatus: Bare;
+}) {
+  const [editing, setEditing] = useState(false);
+  const { run, feedback } = useRowAction(setStatus);
+  const active = account.status === "active";
+  return (
+    <>
+      <RowMenu
+        label={`More actions for ${account.name}`}
+        items={[
+          { label: "Edit", onSelect: () => setEditing(true) },
+          { label: active ? "Close" : "Reopen", danger: active, onSelect: run },
+        ]}
+      />
+      <AccountDialog action={edit} account={account} open={editing} onOpenChange={setEditing} />
+      {feedback}
+    </>
   );
 }
 
@@ -130,9 +170,8 @@ export function ExpenseDialog({
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Date" error={state.fieldErrors?.spentOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 name="spentOn"
                 max={today}
                 defaultValue={state.values?.spentOn ?? today}
@@ -220,73 +259,70 @@ export function ExpenseDialog({
   );
 }
 
-/** A reason dialog for voiding or cancelling. */
-export function ReasonDialog({
+/** Voiding or cancelling, from a row's "⋯" menu, with a reason that is kept. */
+export function ReasonMenu({
   action,
-  trigger,
+  menuLabel,
+  item,
   title,
   description,
   submitLabel,
-  label,
 }: {
   action: Action;
-  trigger: string;
+  menuLabel: string;
+  item: string;
   title: string;
   description: string;
   submitLabel: string;
-  label?: string;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <FormDialog
-      trigger={trigger}
-      triggerSize="sm"
-      triggerLabel={label}
-      title={title}
-      description={description}
-      submitLabel={submitLabel}
-      danger
-      action={action}
-    >
-      {(state) => (
-        <Field label="Reason" error={state.fieldErrors?.reason}>
-          {(p) => (
-            <Textarea
-              {...p}
-              name="reason"
-              rows={2}
-              maxLength={200}
-              defaultValue={state.values?.reason}
-              required
-            />
-          )}
-        </Field>
-      )}
-    </FormDialog>
+    <>
+      <RowMenu label={menuLabel} items={[{ label: item, danger: true, onSelect: () => setOpen(true) }]} />
+      <FormDialog
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        submitLabel={submitLabel}
+        danger
+        action={action}
+      >
+        {(state) => (
+          <Field label="Reason" error={state.fieldErrors?.reason}>
+            {(p) => (
+              <Textarea
+                {...p}
+                name="reason"
+                rows={2}
+                maxLength={200}
+                defaultValue={state.values?.reason}
+                required
+              />
+            )}
+          </Field>
+        )}
+      </FormDialog>
+    </>
   );
 }
 
-/** The Proprietor approves or rejects an expense (a note is needed to reject). */
-export function DecideExpenseDialog({
-  action,
+/** The Proprietor approves an expense, or rejects it from the "⋯" menu (a note is needed to reject). */
+export function DecideExpense({
+  number,
   approve,
-  label,
+  reject,
 }: {
-  action: Action;
-  approve: boolean;
-  label: string;
+  number: string;
+  approve: Action;
+  reject: Action;
 }) {
-  return (
-    <FormDialog
-      trigger={approve ? "Approve" : "Reject"}
-      triggerSize="sm"
-      triggerLabel={label}
-      title={approve ? "Approve this expense?" : "Reject this expense?"}
-      submitLabel={approve ? "Approve" : "Reject"}
-      danger={!approve}
-      action={action}
-    >
-      {(state) => (
-        <Field label="Note" optional={approve} error={state.fieldErrors?.note}>
+  const [rejecting, setRejecting] = useState(false);
+  const note = (required: boolean) =>
+    function NoteField(state: FormState) {
+      return (
+        <Field label="Note" optional={!required} error={state.fieldErrors?.note}>
           {(p) => (
             <Textarea
               {...p}
@@ -294,17 +330,45 @@ export function DecideExpenseDialog({
               rows={2}
               maxLength={200}
               defaultValue={state.values?.note}
-              required={!approve}
+              required={required}
             />
           )}
         </Field>
-      )}
-    </FormDialog>
+      );
+    };
+  return (
+    <RowButtons>
+      <FormDialog
+        trigger="Approve"
+        triggerSize="sm"
+        triggerLabel={`Approve expense ${number}`}
+        title="Approve this expense?"
+        submitLabel="Approve"
+        action={approve}
+      >
+        {note(false)}
+      </FormDialog>
+      <RowMenu
+        label={`More actions for expense ${number}`}
+        items={[{ label: "Reject", danger: true, onSelect: () => setRejecting(true) }]}
+      />
+      <FormDialog
+        trigger={null}
+        open={rejecting}
+        onOpenChange={setRejecting}
+        title="Reject this expense?"
+        submitLabel="Reject"
+        danger
+        action={reject}
+      >
+        {note(true)}
+      </FormDialog>
+    </RowButtons>
   );
 }
 
 /** The amount from which an expense waits for the Proprietor. */
-export function ApprovalAmountForm({
+export function ApprovalLimitDialog({
   action,
   currency,
   value,
@@ -313,29 +377,32 @@ export function ApprovalAmountForm({
   currency: string;
   value: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   return (
-    <form action={formAction} className="flex flex-wrap items-start gap-3">
-      <Field
-        label={`Approval needed from (${currencySymbol(currency)})`}
-        description="0 means every expense waits for the Proprietor."
-        error={state.fieldErrors?.amount}
-      >
-        {(p) => (
-          <Input
-            {...p}
-            name="amount"
-            inputMode="decimal"
-            defaultValue={state.values?.amount ?? value}
-            className="w-40 tabular-nums"
-          />
-        )}
-      </Field>
-      <Button type="submit" variant="secondary" className={besideField} pending={pending}>
-        Save
-      </Button>
-      <FormMessage state={state} />
-    </form>
+    <FormDialog
+      trigger="Approval limit"
+      title="Approval limit"
+      description="Expenses from this amount wait for you."
+      submitLabel="Save"
+      action={action}
+    >
+      {(state) => (
+        <Field
+          label={`Approval needed from (${currencySymbol(currency)})`}
+          description="0: every expense waits for the Proprietor."
+          error={state.fieldErrors?.amount}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              name="amount"
+              inputMode="decimal"
+              defaultValue={state.values?.amount ?? value}
+              className="tabular-nums"
+            />
+          )}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
 
@@ -377,7 +444,9 @@ export function DepositForm({
     [receipts],
   );
   const visible = receipts.filter((r) => holder === "all" || (r.recordedBy ?? "System") === holder);
-  const total = receipts.filter((r) => chosen.has(r.paymentId)).reduce((s, r) => s + r.amountPesewas, 0);
+  // Counted from the receipts still here: one just banked is no longer chosen.
+  const picked = receipts.filter((r) => chosen.has(r.paymentId));
+  const total = picked.reduce((s, r) => s + r.amountPesewas, 0);
   const toggle = (id: string) =>
     setChosen((set) => {
       const next = new Set(set);
@@ -389,18 +458,19 @@ export function DepositForm({
     <form action={formAction} className="space-y-5">
       <FormMessage state={state} />
       {holders.length > 1 && (
-        <Field label="Recorded by">
-          {(p) => (
-            <Select {...p} value={holder} onChange={(e) => setHolder(e.target.value)} className="sm:w-64">
-              <option value="all">Everyone</option>
-              {holders.map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        <Select
+          aria-label="Recorded by"
+          value={holder}
+          onChange={(e) => setHolder(e.target.value)}
+          className="sm:w-64"
+        >
+          <option value="all">Recorded by anyone</option>
+          {holders.map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </Select>
       )}
       <TableFrame>
         <Table>
@@ -478,9 +548,8 @@ export function DepositForm({
         </Field>
         <Field label="Date banked" error={state.fieldErrors?.depositedOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               name="depositedOn"
               max={today}
               defaultValue={state.values?.depositedOn ?? today}
@@ -496,10 +565,10 @@ export function DepositForm({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-base text-ink">
-          {chosen.size} receipt{chosen.size === 1 ? "" : "s"} chosen ·{" "}
+          {picked.length} receipt{picked.length === 1 ? "" : "s"} chosen ·{" "}
           <span className="font-semibold tabular-nums">{show(total)}</span>
         </p>
-        <Button type="submit" pending={pending} disabled={chosen.size === 0}>
+        <Button type="submit" pending={pending} disabled={picked.length === 0}>
           Record deposit
         </Button>
       </div>
@@ -507,14 +576,37 @@ export function DepositForm({
   );
 }
 
+/**
+ * Importing a statement, in a dialog that stays open afterwards: the result says which lines were not read, which is
+ * worth more than a passing message.
+ */
+export function ImportStatementDialog({ action, account }: { action: Action; account: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Import statement</Button>
+      {open && (
+        <Dialog
+          open
+          onOpenChange={setOpen}
+          title={`Import a statement for ${account}`}
+          description="Columns: date, description, reference and amount (or debit and credit)."
+        >
+          <StatementUploadForm action={action} />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /** Uploading a statement saved as CSV from online banking. */
-export function StatementUploadForm({ action }: { action: Action }) {
+function StatementUploadForm({ action }: { action: Action }) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   return (
     <form action={formAction} className="space-y-2">
       <Field
         label="Bank statement (CSV)"
-        description="Save the statement from online banking as CSV. Lines already imported are skipped."
+        description="Lines already imported are skipped."
         error={state.fieldErrors?.file ?? (state.status === "error" ? state.message : undefined)}
       >
         {(p) => (
@@ -527,35 +619,92 @@ export function StatementUploadForm({ action }: { action: Action }) {
               required
               className="min-w-0 grow basis-56 sm:max-w-xs"
             />
-            <Button type="submit" variant="secondary" pending={pending}>
+            <Button type="submit" pending={pending}>
               Import
             </Button>
           </div>
         )}
       </Field>
-      {state.status === "success" && <p className="text-sm text-ink-2">{state.message}</p>}
-      <SuccessToast state={state} />
+      {state.status === "success" && (
+        <p role="status" className="text-base text-ink">
+          {state.message}
+        </p>
+      )}
     </form>
   );
 }
 
-/** Explaining a line no record matches (bank charges, interest). */
-export function ExplainLineDialog({ action, label }: { action: Action; label: string }) {
+/**
+ * What can be done with a statement line nothing is matched to: match it to what it could be (one button when there is
+ * one candidate, a menu when there are several), or explain it (bank charges, interest).
+ */
+export function OpenLineActions({
+  line,
+  candidates,
+  explain,
+}: {
+  /** For assistive technology, e.g. "the line of 3 Nov 2026". */
+  line: string;
+  candidates: { label: string; match: Bare }[];
+  explain: Action;
+}) {
+  const [explaining, setExplaining] = useState(false);
+  const [state, run, pending] = useActionState(
+    (prev: FormState, index: number) => candidates[index]!.match(prev),
+    { status: "idle" } as FormState,
+  );
+  const match = (index: number) => startTransition(() => run(index));
   return (
-    <FormDialog
-      trigger="Explain"
-      triggerSize="sm"
-      triggerLabel={label}
-      title="Explain this line"
-      description="For a line no record in EduBridge matches, such as bank charges or interest."
-      submitLabel="Save"
-      action={action}
-    >
-      {(state) => (
-        <Field label="What it is" error={state.fieldErrors?.note}>
-          {(p) => <Input {...p} name="note" maxLength={200} defaultValue={state.values?.note} required />}
-        </Field>
+    <RowButtons>
+      {candidates.length === 0 && (
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={`Explain ${line}`}
+          onClick={() => setExplaining(true)}
+        >
+          Explain
+        </Button>
       )}
-    </FormDialog>
+      {candidates.length === 1 && (
+        <Button
+          size="sm"
+          variant="secondary"
+          pending={pending}
+          aria-label={`Match ${line} to ${candidates[0]!.label}`}
+          onClick={() => match(0)}
+        >
+          Match
+        </Button>
+      )}
+      {candidates.length > 0 && (
+        <RowMenu
+          label={`More actions for ${line}`}
+          items={[
+            ...(candidates.length > 1
+              ? candidates.map((c, i) => ({ label: `Match ${c.label}`, onSelect: () => match(i) }))
+              : []),
+            { label: "Explain", onSelect: () => setExplaining(true) },
+          ]}
+        />
+      )}
+      <SuccessToast state={state} />
+      <FormError state={state} />
+      <FormDialog
+        trigger={null}
+        open={explaining}
+        onOpenChange={setExplaining}
+        title="Explain this line"
+        description="For lines EduBridge has no record of, such as bank charges or interest."
+        submitLabel="Save"
+        action={explain}
+      >
+        {(form) => (
+          <Field label="What it is" error={form.fieldErrors?.note}>
+            {(p) => <Input {...p} name="note" maxLength={200} defaultValue={form.values?.note} required />}
+          </Field>
+        )}
+      </FormDialog>
+    </RowButtons>
   );
 }

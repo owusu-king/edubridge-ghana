@@ -19,13 +19,9 @@ export default async function FinanceLayout({
   if (!allowed(ctx, "finance.view")) notFound();
   const slug = ctx.tenant.slug;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="space-y-6 print:hidden">
-        <PageHeader
-          title="Finances"
-          description="Money in and out of the school: what it spends, cash taken to the bank, and the bank's own statement."
-          bordered={false}
-        />
+        <PageHeader title="Finances" />
         <SubNav
           label="Finances"
           items={[
@@ -39,8 +35,7 @@ export default async function FinanceLayout({
       </div>
       {ctx.campusIds !== null ? (
         <p className="text-base text-ink-2">
-          The school&apos;s accounts and spending cover every campus, so they are kept by someone with access
-          to every campus.
+          Finances cover every campus, so only staff with access to every campus can open them.
         </p>
       ) : (
         children

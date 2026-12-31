@@ -44,7 +44,7 @@ export function GrantSupportForm({
         {(p) => <Textarea {...p} name="note" rows={3} maxLength={300} defaultValue={state.values?.note} />}
       </Field>
       <Button type="submit" variant={live ? "secondary" : "primary"} pending={pending}>
-        {live ? "Start a new period from now" : "Allow support access"}
+        {live ? "Restart the period" : "Allow support access"}
       </Button>
     </form>
   );
@@ -57,7 +57,7 @@ export function EndSupportForm({ action }: { action: (prev: FormState) => Promis
     <form action={formAction} className="space-y-3">
       <Message state={state} />
       <Button type="submit" variant="danger" pending={pending}>
-        End support access now
+        End access
       </Button>
     </form>
   );

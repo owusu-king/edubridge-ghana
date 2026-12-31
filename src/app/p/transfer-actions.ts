@@ -20,8 +20,8 @@ export async function answerConsentAction(
     return {
       status: "success",
       message: allow
-        ? "Thank you. The school your child is leaving will now decide."
-        : "You refused. The records will not be sent.",
+        ? "Thank you. Your child's current school now decides."
+        : "Refused. The records will not be sent.",
     };
   } catch (error) {
     return toFormError(error);
@@ -41,8 +41,7 @@ export async function startTransferAction(
     revalidatePath(`/p/${slug}/${studentId}`);
     return {
       status: "success",
-      message:
-        "Request sent. Your child's school will approve it, then the new school will enrol your child.",
+      message: "Request sent. Your child's school approves it, then the new school enrols your child.",
     };
   } catch (error) {
     return toFormError(error, formData);

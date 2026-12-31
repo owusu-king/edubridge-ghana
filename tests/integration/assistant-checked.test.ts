@@ -135,7 +135,7 @@ describe("more of the school (AST-02)", () => {
     const answer = await askAssistant(conn.app, s.owner, { question: "Tell me about the school." }, ai);
     expect(answer.status).toBe("answered");
     expect(answer.sources.map((x) => x.label)).toEqual([
-      "Command Center",
+      "Home",
       "Fees, Forecast",
       "Staff and Leave",
       "Transport",

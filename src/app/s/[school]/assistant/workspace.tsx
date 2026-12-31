@@ -119,7 +119,7 @@ export function AssistantWorkspace({
     ]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0 space-y-6">
         <form
           ref={form}
@@ -144,20 +144,20 @@ export function AssistantWorkspace({
             disabled={pending}
             onKeyDown={onKeyDown}
             defaultValue={state.status === "error" ? state.values?.question : undefined}
-            placeholder="Ask about fees, attendance, results, staff…"
+            placeholder="Ask about your school…"
             aria-invalid={state.fieldErrors?.question ? true : undefined}
             className="block field-sizing-content max-h-60 min-h-[4.5rem] w-full resize-none rounded-t-xl bg-transparent px-4 pt-4 pb-2 text-base text-ink placeholder:text-ink-3 focus:outline-none disabled:opacity-60"
           />
           <div className="flex items-center justify-between gap-3 px-3 pb-3">
             <p className="pl-1 text-xs text-ink-3">
-              <kbd className="font-sans">Enter</kbd> to ask · <kbd className="font-sans">Shift</kbd>+
-              <kbd className="font-sans">Enter</kbd> for a new line
+              <kbd className="font-sans">Enter</kbd> ask · <kbd className="font-sans">Shift</kbd>+
+              <kbd className="font-sans">Enter</kbd> new line
             </p>
             <button
               type="submit"
               disabled={pending}
               aria-label="Ask"
-              className="inline-flex size-9 items-center justify-center rounded-lg bg-accent text-white transition-[background-color,opacity] hover:bg-accent/90 disabled:opacity-50"
+              className="inline-flex size-9 items-center justify-center rounded-lg bg-action text-on-action transition-[background-color,opacity] hover:bg-action-hover disabled:opacity-50"
             >
               <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2.25} />
             </button>
@@ -174,7 +174,7 @@ export function AssistantWorkspace({
               <p className="text-sm font-medium text-ink-2">{asking}</p>
               <p className="flex items-center gap-2 text-sm text-ink-3">
                 <Sparkles aria-hidden="true" className="size-4 animate-pulse text-accent" />
-                Reading the school&apos;s records…
+                Reading records…
               </p>
               <div className="space-y-2" aria-hidden="true">
                 <div className="h-3 w-11/12 animate-pulse rounded bg-subtle" />
@@ -275,12 +275,12 @@ function AnswerCard({ turn, schoolPath }: { turn: Turn; schoolPath: string }) {
         ) : checked ? (
           <span className="inline-flex items-center gap-1.5 text-positive">
             <CircleCheck aria-hidden="true" className="size-4" />
-            Figures checked against the records
+            Figures checked
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-caution">
             <CircleAlert aria-hidden="true" className="size-4" />
-            Not in the records: {turn.uncheckedFigures.join(", ")}. Check before relying on them.
+            Not in the records: {turn.uncheckedFigures.join(", ")}. Check these first.
           </span>
         )}
         {turn.sources.length > 0 && (

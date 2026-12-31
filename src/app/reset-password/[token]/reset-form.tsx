@@ -15,7 +15,7 @@ export function ResetForm({
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, { status: "idle" });
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form action={formAction} className="space-y-4" noValidate>
       <FormError state={state} />
       <Field
         label="New password"
@@ -35,7 +35,7 @@ export function ResetForm({
         )}
       </Field>
       <Button type="submit" pending={pending} className="w-full">
-        Set new password
+        Save password
       </Button>
     </form>
   );

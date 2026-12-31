@@ -27,7 +27,7 @@ import { DemoButton } from "./demo-button";
 import { EnquiryForm } from "./enquiry-form";
 import { InstalledRedirect } from "./installed-redirect";
 import { IntroVideo } from "./intro-video";
-import { AcademicsPreview, CommandCenterPreview, EarlyWarningPreview, InsightPreview } from "./previews";
+import { AcademicsPreview, HomePreview, EarlyWarningPreview, InsightPreview } from "./previews";
 import { ProductPreview } from "./product-preview";
 
 /*
@@ -215,10 +215,10 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
               </div>
               <p className="mt-5 flex items-center gap-2 text-sm text-ink-2">
                 <Check aria-hidden="true" className="size-4 text-positive" />
-                {HERO.pilot} {demo && "The demo school is open to look round, with no sign-up."}
+                {HERO.pilot} {demo && "Open the demo school. No sign-up."}
               </p>
             </div>
-            <CommandCenterPreview />
+            <HomePreview />
           </div>
         </section>
 
@@ -228,8 +228,8 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
             <Heading
               id="problems-title"
               eyebrow="Why schools need it"
-              title="Running a school should not depend on guesswork."
-              lead="The questions every owner asks, and how EduBridge answers them."
+              title="Running a school should not be guesswork."
+              lead="What every owner asks."
             />
             <dl className="divide-y divide-line border-y border-line">
               {PROBLEMS.map((p) => (
@@ -247,8 +247,8 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
           <Heading
             id="platform-title"
             eyebrow="One platform"
-            title="Every part of the school, on one set of records."
-            lead="A payment, a register or a mark is entered once and is right everywhere: for the owner, the office, the classroom and the family. No separate apps to reconcile."
+            title="Every part of the school, one set of records."
+            lead="Enter a payment, register or mark once. It is right everywhere."
           />
           <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
             {PILLARS.map(({ icon: Icon, title, body, href }) => (
@@ -371,7 +371,7 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
                 href={"/trust" as Route}
                 className="mt-8 inline-flex items-center gap-1.5 text-base font-medium text-accent hover:underline"
               >
-                How we protect school data
+                Data protection
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             </div>
@@ -459,7 +459,7 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
               {CORE_MODULE_IDS.map(moduleName).join(", ")}.
             </p>
             <p>
-              <span className="font-medium text-ink">Add when you need them: </span>
+              <span className="font-medium text-ink">Add when needed:</span>{" "}
               {SUGGESTED_ADD_ONS.map((a) => moduleName(a.module)).join(", ")}.
             </p>
           </div>
@@ -475,11 +475,11 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
           <Heading
             id="demo-title"
             eyebrow="See it for yourself"
-            title="Look round a working school before you talk to anyone."
+            title="Look round a working school."
             lead={
               demo
-                ? "The demo school is a complete school with a term of made-up records: fees, registers, report cards, finances and more. Look at everything; nothing you do there can change it."
-                : "A short tour of a school's day on EduBridge, from the morning register to the evening's fees."
+                ? "A complete school with a term of made-up records. Look at everything; nothing you do can change it."
+                : "A school's day on EduBridge, from morning register to evening fees."
             }
             center
           />
@@ -501,7 +501,7 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
         {/* 13. Questions. */}
         <Shell id="faq" labelledBy="faq-title" className="border-t border-line">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
-            <Heading id="faq-title" eyebrow="Questions" title="What school owners ask first." />
+            <Heading id="faq-title" eyebrow="Questions" title="What owners ask first." />
             <div className="divide-y divide-line border-y border-line">
               {FAQ.map((f) => (
                 <details key={f.q} className="group py-5">
@@ -601,7 +601,7 @@ export function LandingPage({ demo, video, contact }: LandingOptions) {
           <nav aria-label="Footer" className="flex flex-col gap-2 text-sm text-ink-2">
             <span className="font-medium text-ink">EduBridge</span>
             <Link href={"/trust" as Route} className="hover:text-ink hover:underline">
-              How we protect school data
+              Data protection
             </Link>
             <Link href={"/login" as Route} className="hover:text-ink hover:underline">
               Staff sign in

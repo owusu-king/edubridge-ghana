@@ -8,8 +8,8 @@ export const FIRST_CHILD_RULES = ["eldest", "youngest", "highest_class", "lowest
 export type FirstChildRule = (typeof FIRST_CHILD_RULES)[number];
 
 export const FIRST_CHILD_LABELS: Record<FirstChildRule, string> = {
-  eldest: "The eldest child (by date of birth)",
-  youngest: "The youngest child (by date of birth)",
+  eldest: "The eldest child",
+  youngest: "The youngest child",
   highest_class: "The child in the highest class",
   lowest_class: "The child in the lowest class",
 };

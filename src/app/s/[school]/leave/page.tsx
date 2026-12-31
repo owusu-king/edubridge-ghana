@@ -2,9 +2,11 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
-import { ActionButton } from "@/components/ui/action-forms";
-import { PageHeader, Section } from "@/components/ui/layout";
+import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { RowActionMenu } from "@/components/ui/row-menu";
+import { Tabs } from "@/components/ui/tabs";
+import { LeaveBalances } from "@/components/staff/leave-balances";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getLeaveOverview, getMyLeave, type LeaveRow } from "@/server/staff/leave";
@@ -24,8 +26,14 @@ const dates = (l: { startsOn: string; endsOn: string }) =>
     : `${formatCalendarDate(l.startsOn)} to ${formatCalendarDate(l.endsOn)}`;
 
 /** Leave (HR-03): one's own leave and balances, and for approvers the requests waiting and who is away. */
-export default async function LeavePage({ params }: { params: Promise<{ school: string }> }) {
-  const { school } = await params;
+export default async function LeavePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "leave.request")) notFound();
   const approver = allowed(ctx, "leave.approve");
@@ -34,6 +42,9 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
     approver ? getLeaveOverview(db(), ctx) : null,
   ]);
   const slug = ctx.tenant.slug;
+  const base = schoolPath(slug, "leave");
+  // Approvers open on everyone's leave; their own is beside it.
+  const view = approver && search.view !== "yours" ? "staff" : "yours";
   const tz = ctx.tenant.timezone;
   const today = todayIn(tz);
   const types = mine.types.filter((t) => !t.archived).map((t) => ({ value: t.id, label: t.name }));
@@ -50,14 +61,9 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
     );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <PageHeader
         title="Leave"
-        description={
-          approver
-            ? "Your own leave, the requests waiting for a decision and who is away."
-            : "Your leave and what is left this year."
-        }
         actions={
           mine.staff &&
           types.length > 0 && (
@@ -66,7 +72,18 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
         }
       />
 
-      {overview && (
+      {approver && (
+        <Tabs
+          label="Leave"
+          current={view}
+          tabs={[
+            { id: "staff", label: "Staff", href: base, count: overview?.waiting.length || undefined },
+            { id: "yours", label: "Yours", href: `${base}?view=yours` },
+          ]}
+        />
+      )}
+
+      {view === "staff" && overview && (
         <>
           <Section title="Waiting for a decision" description="You cannot decide your own leave.">
             {overview.waiting.length === 0 ? (
@@ -83,7 +100,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                       <p className="text-base text-ink-2">
                         {l.type}, {dates(l)} · {l.days} {l.days === 1 ? "day" : "days"}
                         {l.overBalance ? (
-                          <span className="text-critical"> · {l.overBalance} beyond the allowance</span>
+                          <span className="text-critical"> · {l.overBalance} over allowance</span>
                         ) : null}
                       </p>
                       {l.reason && <p className="text-sm text-ink-2">“{l.reason}”</p>}
@@ -101,10 +118,10 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
             )}
           </Section>
 
-          <div className="grid gap-10 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <Section title="Away today">
               {overview.awayToday.length === 0 ? (
-                <p className="text-base text-ink-3">No one is on leave today.</p>
+                <p className="text-base text-ink-3">No one today.</p>
               ) : (
                 <ul className="divide-y divide-line border-y border-line">
                   {overview.awayToday.map((l) => (
@@ -120,7 +137,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
             </Section>
             <Section title="Next 30 days">
               {overview.upcoming.length === 0 ? (
-                <p className="text-base text-ink-3">No approved leave coming up.</p>
+                <p className="text-base text-ink-3">None coming up.</p>
               ) : (
                 <ul className="divide-y divide-line border-y border-line">
                   {overview.upcoming.map((l) => (
@@ -131,11 +148,15 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                           {l.type}, {dates(l)}
                         </span>
                       </span>
-                      <ActionButton
-                        action={cancelLeaveAction.bind(null, slug, l.id)}
-                        label="Cancel"
-                        variant="danger-outline"
-                        ariaLabel={`Cancel leave for ${l.staffName}`}
+                      <RowActionMenu
+                        label={`More actions for ${l.staffName}`}
+                        items={[
+                          {
+                            label: "Cancel leave",
+                            danger: true,
+                            action: cancelLeaveAction.bind(null, slug, l.id),
+                          },
+                        ]}
                       />
                     </li>
                   ))}
@@ -146,72 +167,71 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
         </>
       )}
 
-      <Section title={`Your leave in ${mine.year}`}>
-        {!mine.staff ? (
-          <p className="text-base text-ink-3">
-            You have no staff record at {ctx.tenant.name} yet, so you cannot ask for leave here. Ask the
-            office to add one and link it to your account.
-          </p>
+      {view === "yours" &&
+        (!mine.staff ? (
+          <EmptyState title="You have no staff record" description="Ask the office to add and link one." />
         ) : types.length === 0 ? (
-          <p className="text-base text-ink-3">The school has not set up leave types yet.</p>
+          <EmptyState title="No leave types yet" description="The office sets them up under Staff." />
         ) : (
-          <>
-            <ul className="grid gap-3 sm:grid-cols-3">
-              {mine.balances.map((b) => (
-                <li key={b.leaveTypeId} className="rounded-lg border border-line px-4 py-3">
-                  <p className="text-sm text-ink-3">{b.name}</p>
-                  <p className="tabular text-lg font-semibold text-ink">
-                    {b.left === null ? `${b.taken} taken` : `${b.left} of ${b.allowed} left`}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            {mine.requests.length > 0 && (
-              <TableFrame>
-                <Table>
-                  <caption className="sr-only">Your leave requests</caption>
-                  <THead>
-                    <tr>
-                      <TH>Leave</TH>
-                      <TH>Dates</TH>
-                      <TH numeric>Days</TH>
-                      <TH>Status</TH>
-                      <TH>
-                        <span className="sr-only">Actions</span>
-                      </TH>
-                    </tr>
-                  </THead>
-                  <TBody>
-                    {mine.requests.map((l) => (
-                      <TR key={l.id}>
-                        <TD>{l.type}</TD>
-                        <TD>{dates(l)}</TD>
-                        <TD numeric>{l.days}</TD>
-                        <TD>
-                          <StatusText tone={TONE[l.status]}>{LEAVE_STATUS_LABELS[l.status]}</StatusText>
-                          {l.decisionNote && (
-                            <span className="block text-sm text-ink-3">{l.decisionNote}</span>
-                          )}
-                        </TD>
-                        <TD className="text-right">
-                          {(l.status === "pending" || (l.status === "approved" && l.startsOn > today)) && (
-                            <ActionButton
-                              action={cancelLeaveAction.bind(null, slug, l.id)}
-                              label="Cancel"
-                              variant="danger-outline"
-                              ariaLabel={`Cancel ${l.type}, ${dates(l)}`}
-                            />
-                          )}
-                        </TD>
-                      </TR>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableFrame>
-            )}
-          </>
-        )}
-      </Section>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <Section
+              title={`Your leave in ${mine.year}`}
+              help="Counted Monday to Friday, without school holidays."
+            >
+              <LeaveBalances balances={mine.balances} />
+            </Section>
+            <Section title="Your requests">
+              {mine.requests.length === 0 && <p className="text-base text-ink-3">None this year.</p>}
+              {mine.requests.length > 0 && (
+                <TableFrame>
+                  <Table>
+                    <caption className="sr-only">Your leave requests</caption>
+                    <THead>
+                      <tr>
+                        <TH>Leave</TH>
+                        <TH>Dates</TH>
+                        <TH numeric>Days</TH>
+                        <TH>Status</TH>
+                        <TH>
+                          <span className="sr-only">Actions</span>
+                        </TH>
+                      </tr>
+                    </THead>
+                    <TBody>
+                      {mine.requests.map((l) => (
+                        <TR key={l.id}>
+                          <TD>{l.type}</TD>
+                          <TD>{dates(l)}</TD>
+                          <TD numeric>{l.days}</TD>
+                          <TD>
+                            <StatusText tone={TONE[l.status]}>{LEAVE_STATUS_LABELS[l.status]}</StatusText>
+                            {l.decisionNote && (
+                              <span className="block text-sm text-ink-3">{l.decisionNote}</span>
+                            )}
+                          </TD>
+                          <TD className="text-right">
+                            {(l.status === "pending" || (l.status === "approved" && l.startsOn > today)) && (
+                              <RowActionMenu
+                                label={`More actions for ${l.type}, ${dates(l)}`}
+                                items={[
+                                  {
+                                    label: "Cancel",
+                                    danger: true,
+                                    action: cancelLeaveAction.bind(null, slug, l.id),
+                                  },
+                                ]}
+                              />
+                            )}
+                          </TD>
+                        </TR>
+                      ))}
+                    </TBody>
+                  </Table>
+                </TableFrame>
+              )}
+            </Section>
+          </div>
+        ))}
     </div>
   );
 }

@@ -150,10 +150,7 @@ export async function createPaymentPlan(
     return plan!.id;
   }).catch((error: unknown) => {
     if (pgErrorCode(error) === PG_UNIQUE_VIOLATION)
-      throw new DomainError(
-        "plan_exists",
-        "This student already has a payment plan. Cancel it to agree a new one.",
-      );
+      throw new DomainError("plan_exists", "This student already has a payment plan. Cancel it first.");
     throw error;
   });
 }

@@ -150,10 +150,7 @@ export async function saveStaffDay(
       const name = known.get(mark.staffId);
       if (!name) throw new DomainError("not_found", "Staff member not found.");
       if (leave.has(mark.staffId))
-        throw new DomainError(
-          "on_leave",
-          `${name} is on approved leave that day. Cancel the leave first to mark them otherwise.`,
-        );
+        throw new DomainError("on_leave", `${name} is on approved leave. Cancel the leave first.`);
       const note = mark.note ?? null;
       const [current] = await tx
         .select({ m: staffAttendance, by: users.name })

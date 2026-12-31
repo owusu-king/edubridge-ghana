@@ -1,8 +1,9 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ShoppingCart } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -34,27 +35,31 @@ export default async function PurchasesPage({ params }: { params: Promise<{ scho
   ]);
   const waiting = requests.filter((r) => r.status === "pending").length;
 
+  const ask = request && (
+    <PurchaseDialog
+      action={createPurchaseAction.bind(null, slug)}
+      suppliers={suppliers.filter((s) => s.status === "active")}
+      stockItems={stock}
+      currency={currency}
+    />
+  );
+
   return (
-    <Section
-      title="Purchase requests"
-      description={
-        waiting
-          ? `${waiting} waiting for the Proprietor's approval. EduBridge records requests; it does not pay suppliers.`
-          : "EduBridge records requests and what arrived; it does not pay suppliers."
-      }
-      aside={
-        request ? (
-          <PurchaseDialog
-            action={createPurchaseAction.bind(null, slug)}
-            suppliers={suppliers.filter((s) => s.status === "active")}
-            stockItems={stock}
-            currency={currency}
-          />
-        ) : undefined
-      }
-    >
+    <div className="space-y-6">
+      {requests.length > 0 && (
+        <PageBar actions={ask}>
+          <p className="text-sm text-ink-3">
+            {waiting ? `${waiting} waiting for the Proprietor. ` : ""}EduBridge does not pay suppliers.
+          </p>
+        </PageBar>
+      )}
       {requests.length === 0 ? (
-        <p className="text-base text-ink-3">No purchase requests yet.</p>
+        <EmptyState
+          icon={<ShoppingCart />}
+          title="No purchase requests yet"
+          description="The Proprietor approves each one. EduBridge does not pay suppliers."
+          action={ask}
+        />
       ) : (
         <TableFrame>
           <Table>
@@ -81,6 +86,11 @@ export default async function PurchasesPage({ params }: { params: Promise<{ scho
                   </TD>
                   <TD>
                     <StatusText tone={PURCHASE_TONE[r.status]}>{PURCHASE_STATUS_LABELS[r.status]}</StatusText>
+                    {r.totalMinor > 0 && (
+                      <span className="block text-sm text-ink-3 tabular-nums sm:hidden">
+                        {formatMoney(r.totalMinor, currency)}
+                      </span>
+                    )}
                   </TD>
                   <TD className="hidden text-right tabular-nums sm:table-cell">
                     {r.totalMinor ? formatMoney(r.totalMinor, currency) : "—"}
@@ -97,6 +107,6 @@ export default async function PurchasesPage({ params }: { params: Promise<{ scho
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

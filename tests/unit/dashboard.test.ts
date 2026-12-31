@@ -173,10 +173,8 @@ describe("setup guide", () => {
       balances: "todo",
       assessment: "todo",
     });
-    expect(setupState(partly).students.detail).toBe(
-      "10 students added. Set the current term to place them in classes.",
-    );
-    expect(setupState(partly).teachers.detail).toBe("1 of 2 classes have a class teacher.");
+    expect(setupState(partly).students.detail).toBe("10 students added. Set the current term to place them.");
+    expect(setupState(partly).teachers.detail).toBe("1 of 2 classes.");
   });
 
   it("is complete only when every step is done", () => {
@@ -201,7 +199,7 @@ describe("setup guide", () => {
     // One student still to bill re-opens the fees step.
     expect(setupState({ ...done, billedStudents: 39 }).fees).toEqual({
       status: "started",
-      detail: "Fees are set. 39 of 40 students billed this term.",
+      detail: "Fees set. 39 of 40 students billed.",
     });
   });
 });

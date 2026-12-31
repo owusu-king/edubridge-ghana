@@ -5,7 +5,7 @@ import { useRef } from "react";
 /** The look shared by every dropdown menu (sidebar menus, "More" menus). */
 export const menuContent =
   "z-50 min-w-60 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-lg border " +
-  "border-line bg-surface p-1 text-base shadow-overlay data-[state=closed]:animate-fade-out " +
+  "border-line bg-raised p-1 text-base shadow-overlay data-[state=closed]:animate-fade-out " +
   "data-[state=open]:animate-menu-in";
 export const menuItem =
   "flex h-9 cursor-default items-center gap-2.5 rounded-md px-2.5 text-ink-2 transition-colors outline-none select-none " +

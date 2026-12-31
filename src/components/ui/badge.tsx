@@ -43,7 +43,7 @@ export function StatusText({ tone, children }: { tone: Exclude<Tone, "accent">; 
   };
   return (
     <span className="inline-flex items-center gap-2 text-ink-2">
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", dot[tone])} />
+      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", dot[tone])} />
       {children}
     </span>
   );

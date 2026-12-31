@@ -216,7 +216,7 @@ export async function savePeriod(database: Database, ctx: TenantContext, input: 
       if (used && used.n > 0)
         throw new DomainError(
           "period_in_use",
-          `${before.name} has ${used.n} ${used.n === 1 ? "lesson" : "lessons"} on timetables. Clear them before making it a break.`,
+          `${before.name} has ${used.n} ${used.n === 1 ? "lesson" : "lessons"}. Clear them before making it a break.`,
           "kind",
         );
     }
@@ -272,7 +272,7 @@ export async function removePeriod(database: Database, ctx: TenantContext, perio
     if (used && used.n > 0)
       throw new DomainError(
         "period_has_registers",
-        "Lesson registers were taken in this period, so it stays. Change its name or times instead.",
+        "Lesson registers were taken in this period, so it stays. You can change its name or times.",
       );
     let removed;
     try {
@@ -284,7 +284,7 @@ export async function removePeriod(database: Database, ctx: TenantContext, perio
       if (pgErrorCode(error) === PG_FOREIGN_KEY_VIOLATION)
         throw new DomainError(
           "period_has_registers",
-          "Lesson registers were taken in this period, so it stays. Change its name or times instead.",
+          "Lesson registers were taken in this period, so it stays. You can change its name or times.",
         );
       throw error;
     }

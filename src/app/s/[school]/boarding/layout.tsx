@@ -26,15 +26,12 @@ export default async function BoardingLayout({
       : []),
   ];
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Boarding"
-        description="Houses, rooms and beds, who sleeps where this term, and boarders away on exeat."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Boarding" />
       {ctx.modules.boarding?.state === "read_only" && (
         <Alert tone="info">
-          Boarding has ended for this school. Houses, boarders and exeats can be viewed and exported, but
-          nothing can be changed. Ask EduBridge to add it again to carry on.
+          Boarding has ended for this school. You can view and export, but not change. Ask EduBridge to add it
+          again.
         </Alert>
       )}
       {/* In a block of its own: the tab bar's negative margin would otherwise cancel the space below it. */}

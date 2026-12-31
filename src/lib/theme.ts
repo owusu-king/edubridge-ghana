@@ -6,8 +6,8 @@ export type ThemeChoice = "system" | "light" | "dark";
 
 export const THEME_COOKIE = "theme";
 
-/** The canvas colour of each theme (globals.css): the browser's and an installed window's title-bar colour. */
-export const THEME_CANVAS = { light: "#f7f6f3", dark: "#111113" } as const;
+/** The top bar's colour in each theme (globals.css): the browser's and an installed window's title-bar colour. */
+export const THEME_CANVAS = { light: "#ffffff", dark: "#1f1f1f" } as const;
 
 /** The explicit theme in a cookie value, or null for "follow the system" (and for anything unexpected). */
 export function explicitTheme(value: string | undefined | null): "light" | "dark" | null {

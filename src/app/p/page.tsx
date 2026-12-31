@@ -73,8 +73,8 @@ export default async function ParentHome() {
             {c.toSchoolName} asked for your child&apos;s records
           </h2>
           <p className="text-base text-ink-2">
-            {c.toSchoolName} says {c.childName} is joining them and asked {c.schoolName} for their records:
-            classes, report cards, attendance and guardians. If you allow it, {c.schoolName} then decides.
+            {c.toSchoolName} says {c.childName} is joining them and asks {c.schoolName} for their classes,
+            report cards, attendance and guardians. If you allow it, {c.schoolName} then decides.
           </p>
           <ConsentButtons
             allow={answerConsentAction.bind(null, c.slug, c.id, true)}
@@ -115,10 +115,10 @@ export default async function ParentHome() {
       )}
       {schools.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-5 py-6">
-          <h2 className="text-md font-semibold text-ink">No children found for this number</h2>
+          <h2 className="text-md font-semibold text-ink">No children found</h2>
           <p className="mt-2 text-base text-ink-2">
-            Children appear here when their school has {formatPhone(phone)} on file for you. If it should, ask
-            the school office to check the number they have.
+            Your child&apos;s school must have {formatPhone(phone)} on file for you. Ask the school office to
+            check.
           </p>
         </div>
       ) : (
@@ -185,7 +185,7 @@ export default async function ParentHome() {
                     href={`/p/${school.slug}/pay` as Route}
                     className="inline-flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
                   >
-                    Pay for all children at once
+                    Pay for all at once
                   </Link>
                 )}
                 <a

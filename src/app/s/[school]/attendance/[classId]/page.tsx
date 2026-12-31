@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { RegisterScreen } from "@/components/attendance/register-screen";
+import { buttonStyles } from "@/components/ui/button";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { PageHeader, Section } from "@/components/ui/layout";
 import { getClassAttendance, getRegister } from "@/server/attendance/registers";
 import { db } from "@/server/db/client";
 import { attendanceRate, isIsoDate, nearestWeekday } from "@/lib/attendance";
@@ -36,47 +38,40 @@ export default async function RegisterPage({
   ]);
   if (!register) notFound();
   const base = schoolPath(slug, "attendance");
-  const link =
-    "inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft";
   const previous = nearestWeekday(date, -1);
   const next = nearestWeekday(date, 1);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <a href={`${base}?date=${date}`} className={`-ml-2 ${link}`}>
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          All classes
-        </a>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-medium tracking-tight text-ink">{register.cls.name}</h2>
-            <p className="mt-1 text-sm text-ink-3">
-              {weekday.format(new Date(`${date}T00:00:00Z`))} {formatCalendarDate(date)}
-              {date === today ? " (today)" : ""}
-              {register.term ? ` · ${register.term.name}` : ""}
-              {register.takenBy ? ` · Taken by ${register.takenBy}` : ""}
-            </p>
-          </div>
-          <nav aria-label="Other days" className="flex gap-1">
-            <a href={`${base}/${register.cls.id}?date=${previous}`} className={link}>
-              <ChevronLeft aria-hidden="true" className="size-4" />
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: `${base}?date=${date}`, label: "All classes", reload: true }}
+        title={register.cls.name}
+        description={[
+          `${weekday.format(new Date(`${date}T00:00:00Z`))} ${formatCalendarDate(date)}${date === today ? " (today)" : ""}`,
+          register.term?.name,
+          register.takenBy && `Taken by ${register.takenBy}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <>
+            <a href={`${base}/${register.cls.id}?date=${previous}`} className={buttonStyles("secondary")}>
+              <ChevronLeft aria-hidden="true" />
               Previous day
             </a>
             {next <= today && (
-              <a href={`${base}/${register.cls.id}?date=${next}`} className={link}>
+              <a href={`${base}/${register.cls.id}?date=${next}`} className={buttonStyles("secondary")}>
                 Next day
-                <ChevronRight aria-hidden="true" className="size-4" />
+                <ChevronRight aria-hidden="true" />
               </a>
             )}
-          </nav>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {register.students.length === 0 ? (
-        <p className="text-base text-ink-3">
-          {register.term ? "No students are in this class this term." : "This day is not in any term."}
-        </p>
+        <p className="text-base text-ink-3">{register.term ? "No students this term." : "Not a term day."}</p>
       ) : (
         <RegisterScreen
           slug={slug}
@@ -92,16 +87,12 @@ export default async function RegisterPage({
       )}
 
       {summary && summary.registers > 0 && (
-        <section aria-labelledby="term-attendance" className="space-y-3">
-          <div>
-            <h3 id="term-attendance" className="text-md font-semibold text-ink">
-              {register.term?.name} so far
-            </h3>
-            <p className="mt-0.5 text-sm text-ink-3">
-              {summary.registers} {summary.registers === 1 ? "register" : "registers"} taken. Report cards use
-              these figures unless different ones are typed in.
-            </p>
-          </div>
+        <Section
+          level={3}
+          title={`${register.term?.name} so far`}
+          description={`${summary.registers} ${summary.registers === 1 ? "register" : "registers"} taken`}
+          help="These totals go on report cards unless the class teacher enters others."
+        >
           <TableFrame>
             <Table>
               <caption className="sr-only">Attendance this term</caption>
@@ -144,7 +135,7 @@ export default async function RegisterPage({
               </TBody>
             </Table>
           </TableFrame>
-        </section>
+        </Section>
       )}
     </div>
   );

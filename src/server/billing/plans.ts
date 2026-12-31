@@ -537,10 +537,7 @@ export async function requestPlanChange(
       .from(planChangeRequests)
       .where(and(eq(planChangeRequests.tenantId, ctx.tenant.id), eq(planChangeRequests.status, "pending")));
     if (waiting)
-      throw new DomainError(
-        "plan_request_pending",
-        "Your school already has a request waiting. Withdraw it to ask for something else.",
-      );
+      throw new DomainError("plan_request_pending", "A request is already waiting. Withdraw it first.");
     const moduleId = data.kind === "plan" ? null : (data.module as PlanModuleId);
     if (data.kind === "add_module") {
       const access = await tx
@@ -568,7 +565,7 @@ export async function requestPlanChange(
       if (!open)
         throw new DomainError(
           "module_not_cancellable",
-          "Only an add-on without an end date can be cancelled this way. Modules in your plan change with the plan.",
+          "Only add-ons without an end date can be cancelled here. Plan modules change with the plan.",
           "module",
         );
     }

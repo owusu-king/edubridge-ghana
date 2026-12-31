@@ -1,8 +1,9 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Armchair } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -38,29 +39,31 @@ export default async function AssetsPage({ params }: { params: Promise<{ school:
   ]);
   const inUse = assets.filter((a) => a.status === "active").length;
 
+  const add = manage && (
+    <AssetDialog
+      action={addAssetAction.bind(null, slug)}
+      suppliers={suppliers.filter((s) => s.status === "active")}
+      custodians={custodians}
+      currency={ctx.tenant.currencyCode}
+    />
+  );
+
   return (
-    <Section
-      title="Assets"
-      description={
-        assets.length
-          ? `${inUse} in use${assets.length > inUse ? `, ${assets.length - inUse} disposed of` : ""}.`
-          : undefined
-      }
-      aside={
-        manage ? (
-          <AssetDialog
-            action={addAssetAction.bind(null, slug)}
-            suppliers={suppliers.filter((s) => s.status === "active")}
-            custodians={custodians}
-            currency={ctx.tenant.currencyCode}
-          />
-        ) : undefined
-      }
-    >
+    <div className="space-y-6">
+      {assets.length > 0 && (
+        <PageBar actions={add}>
+          <p className="text-sm text-ink-3">
+            {inUse} in use{assets.length > inUse && `, ${assets.length - inUse} disposed of`}
+          </p>
+        </PageBar>
+      )}
       {assets.length === 0 ? (
-        <p className="text-base text-ink-3">
-          No assets yet. Add furniture, computers, projectors and other things the school owns.
-        </p>
+        <EmptyState
+          icon={<Armchair />}
+          title="No assets yet"
+          description="Add furniture, computers and other things the school owns."
+          action={add}
+        />
       ) : (
         <TableFrame>
           <Table>
@@ -100,6 +103,6 @@ export default async function AssetsPage({ params }: { params: Promise<{ school:
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

@@ -29,7 +29,7 @@ export function BrandColorForm({ action, color }: { action: Action; color: strin
             type="color"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="h-10 w-16 cursor-pointer rounded-md border border-line-strong bg-surface"
+            className="h-control w-16 cursor-pointer rounded-md border border-line-strong bg-surface"
             aria-label="Pick the accent colour"
           />
         </label>
@@ -46,7 +46,7 @@ export function BrandColorForm({ action, color }: { action: Action; color: strin
           )}
         </Field>
         <span
-          className={`${besideField} inline-flex h-10 items-center rounded-md px-4 text-sm font-medium text-[#fff]`}
+          className={`${besideField} inline-flex h-control items-center rounded-md px-4 text-sm font-medium text-[#fff]`}
           style={{ background: /^#[0-9a-f]{6}$/i.test(value) ? value : "#24467a" }}
         >
           Example button
@@ -54,7 +54,7 @@ export function BrandColorForm({ action, color }: { action: Action; color: strin
       </div>
       <p className={ok ? "text-sm text-ink-3" : "text-sm text-critical"}>
         {/^#[0-9a-f]{6}$/i.test(value)
-          ? `Contrast with white ${contrastRatio(value, "#ffffff")}:1 ${ok ? "(readable)" : "(too light: needs at least 4.5:1)"}`
+          ? `Contrast with white ${contrastRatio(value, "#ffffff")}:1 ${ok ? "(readable)" : "(too light: needs 4.5:1)"}`
           : "Enter a colour like #24467a."}
       </p>
       <div className="flex gap-3">
@@ -113,12 +113,12 @@ export function AdmissionFormatForm({
         </Field>
       </div>
       <p className="text-sm text-ink-3">
-        The next numbers look like{" "}
+        Next:{" "}
         <span className="font-mono">
           {p}
           {"1".padStart(n, "0")}
         </span>
-        . Numbers already given do not change.
+        . Existing numbers stay.
       </p>
       <Button type="submit" variant="secondary" pending={pending}>
         Save

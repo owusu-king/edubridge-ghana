@@ -18,7 +18,7 @@ test("an event with a consent form, answered by a parent", async ({ page, browse
   await signIn(page, "head@example.test", `${SCHOOL.path}/events`);
   // The list view (the calendar is checked below).
   await page.goto(`${SCHOOL.path}/events?view=list`);
-  await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Communication" })).toBeVisible();
 
   await page.getByRole("button", { name: "New event" }).first().click();
   const add = page.getByRole("dialog", { name: "New event" });
@@ -49,7 +49,7 @@ test("an event with a consent form, answered by a parent", async ({ page, browse
   const ask = page.getByRole("dialog", { name: "New consent form" });
   await ask.getByLabel("Title", { exact: true }).fill(form);
   await ask
-    .getByLabel("What families are agreeing to")
+    .getByLabel("What families agree to")
     .fill("Your child will travel by school bus to the science fair.");
   await ask.getByLabel("Last day for answers").fill(inDays(5));
   await ask.getByRole("button", { name: "Send the form" }).click();
@@ -70,7 +70,7 @@ test("an event with a consent form, answered by a parent", async ({ page, browse
   await waiting.getByRole("link", { name: new RegExp(form) }).click();
   await expect(parent.getByRole("heading", { name: form })).toBeVisible();
   await expect(parent.getByText(event)).toBeVisible();
-  await parent.getByLabel("Note for the school (optional)").fill("He gets travel sick");
+  await parent.getByLabel("Note (optional)").fill("He gets travel sick");
   await parent.getByRole("button", { name: "Yes for Nana" }).click();
   await expect(parent.getByText("You answered yes.")).toBeVisible();
   await parent.goto("/p/kpone-ridge/events");

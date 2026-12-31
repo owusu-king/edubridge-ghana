@@ -1,6 +1,5 @@
 "use client";
 
-import { ActionButton } from "@/components/ui/action-forms";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -79,11 +78,7 @@ function PresetFields({
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Billed"
-          description="How often a school on it usually pays."
-          error={errors.billingPeriod}
-        >
+        <Field label="Billed" description="Schools on it usually pay this way." error={errors.billingPeriod}>
           {(p) => (
             <Select {...p} name="billingPeriod" defaultValue={v("billingPeriod", "termly")}>
               {BILLING_PERIODS.map((b) => (
@@ -107,8 +102,8 @@ function PresetFields({
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-ink">Price per term, by school size</legend>
         <p className="text-sm text-ink-3">
-          Active students counted on the census day. Paying yearly or monthly is worked out from these
-          (Billing). Leave all empty to agree a price with each school.
+          Active students on census day. Yearly and monthly prices follow (Billing). Leave empty to agree a
+          price with each school.
         </p>
         <div className="grid gap-4 sm:grid-cols-4">
           {SIZE_BANDS.map((upTo, i) => (
@@ -131,8 +126,7 @@ function PresetFields({
           ))}
         </div>
         <p className="text-sm text-ink-3">
-          Schools with more than {SIZE_BANDS[SIZE_BANDS.length - 1]!.toLocaleString("en-GH")} students get an
-          agreed price.
+          Above {SIZE_BANDS[SIZE_BANDS.length - 1]!.toLocaleString("en-GH")} students: an agreed price.
         </p>
       </fieldset>
       <ModuleChoices chosen={chosen} />
@@ -146,7 +140,7 @@ export function NewPresetDialog({ action, currencies }: { action: Action; curren
       trigger="New plan"
       triggerVariant="primary"
       title="New plan"
-      description="Schools can ask for it, and new schools can start on it."
+      description="Schools can request it and new schools can start on it."
       submitLabel="Add plan"
       size="lg"
       action={action}
@@ -171,32 +165,13 @@ export function EditPresetDialog({
       triggerSize="sm"
       triggerLabel={`Edit ${values.name}`}
       title={`Edit ${values.name}`}
-      description="Schools already on this plan keep what they have; set them again from it to change them."
+      description="Schools already on this plan keep theirs until it is set again."
       submitLabel="Save"
       size="lg"
       action={action}
     >
       {(state) => <PresetFields state={state} values={values} currencies={currencies} />}
     </FormDialog>
-  );
-}
-
-export function ArchiveButton({
-  action,
-  archived,
-  name,
-}: {
-  action: (prev: FormState) => Promise<FormState>;
-  archived: boolean;
-  name: string;
-}) {
-  return (
-    <ActionButton
-      action={action}
-      label={archived ? "Offer again" : "Archive"}
-      variant={archived ? "secondary" : "danger-outline"}
-      ariaLabel={`${archived ? "Offer again" : "Archive"} ${name}`}
-    />
   );
 }
 
@@ -217,8 +192,8 @@ export function DecideDialogs({
         trigger="Approve"
         triggerSize="sm"
         triggerVariant="primary"
-        triggerLabel={`Approve the request from ${school}`}
-        title={`Approve the request from ${school}?`}
+        triggerLabel={`Approve request from ${school}`}
+        title={`Approve ${school}'s request?`}
         description={what}
         submitLabel="Approve"
         action={approve}
@@ -235,9 +210,9 @@ export function DecideDialogs({
         trigger="Decline"
         triggerSize="sm"
         triggerVariant="ghost"
-        triggerLabel={`Decline the request from ${school}`}
-        title={`Decline the request from ${school}?`}
-        description="The Proprietor is emailed your note."
+        triggerLabel={`Decline request from ${school}`}
+        title={`Decline ${school}'s request?`}
+        description="Your note is emailed to the Proprietor."
         submitLabel="Decline"
         danger
         action={decline}

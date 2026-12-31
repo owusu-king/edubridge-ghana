@@ -170,7 +170,7 @@ export function RegisterScreen(props: Props) {
         r.conflicts.length
           ? {
               tone: "critical",
-              text: `${r.applied} saved. ${r.conflicts.length} ${r.conflicts.length === 1 ? "mark was" : "marks were"} changed by someone else since you opened the register; choose which to keep below.`,
+              text: `${r.applied} saved. ${r.conflicts.length} ${r.conflicts.length === 1 ? "mark was" : "marks were"} changed by someone else; choose which to keep.`,
             }
           : {
               tone: "positive",
@@ -212,20 +212,20 @@ export function RegisterScreen(props: Props) {
   ]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {!online && (
         <Alert>
           <span className="inline-flex items-center gap-1.5 font-medium">
             <CloudOff aria-hidden="true" className="size-4" /> No connection.
           </span>{" "}
-          You can still take the register: it is kept on this device and sent when you are back online.
+          Marks are kept on this device and sent when you reconnect.
         </Alert>
       )}
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {queued && (
         <Alert>
-          {queued.marks.length} {queued.marks.length === 1 ? "mark is" : "marks are"} kept on this device, not
-          sent yet{online ? "." : ". They will be sent when you are back online."}
+          {queued.marks.length} {queued.marks.length === 1 ? "mark is" : "marks are"} waiting to send
+          {online ? "." : " until you reconnect."}
         </Alert>
       )}
       {conflicts.length > 0 && (
@@ -236,9 +236,7 @@ export function RegisterScreen(props: Props) {
           <h2 id="conflicts" className="text-base font-semibold text-ink">
             Changed by someone else
           </h2>
-          <p className="text-sm text-ink-2">
-            These marks were changed by someone else before yours arrived. Choose which to keep for each.
-          </p>
+          <p className="text-sm text-ink-2">Someone else changed these first. Choose which to keep.</p>
           <ul className="space-y-3">
             {conflicts.map((c) => (
               <li key={c.studentId} className="rounded-md border border-line bg-surface p-3">
@@ -264,10 +262,7 @@ export function RegisterScreen(props: Props) {
         </section>
       )}
       {offlineCopyAt && online && (
-        <p className="text-sm text-ink-3">
-          Saved on this device at {timeFormat.format(offlineCopyAt)}: this register opens without a
-          connection.
-        </p>
+        <p className="text-sm text-ink-3">Saved at {timeFormat.format(offlineCopyAt)}; opens offline.</p>
       )}
       <RegisterGrid
         key={gridKey}
@@ -337,98 +332,114 @@ function RegisterGrid({
 
   return (
     <div className="space-y-4">
-      {lock ? (
-        <Alert>{lock}</Alert>
-      ) : (
-        unmarked > 0 && (
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setLocal((l) =>
-                Object.fromEntries(
-                  Object.entries(l).map(([id, v]) => [
-                    id,
-                    v.status === null ? { ...v, status: "present" as const } : v,
-                  ]),
-                ),
-              )
-            }
-          >
-            {unmarked === students.length ? "Mark everyone present" : `Mark the other ${unmarked} present`}
-          </Button>
-        )
-      )}
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-raised">
-        {students.map((s) => {
-          const value = local[s.id]!;
-          const needsReason = value.status === "absent" || value.status === "excused";
-          return (
-            <li key={s.id} className={cn("px-4 py-3", conflictIds.has(s.id) && "bg-caution-soft/60")}>
-              <fieldset disabled={Boolean(lock)} className="space-y-2">
-                <legend className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span>
-                    <span className="font-medium text-ink">{s.name}</span>{" "}
-                    <span className="text-sm text-ink-3">{s.admissionNumber}</span>
-                  </span>
-                  {waiting.has(s.id) ? (
-                    <Badge tone="caution">Not sent yet</Badge>
-                  ) : conflictIds.has(s.id) ? (
-                    <Badge tone="caution">Choose above</Badge>
-                  ) : null}
-                </legend>
-                <div
-                  className="grid grid-cols-4 gap-1.5"
-                  role="radiogroup"
-                  aria-label={`${s.name} attendance`}
+      {lock && <Alert>{lock}</Alert>}
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
+          <p className="text-sm text-ink-3 tabular-nums">
+            {students.length} {students.length === 1 ? "student" : "students"}
+            {unmarked > 0 && unmarked < students.length ? `, ${unmarked} not marked` : ""}
+          </p>
+          {!lock && unmarked > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() =>
+                setLocal((l) =>
+                  Object.fromEntries(
+                    Object.entries(l).map(([id, v]) => [
+                      id,
+                      v.status === null ? { ...v, status: "present" as const } : v,
+                    ]),
+                  ),
+                )
+              }
+            >
+              {unmarked === students.length ? "Mark everyone present" : `Mark the other ${unmarked} present`}
+            </Button>
+          )}
+        </div>
+        <ul className="divide-y divide-line">
+          {students.map((s) => {
+            const value = local[s.id]!;
+            const needsReason = value.status === "absent" || value.status === "excused";
+            return (
+              <li
+                key={s.id}
+                className={cn("px-4 py-2.5 sm:px-5", conflictIds.has(s.id) && "bg-caution-soft/60")}
+              >
+                {/* The name beside its four choices; on a phone, above them. */}
+                <fieldset
+                  disabled={Boolean(lock)}
+                  className="grid items-center gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_26rem]"
                 >
-                  {ATTENDANCE_STATUSES.map((status) => (
-                    <label
-                      key={status}
-                      className={cn(
-                        "flex h-11 cursor-pointer items-center justify-center rounded-md border text-sm font-medium transition-colors select-none",
-                        "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent/40",
-                        value.status === status
-                          ? status === "present"
-                            ? "border-positive bg-positive-soft text-positive"
-                            : status === "late"
-                              ? "border-caution bg-caution-soft text-caution"
-                              : status === "absent"
-                                ? "border-critical bg-critical-soft text-critical"
-                                : "border-accent bg-accent-soft text-accent"
-                          : "border-line-strong bg-surface text-ink-2 hover:bg-subtle",
-                        lock && "cursor-not-allowed opacity-70",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        className="sr-only"
-                        name={`status-${s.id}`}
-                        value={status}
-                        checked={value.status === status}
-                        onChange={() => set(s.id, { status })}
-                        aria-label={`${s.name}: ${STATUS_LABELS[status]}`}
-                      />
-                      {STATUS_LABELS[status]}
-                    </label>
-                  ))}
-                </div>
-                {needsReason && (
-                  <input
-                    value={value.reason}
-                    onChange={(e) => set(s.id, { reason: e.target.value })}
-                    maxLength={REASON_MAX}
-                    placeholder="Reason (optional)"
-                    aria-label={`${s.name}: reason`}
-                    className="block h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/25"
-                  />
-                )}
-              </fieldset>
-            </li>
-          );
-        })}
-      </ul>
+                  <legend className="sr-only">{s.name}</legend>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span>
+                      <span className="font-medium text-ink">{s.name}</span>{" "}
+                      <span className="text-sm text-ink-3">{s.admissionNumber}</span>
+                    </span>
+                    {waiting.has(s.id) ? (
+                      <Badge tone="caution">Not sent yet</Badge>
+                    ) : conflictIds.has(s.id) ? (
+                      <Badge tone="caution">Choose above</Badge>
+                    ) : null}
+                  </div>
+                  <div
+                    className="grid grid-cols-4 gap-1.5"
+                    role="radiogroup"
+                    aria-label={`${s.name} attendance`}
+                  >
+                    {ATTENDANCE_STATUSES.map((status) => (
+                      <label
+                        key={status}
+                        className={cn(
+                          "flex h-control cursor-pointer items-center justify-center rounded-md border text-sm font-medium transition-colors select-none",
+                          "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent/40",
+                          value.status === status
+                            ? status === "present"
+                              ? "border-positive bg-positive-soft text-positive"
+                              : status === "late"
+                                ? "border-caution bg-caution-soft text-caution"
+                                : status === "absent"
+                                  ? "border-critical bg-critical-soft text-critical"
+                                  : "border-accent bg-accent-soft text-accent"
+                            : "border-line-strong bg-surface text-ink-2 hover:bg-subtle",
+                          lock && "cursor-not-allowed opacity-70",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          className="sr-only"
+                          name={`status-${s.id}`}
+                          value={status}
+                          checked={value.status === status}
+                          onChange={() => set(s.id, { status })}
+                          aria-label={`${s.name}: ${STATUS_LABELS[status]}`}
+                        />
+                        {STATUS_LABELS[status]}
+                      </label>
+                    ))}
+                  </div>
+                  {needsReason && (
+                    <input
+                      value={value.reason}
+                      onChange={(e) => set(s.id, { reason: e.target.value })}
+                      maxLength={REASON_MAX}
+                      placeholder="Reason (optional)"
+                      aria-label={`${s.name}: reason`}
+                      className="block h-control w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/25 md:col-start-2"
+                    />
+                  )}
+                </fieldset>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {!lock && (
-        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+        <div
+          data-page-bar
+          className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border"
+        >
           <p className="text-sm text-ink-2 tabular-nums" aria-live="polite">
             {counts.present} present · {counts.late} late · {counts.absent} absent · {counts.excused} excused
             {unmarked ? ` · ${unmarked} not marked` : ""}

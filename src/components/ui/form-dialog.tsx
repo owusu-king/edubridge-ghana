@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import { Button, type ButtonSize, type ButtonVariant } from "./button";
 import { Dialog } from "./dialog";
 import { FormError, toast } from "./toast";
@@ -9,6 +9,12 @@ import type { FormState } from "@/web/forms";
 
 /** A server action for the dialog's form; `T` is any data it returns with its result (e.g. what to confirm). */
 type Action<T> = (prev: FormState<T>, formData: FormData) => Promise<FormState<T>>;
+
+/**
+ * Set around a dialog chosen from a "⋯" menu (`RowActionMenu`): the dialog is then open at once, without its own button,
+ * and closing it runs this.
+ */
+export const DialogFromMenu = createContext<(() => void) | null>(null);
 
 /**
  * A button that opens a dialog containing a form bound to a server action. The dialog closes when the
@@ -49,15 +55,17 @@ export function FormDialog<T = undefined>({
   onOpenChange?: (open: boolean) => void;
   children?: (state: FormState<T>) => ReactNode;
 }) {
+  const closeFromMenu = useContext(DialogFromMenu);
   const [openState, setOpenState] = useState(defaultOpen);
-  const open = openProp ?? openState;
+  const open = closeFromMenu ? true : (openProp ?? openState);
   const setOpen = (next: boolean) => {
+    if (closeFromMenu) return next ? undefined : closeFromMenu();
     if (openProp === undefined) setOpenState(next);
     onOpenChange?.(next);
   };
   return (
     <>
-      {trigger !== null && (
+      {trigger !== null && !closeFromMenu && (
         <Button
           // A dialog that ends in a red confirmation is opened by a red-outlined button, unless it is already red
           // (or the page's main action).

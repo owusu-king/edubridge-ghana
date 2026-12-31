@@ -21,19 +21,15 @@ export default async function PayrollLayout({
   const slug = ctx.tenant.slug;
   const readOnly = ctx.modules.payroll?.state === "read_only";
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title={staffView ? "Payroll" : "Payslips"}
-        description={
-          staffView
-            ? "Salaries, each month's payroll and payslips. EduBridge keeps the record; it does not pay anyone."
-            : "Your payslips from each approved month."
-        }
+        description={staffView ? "A record only: EduBridge does not pay anyone." : ""}
       />
       {readOnly && (
         <Alert tone="info">
-          Payroll records have ended for this school. Payroll can be viewed and exported, but nothing can be
-          changed. Ask EduBridge to add it again to carry on.
+          Payroll has ended for this school. You can view and export it, but not change it. Ask EduBridge to
+          add it again.
         </Alert>
       )}
       {staffView && (

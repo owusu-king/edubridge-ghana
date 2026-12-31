@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -25,14 +25,17 @@ export default async function TransportVehiclesPage({ params }: { params: Promis
   const person = (name: string | null, phone: string | null) =>
     [name, phone && formatPhone(phone)].filter(Boolean).join(", ") || "—";
 
+  const inUse = vehicles.filter((v) => v.status === "active").length;
+
   return (
-    <Section
-      title="Vehicles"
-      description="Drivers and attendants do not need an EduBridge account."
-      aside={manage ? <VehicleDialog action={saveVehicleAction.bind(null, slug, null)} /> : undefined}
-    >
+    <div className="space-y-6">
+      <PageBar actions={manage && <VehicleDialog action={saveVehicleAction.bind(null, slug, null)} />}>
+        <p className="text-sm text-ink-3">
+          {inUse} {inUse === 1 ? "vehicle" : "vehicles"} in use
+        </p>
+      </PageBar>
       {vehicles.length === 0 ? (
-        <p className="text-base text-ink-3">No vehicles yet.</p>
+        <EmptyState title="No vehicles yet" description="Add each bus with its driver." />
       ) : (
         <TableFrame>
           <Table>
@@ -62,27 +65,32 @@ export default async function TransportVehiclesPage({ params }: { params: Promis
                   <TD className="hidden sm:table-cell">{person(v.driverName, v.driverPhone)}</TD>
                   <TD className="hidden md:table-cell">{person(v.attendantName, v.attendantPhone)}</TD>
                   {manage && (
-                    <TD className="text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-2">
-                        {v.status === "active" && (
-                          <VehicleDialog
-                            action={saveVehicleAction.bind(null, slug, v.id)}
-                            vehicle={{
-                              ...v,
-                              displayPhone: {
-                                driver: v.driverPhone ? formatPhone(v.driverPhone) : "",
-                                attendant: v.attendantPhone ? formatPhone(v.attendantPhone) : "",
-                              },
-                            }}
-                          />
-                        )}
-                        <ActionButton
-                          action={setVehicleArchivedAction.bind(null, slug, v.id, v.status === "active")}
-                          label={v.status === "active" ? "Archive" : "Restore"}
-                          variant={v.status === "active" ? "danger-outline" : "secondary"}
-                          ariaLabel={`${v.status === "active" ? "Archive" : "Restore"} ${v.name}`}
-                        />
-                      </div>
+                    <TD className="w-px py-1.5 text-right">
+                      <RowActionMenu
+                        label={`More actions for ${v.name}`}
+                        items={[
+                          v.status === "active" && {
+                            label: "Edit",
+                            dialog: (
+                              <VehicleDialog
+                                action={saveVehicleAction.bind(null, slug, v.id)}
+                                vehicle={{
+                                  ...v,
+                                  displayPhone: {
+                                    driver: v.driverPhone ? formatPhone(v.driverPhone) : "",
+                                    attendant: v.attendantPhone ? formatPhone(v.attendantPhone) : "",
+                                  },
+                                }}
+                              />
+                            ),
+                          },
+                          {
+                            label: v.status === "active" ? "Archive" : "Restore",
+                            danger: v.status === "active",
+                            action: setVehicleArchivedAction.bind(null, slug, v.id, v.status === "active"),
+                          },
+                        ]}
+                      />
                     </TD>
                   )}
                 </TR>
@@ -91,6 +99,6 @@ export default async function TransportVehiclesPage({ params }: { params: Promis
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

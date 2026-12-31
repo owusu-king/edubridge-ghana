@@ -26,11 +26,11 @@ export default async function AdmissionsSettingsPage({ params }: { params: Promi
   const link = `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/apply/${slug}`;
 
   return (
-    <div className="space-y-12">
+    <div className="grid items-start gap-6 xl:grid-cols-2">
       {canManage && (
         <Section
           title="Online applications"
-          description="A form families fill in on their phone. Their number is confirmed by an SMS code, which your school pays for like any SMS."
+          description="Families apply on their phone and confirm by SMS code, charged to your school like any SMS."
         >
           <ChoiceForm
             action={saveOnlineApplicationsAction.bind(null, slug)}
@@ -42,14 +42,12 @@ export default async function AdmissionsSettingsPage({ params }: { params: Promi
               {
                 value: "on",
                 label: "Families can apply online",
-                description: "Share the link below on your website, social media or WhatsApp.",
+                description: "Share the link below.",
               },
             ]}
           />
           {options.onlineApplications && ctx.tenant.isDemo && (
-            <p className="text-sm text-ink-3">
-              Demo schools are not open to the public, so the form stays closed.
-            </p>
+            <p className="text-sm text-ink-3">Always closed for demo schools.</p>
           )}
           {options.onlineApplications && !ctx.tenant.isDemo && (
             <CopyField label="Application form" value={link} />
@@ -60,8 +58,8 @@ export default async function AdmissionsSettingsPage({ params }: { params: Promi
         title="Admission fees"
         description={
           canSetFees
-            ? "Charged to a new student's account when they are enrolled. Each offer keeps the fees as they were when it was made."
-            : "Charged on enrolment. The Proprietor or Accountant sets them."
+            ? "Charged on enrolment. Existing offers keep their fees."
+            : "Charged on enrolment. Set by the Proprietor or Accountant."
         }
       >
         {canSetFees ? (

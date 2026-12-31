@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { FormError } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import {
@@ -34,10 +35,10 @@ export function StockItemDialog({
 }) {
   return (
     <FormDialog
-      trigger={item ? "Edit item" : "Add an item"}
+      trigger={item ? "Edit item" : "Add item"}
       triggerVariant={item ? "secondary" : "primary"}
       title={item ? "Edit item" : "Add a stock item"}
-      description={item ? undefined : "Then record what you have: Receive adds to stock."}
+      description={item ? undefined : "Then use Receive to add stock."}
       submitLabel="Save"
       action={action}
     >
@@ -58,7 +59,7 @@ export function StockItemDialog({
                 />
               )}
             </Field>
-            <Field label="Unit" description="What one of it is: ream, box, bag." error={e.unit}>
+            <Field label="Unit" description="Such as ream, box or bag." error={e.unit}>
               {(p) => (
                 <Input {...p} name="unit" maxLength={30} defaultValue={v.unit ?? item?.unit} required />
               )}
@@ -74,12 +75,7 @@ export function StockItemDialog({
                 />
               )}
             </Field>
-            <Field
-              label="Reorder level"
-              optional
-              description="Listed as low at or below this."
-              error={e.reorderLevel}
-            >
+            <Field label="Reorder level" optional description="Low at or below this." error={e.reorderLevel}>
               {(p) => (
                 <Input
                   {...p}
@@ -114,7 +110,7 @@ const MOVEMENT_COPY: Record<
     trigger: "Correct count",
     title: "Correct the count",
     submit: "Save count",
-    quantity: "How many are on the shelf",
+    quantity: "How many are there now",
   },
 };
 
@@ -140,7 +136,7 @@ export function MovementDialog({
       trigger={copy.trigger}
       triggerVariant={kind === "received" ? "primary" : "secondary"}
       title={copy.title}
-      description={`${onHand} ${unit} on hand. Every movement is kept as recorded.`}
+      description={`${onHand} ${unit} on hand.`}
       submitLabel={copy.submit}
       action={action}
     >
@@ -225,10 +221,8 @@ export function SupplierDialog({
 }) {
   return (
     <FormDialog
-      trigger={supplier ? "Edit" : "Add a supplier"}
-      triggerVariant={supplier ? "secondary" : "primary"}
-      triggerSize={supplier ? "sm" : "md"}
-      triggerLabel={supplier ? `Edit ${supplier.name}` : undefined}
+      trigger="Add supplier"
+      triggerVariant="primary"
       title={supplier ? `Edit ${supplier.name}` : "Add a supplier"}
       submitLabel="Save"
       action={action}
@@ -310,7 +304,7 @@ function CustodianFields({
           </Select>
         )}
       </Field>
-      <Field label="Or someone without an account" optional error={e.custodianName}>
+      <Field label="Or someone else" optional error={e.custodianName}>
         {(p) => (
           <Input
             {...p}
@@ -357,12 +351,7 @@ function PurchaseFields({
     <>
       <Field label="Acquired on" optional error={e.acquiredOn}>
         {(p) => (
-          <Input
-            {...p}
-            name="acquiredOn"
-            type="date"
-            defaultValue={v.acquiredOn ?? current?.acquiredOn ?? ""}
-          />
+          <DateInput {...p} name="acquiredOn" defaultValue={v.acquiredOn ?? current?.acquiredOn ?? ""} />
         )}
       </Field>
       <Field label={`Cost (${currency})`} optional error={e.cost}>
@@ -398,10 +387,10 @@ export function AssetDialog({
 }) {
   return (
     <FormDialog
-      trigger="Add an asset"
+      trigger="Add asset"
       triggerVariant="primary"
       title="Add an asset"
-      description="It gets the next tag (A0001, A0002, …). Write the tag on it."
+      description="It gets the next tag (A0001, A0002, …). Write it on the asset."
       submitLabel="Add"
       size="lg"
       action={action}
@@ -543,8 +532,8 @@ export function ChangeAssetDialog({
     <FormDialog
       trigger="Move or hand over"
       triggerVariant="primary"
-      title="Move, hand over or record condition"
-      description="Change what is different; each change is added to its history."
+      title="Update asset"
+      description="Change only what is different."
       submitLabel="Save"
       action={action}
     >
@@ -647,10 +636,10 @@ export function PurchaseDialog({
 }) {
   return (
     <FormDialog
-      trigger="Request a purchase"
+      trigger="Request purchase"
       triggerVariant="primary"
       title="Request a purchase"
-      description="The Proprietor approves or declines it. Leave unused lines empty."
+      description="Needs the Proprietor's approval. Leave unused lines empty."
       submitLabel="Send for approval"
       size="lg"
       action={action}
@@ -667,7 +656,7 @@ export function PurchaseDialog({
                     {...p}
                     name="title"
                     maxLength={120}
-                    placeholder="e.g. Paper for end-of-term exams"
+                    placeholder="Paper for end-of-term exams"
                     defaultValue={v.title}
                     required
                   />
@@ -757,7 +746,7 @@ export function ReceiveForm({
         <Field
           key={l.id}
           label={`${l.description}: how many arrived`}
-          description={l.stockItem ? `Added to stock as ${l.stockItem}.` : `${l.quantity} asked for.`}
+          description={l.stockItem ? `Added to stock as ${l.stockItem}` : `${l.quantity} asked for.`}
           error={e[`received_${l.id}`]}
           className="max-w-md"
         >
@@ -775,7 +764,7 @@ export function ReceiveForm({
         {(p) => <Input {...p} name="note" maxLength={500} defaultValue={state.values?.note} />}
       </Field>
       <Button type="submit" variant="primary" pending={pending}>
-        Record what arrived
+        Record delivery
       </Button>
     </form>
   );
@@ -791,9 +780,9 @@ export function MaintenanceDialog({
 }) {
   return (
     <FormDialog
-      trigger="Report something"
+      trigger="Report fault"
       triggerVariant="primary"
-      title="Report something that needs fixing"
+      title="Report a fault"
       submitLabel="Report"
       action={action}
     >
@@ -808,7 +797,7 @@ export function MaintenanceDialog({
                   {...p}
                   name="title"
                   maxLength={120}
-                  placeholder="e.g. Ceiling fan not working"
+                  placeholder="Ceiling fan not working"
                   defaultValue={v.title}
                   required
                 />
@@ -840,7 +829,7 @@ export function MaintenanceDialog({
               <Field label="Asset" optional error={e.assetId} className="sm:col-span-2">
                 {(p) => (
                   <Select {...p} name="assetId" defaultValue={v.assetId ?? ""}>
-                    <option value="">Not an asset in the register</option>
+                    <option value="">Not on the register</option>
                     {assets.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.label}
@@ -910,7 +899,7 @@ export function MaintenanceUpdateDialog({
             <Field
               label="Note"
               optional
-              description="Needed when done: what was done."
+              description="When done, say what was done."
               error={e.note}
               className="sm:col-span-2"
             >

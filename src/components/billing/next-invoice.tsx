@@ -31,7 +31,7 @@ export function NextInvoice({ quote, audience }: { quote: InvoiceQuote; audience
         {quote.status === "ready"
           ? audience === "staff"
             ? "Due to be issued now."
-            : "EduBridge issues it shortly; the Proprietor is emailed."
+            : "EduBridge issues it shortly and emails the Proprietor."
           : `Issued on ${formatCalendarDate(quote.issueOn!)}, due on ${formatCalendarDate(quote.dueOn!)}.`}
       </p>
       <TableFrame>
@@ -69,8 +69,8 @@ export function NextInvoice({ quote, audience }: { quote: InvoiceQuote; audience
       {!quote.counted && (
         <p className="text-sm text-ink-3">
           {quote.status === "ready"
-            ? "An estimate: the price follows the number of active students counted when the invoice is issued."
-            : "An estimate until the census day: the price follows the number of active students counted then."}
+            ? "An estimate; the final price uses the students counted on the day of issue."
+            : "An estimate; the final price uses the students counted on the census day."}
         </p>
       )}
     </div>

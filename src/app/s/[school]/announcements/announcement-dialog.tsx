@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { DateTimeInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
@@ -55,7 +56,7 @@ export function NewAnnouncementDialog({
       trigger="New announcement"
       triggerVariant="primary"
       title="New announcement"
-      description="Families see it in the parent view. Announcements cannot be edited once posted."
+      description="Shown in the parent view. It cannot be edited once posted."
       submitLabel="Post announcement"
       size="lg"
       action={action}
@@ -117,14 +118,12 @@ function Fields({
     <div className="space-y-5">
       {drafting && (
         <details className="rounded-lg border border-line bg-subtle/50 p-3">
-          <summary className="cursor-pointer text-sm font-medium text-ink">
-            Draft it from a few points
-          </summary>
+          <summary className="cursor-pointer text-sm font-medium text-ink">Draft with AI</summary>
           {drafting.available ? (
             <div className="mt-3 space-y-2">
               <Field
                 label="What it should say"
-                description="A few words or lines. They are sent as written to EduBridge's AI provider; the draft fills the title and message below for you to edit."
+                description="A few points. Sent as written to EduBridge's AI provider; you edit the draft below."
               >
                 {(p) => (
                   <Textarea
@@ -158,7 +157,7 @@ function Fields({
               </Button>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-ink-3">Drafting is not available: {drafting.message}</p>
+            <p className="mt-2 text-sm text-ink-3">Drafting is unavailable: {drafting.message}</p>
           )}
         </details>
       )}
@@ -201,8 +200,7 @@ function Fields({
       </Field>
       {withPush > 0 && (
         <p className="text-sm text-ink-2">
-          {withPush} {withPush === 1 ? "family has" : "families have"} notifications on and will be told on
-          their phones, at no cost.
+          {withPush} {withPush === 1 ? "family gets" : "families get"} a free notification.
         </p>
       )}
       <fieldset className="space-y-2">
@@ -234,10 +232,10 @@ function Fields({
         {when === "later" && (
           <Field
             label="Post on"
-            description="School time. Nothing is sent or charged until then."
+            description="School time. Nothing is sent or charged before."
             error={errors.sendAt}
           >
-            {(p) => <Input {...p} type="datetime-local" name="sendAt" defaultValue={v?.sendAt} required />}
+            {(p) => <DateTimeInput {...p} name="sendAt" defaultValue={v?.sendAt} required />}
           </Field>
         )}
       </fieldset>
@@ -253,12 +251,10 @@ function Fields({
           Also send by SMS
           <span className="block text-sm text-ink-3">
             {paused
-              ? "SMS are paused while an EduBridge invoice is overdue."
+              ? "SMS are paused: an EduBridge invoice is overdue."
               : bySms === 0
-                ? "Every family here has notifications on, so no SMS is needed."
-                : `${perFamily === 1 ? "One SMS" : `${perFamily} SMS (a long title takes more than one)`} to each of ${bySms} ${bySms === 1 ? "family" : "families"}, with the title and a link to read it${
-                    cost !== null ? `: about ${cost}` : ""
-                  }.`}
+                ? "Not needed: every family here has notifications on."
+                : `${perFamily === 1 ? "One SMS" : `${perFamily} SMS`} to each of ${bySms} ${bySms === 1 ? "family" : "families"}, with the title and a link${cost !== null ? `: about ${cost}` : ""}.`}
           </span>
         </span>
       </label>

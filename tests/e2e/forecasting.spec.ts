@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn, openFeesView } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, signIn, openFeesPage } from "./helpers";
 
 // Read-only: the seeded school has one term, so the forecast says there is not enough history (integration tests
 // check the figures and reviews).
@@ -9,24 +9,24 @@ test("the head teacher opens the forecast, which says when there is not enough h
 }) => {
   await signIn(page, "head@example.test", `${SCHOOL.path}/fees/forecast`);
   await page.goto(`${SCHOOL.path}/fees`);
-  // Fees has five tabs, each with a menu of its pages (2026-12-01): Forecast is under Reports, Checks under Controls.
-  await openFeesView(page, "Reports", "Forecast");
+  await openFeesPage(page, "Forecast");
   await expect(page).toHaveURL(/\/fees\/forecast$/);
   await expect(page.getByRole("heading", { name: "Collection forecast" })).toBeVisible();
   // Between terms there is nothing left to forecast, and the page says that instead.
   await expect(
-    page
-      .getByText("Not enough history to forecast yet")
-      .or(page.getByText(/The term has ended, so there is nothing to forecast/)),
+    page.getByText("Not enough history yet").or(page.getByText(/The term has ended/)),
   ).toBeVisible();
-  // Hover again if the first one landed while the page was still settling (it flaked about 1 run in 5, 2026-12-02).
-  const controls = page.getByRole("navigation", { name: "Fees" }).getByRole("link", { name: /^Controls/ });
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await controls.hover();
-    await expect(page.getByRole("menuitem", { name: "Closing" })).toBeVisible({ timeout: 1_000 });
-  }).toPass();
+  // A menu still fading out would close the next one with it.
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  // On a page from the menu, the menu's button has that page's name. Checks is not for the head teacher.
+  await page
+    .getByRole("navigation", { name: "Fees" })
+    .getByRole("button", { name: /^Forecast/ })
+    .click();
+  await expect(page.getByRole("menuitem", { name: "Forecast" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("menuitem", { name: "Closing" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Checks" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.goto(`${SCHOOL.path}/fees/checks`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
@@ -38,14 +38,14 @@ test.describe("as the accountant", () => {
     await page.goto(`${SCHOOL.path}/fees/checks`);
     await expect(page.getByRole("heading", { name: "Finance checks" })).toBeVisible();
     for (const name of [
-      "The same reference on two receipts",
-      "Many receipts voided by one person",
-      "Receipts recorded out of hours",
+      "Same reference on two receipts",
+      "Many voids by one person",
+      "Receipts out of hours",
       "Mobile Money differences open over a day",
       "Large refunds",
       "A closed period reopened",
     ])
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
   });
 });
 

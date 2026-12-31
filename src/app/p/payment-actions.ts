@@ -31,7 +31,7 @@ export async function payOnlineAction(
       status: "success",
       message: outcome.unconfirmed
         ? "We could not confirm the prompt was sent. Check below in a minute before trying again."
-        : "Approve the payment on your phone with your Mobile Money PIN. The receipt appears here once the network confirms it.",
+        : "Approve the payment on your phone with your PIN. Your receipt will appear here.",
     };
   } catch (error) {
     return toFormError(error, formData);
@@ -64,8 +64,8 @@ export async function payFamilyAction(
     return {
       status: "success",
       message: outcome.unconfirmed
-        ? "We could not confirm the prompt was sent. Check on a child's page in a minute before trying again."
-        : "Approve the payment on your phone with your Mobile Money PIN. Each child's receipt appears on their page once the network confirms it.",
+        ? "We could not confirm the prompt was sent. Check a child's page in a minute before trying again."
+        : "Approve the payment on your phone with your PIN. Receipts will appear on each child's page.",
     };
   } catch (error) {
     return toFormError(error, formData);
@@ -73,11 +73,11 @@ export async function payFamilyAction(
 }
 
 const CHECK_MESSAGES: Record<string, string> = {
-  pending: "Still waiting for you to approve it on your phone.",
+  pending: "Waiting for you to approve it on your phone.",
   expired: "Not approved in time. If money left your wallet, it will still be recorded.",
   successful: "Paid. Your receipt is ready.",
-  failed: "This payment did not go through. No money was taken.",
-  needs_review: "The school is checking this payment. You do not need to pay again.",
+  failed: "Payment failed. No money was taken.",
+  needs_review: "The school is checking this payment. Do not pay again.",
 };
 
 export async function checkPaymentAction(

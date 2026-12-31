@@ -37,7 +37,7 @@ export function VoidPolicyForm({
           {
             v: "yes",
             label: "The Proprietor and Accountants",
-            note: "Every void still needs a reason and is in the audit log.",
+            note: "Every void needs a reason and is in the audit log.",
           },
         ].map((o) => (
           <label key={o.v} className="flex items-start gap-3 text-base text-ink">
@@ -87,12 +87,12 @@ export function OverviewPreferencesForm({
           {
             v: "due",
             label: "Collected ÷ (owed when the term began + the term's fees)",
-            note: "Counts old debts as part of what is due.",
+            note: "Counts old debts.",
           },
           {
             v: "billed",
             label: "Collected ÷ the term's fees",
-            note: "Only this term's fees. Can go above 100% when families pay off old debts.",
+            note: "This term only. Can pass 100% when old debts are paid.",
           },
         ].map((o) => (
           <label key={o.v} className="flex items-start gap-3 text-base text-ink">
@@ -111,7 +111,7 @@ export function OverviewPreferencesForm({
         ))}
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Follow up attendance below (%)" error={errors.attendanceConcernPercent}>
+        <Field label="Follow up below (%)" error={errors.attendanceConcernPercent}>
           {(p) => (
             <Input
               {...p}
@@ -126,7 +126,7 @@ export function OverviewPreferencesForm({
           )}
         </Field>
         <Field
-          label="Once on at least (registers)"
+          label="After at least (registers)"
           description="Fewer would flag one bad week."
           error={errors.attendanceConcernMinDays}
         >
@@ -144,11 +144,9 @@ export function OverviewPreferencesForm({
           )}
         </Field>
       </div>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save
+      </Button>
     </form>
   );
 }
@@ -200,7 +198,7 @@ export function SchoolContactsForm({
         </Field>
         <Field
           label="Office hours"
-          description="For example: Mon to Fri, 7:30 to 16:00"
+          description="Such as Mon to Fri, 7:30 to 16:00"
           error={errors.officeHours}
         >
           {(p) => (
@@ -213,11 +211,9 @@ export function SchoolContactsForm({
           )}
         </Field>
       </div>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save
+      </Button>
     </form>
   );
 }

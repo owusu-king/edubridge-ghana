@@ -1,19 +1,23 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { CalendarDays, FileDown, Wallet } from "lucide-react";
+import { CalendarDays, ChevronRight, Wallet } from "lucide-react";
 import { Aging } from "@/components/overview/aging";
 import {
   AttendanceSummary,
   EnrolmentSummary,
   FeesSummary,
+  Headline,
   ReportCardSummary,
+  type HeadlineItem,
 } from "@/components/overview/summary-panel";
 import { WeeklyCollections } from "@/components/overview/weekly-collections";
 import { ScopePicker } from "@/components/overview/scope-picker";
 import { StatusText } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { getCurrentTerm } from "@/server/academics/calendar";
 import { pendingMove } from "@/server/academics/term-move";
 import { seesAllClasses } from "@/server/assessment/access";
@@ -33,15 +37,16 @@ import { db } from "@/server/db/client";
 import { METHOD_LABELS } from "@/server/fees/payments";
 import { getSetupProgress } from "@/server/setup/progress";
 import type { TenantContext } from "@/server/tenancy/service";
+import { cn } from "@/lib/cn";
 import { percent } from "@/lib/dashboard";
-import { formatCalendarDate, todayIn } from "@/lib/format";
+import { formatCalendarDate, greeting, todayIn } from "@/lib/format";
 import { moneyFormatter } from "@/lib/money";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { STEP_INFO } from "@/web/setup-steps";
 import { chooseTerm, termQuery, type TermOption } from "@/web/terms";
 
-export const metadata: Metadata = { title: "Command Center" };
+export const metadata: Metadata = { title: "Home" };
 
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GH", { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -51,45 +56,20 @@ const span = (from: string, to: string) =>
   from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
 const rate = (value: number | null) => (value === null ? "—" : `${value}%`);
 
-function Figure({
-  label,
-  value,
-  href,
-  note,
-}: {
-  label: string;
-  value: string;
-  href?: string;
-  note?: string;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="text-sm text-ink-3">{label}</p>
-      {href ? (
-        <Link
-          href={href as Route}
-          className="mt-1 block font-display text-xl text-ink tabular-nums decoration-line-strong underline-offset-4 hover:text-accent hover:underline"
-        >
-          {value}
-        </Link>
-      ) : (
-        <p className="mt-1 font-display text-xl text-ink tabular-nums">{value}</p>
-      )}
-      {note && <p className="mt-0.5 text-sm text-ink-3">{note}</p>}
-    </div>
-  );
-}
+/** Home's tabs. The first is the day at a glance; the others hold the detail behind its figures. */
+type View = "overview" | "fees" | "attendance" | "results" | "students";
 
 /**
- * The Command Center (R5-1): the school's money, attendance, results, students and operations for a term and
- * campus, each figure linked to its report, with a one-page board summary to download.
+ * Home (R5-1): the school's money, attendance, results, students and operations for a term and
+ * campus, each figure linked to its report, with a one-page board summary to download. It opens on the day at a
+ * glance; the detail sits one tab away and is only loaded there (2026-12-28).
  */
-export default async function CommandCenterPage({
+export default async function HomePage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ term?: string; campus?: string }>;
+  searchParams: Promise<{ term?: string; campus?: string; view?: string }>;
 }) {
   const [{ school }, search] = await Promise.all([params, searchParams]);
   const { user, ctx } = await requireTenant(school);
@@ -110,99 +90,182 @@ export default async function CommandCenterPage({
   const reportQuery = (extra: Record<string, string>) =>
     `?${new URLSearchParams({ ...(campus ? { campus: campus.id } : {}), ...extra }).toString()}`;
 
-  const [setup, finance, owed, enrolment, attendance, assessment, operations, currentTerm, toReview] =
-    await Promise.all([
-      getSetupProgress(db(), ctx),
-      allowed(ctx, "fees.view") && term ? getTermFinance(db(), scoped, term.id) : null,
-      allowed(ctx, "fees.view") ? getOwedToday(db(), scoped) : null,
-      allowed(ctx, "students.view_all") && term ? getEnrolment(db(), scoped, term.id) : null,
-      term ? getAttendanceOverview(db(), scoped, term.id, today) : null,
-      lead && allowed(ctx, "assessment.enter") && term ? listAssessmentClasses(db(), ctx, term.id) : null,
-      teacherOnly ? null : getOperationsNow(db(), ctx),
-      getCurrentTerm(db(), ctx),
-      teacherOnly ? null : countWaitingIndicators(db(), ctx),
-    ]);
-  const move =
-    allowed(ctx, "academics.manage") && ctx.campusIds === null ? await pendingMove(db(), ctx) : null;
-  const opTiles = operations
+  const seesFees = allowed(ctx, "fees.view");
+  const seesStudents = allowed(ctx, "students.view_all");
+  const seesAttendance = lead && allowed(ctx, "attendance.take");
+  const seesResults = lead && allowed(ctx, "assessment.enter");
+  // The address of a tab, for the term and campus being looked at.
+  const viewHref = (id: View) => {
+    const query = new URLSearchParams({
+      ...(id === "overview" ? {} : { view: id }),
+      ...(search.term && term ? { term: term.id } : {}),
+      ...(campus ? { campus: campus.id } : {}),
+    }).toString();
+    return `${schoolPath(slug)}${query ? `?${query}` : ""}`;
+  };
+  const tabs = term
     ? (
         [
-          ["Leave waiting", operations.leaveWaiting, "leave"],
-          ["Repairs open", operations.maintenanceOpen, "inventory/maintenance"],
-          ["Urgent repairs", operations.maintenanceUrgent, "inventory/maintenance"],
-          ["Purchases waiting", operations.purchasesWaiting, "inventory/purchases"],
-          ["Boarders overdue back", operations.exeatsOverdue, "boarding/exeats"],
-          ["Library books overdue", operations.libraryOverdue, "library/loans"],
-          ["Pickups refused today", operations.pickupsRefusedToday, "pickup"],
-          ["Visitors on site", operations.visitorsOnSite, "visitors"],
-          ["Bus trips not confirmed", operations.tripsNotConfirmed, "transport/trips"],
-          ["Early-warning reviews waiting", toReview, "early-warning"],
+          ["overview", "Overview", true],
+          ["fees", "Fees", seesFees],
+          ["attendance", "Attendance", seesAttendance],
+          ["results", "Report cards", seesResults],
+          ["students", "Students", seesStudents],
         ] as const
-      ).filter(([, n]) => n !== null)
+      )
+        .filter(([, , shown]) => shown)
+        .map(([id, label]) => ({ id, label, href: viewHref(id) }))
     : [];
+  const view: View = tabs.find((t) => t.id === search.view)?.id ?? "overview";
+  const on = (...views: View[]) => views.includes(view);
+
+  const [setup, finance, owed, enrolment, attendance, assessment, operations, currentTerm, toReview] =
+    await Promise.all([
+      on("overview") ? getSetupProgress(db(), ctx) : null,
+      seesFees && term && on("overview", "fees") ? getTermFinance(db(), scoped, term.id) : null,
+      seesFees && on("overview", "fees") ? getOwedToday(db(), scoped) : null,
+      seesStudents && term && on("overview", "students") ? getEnrolment(db(), scoped, term.id) : null,
+      seesAttendance && term && on("overview", "attendance")
+        ? getAttendanceOverview(db(), scoped, term.id, today)
+        : null,
+      seesResults && term && on("results") ? listAssessmentClasses(db(), ctx, term.id) : null,
+      teacherOnly || !on("overview") ? null : getOperationsNow(db(), ctx),
+      getCurrentTerm(db(), ctx),
+      teacherOnly || !on("overview") ? null : countWaitingIndicators(db(), ctx),
+    ]);
+  const move =
+    on("overview") && allowed(ctx, "academics.manage") && ctx.campusIds === null
+      ? await pendingMove(db(), ctx)
+      : null;
+  // Only what is waiting for someone: a quiet school shows a short list, not a wall of noughts.
+  const waiting = (
+    [
+      ["Urgent repairs", operations?.maintenanceUrgent, "inventory/maintenance", "critical"],
+      ["Boarders overdue back", operations?.exeatsOverdue, "boarding/exeats", "critical"],
+      ["Pickups refused today", operations?.pickupsRefusedToday, "pickup", "critical"],
+      ["Bus trips not confirmed", operations?.tripsNotConfirmed, "transport/trips", "caution"],
+      ["Early-warning reviews waiting", toReview, "early-warning", "caution"],
+      ["Leave waiting", operations?.leaveWaiting, "leave", "caution"],
+      ["Purchases waiting", operations?.purchasesWaiting, "inventory/purchases", "caution"],
+      ["Repairs open", operations?.maintenanceOpen, "inventory/maintenance", "neutral"],
+      ["Library books overdue", operations?.libraryOverdue, "library/loans", "neutral"],
+      ["Visitors on site", operations?.visitorsOnSite, "visitors", "neutral"],
+    ] as const
+  ).flatMap(([label, count, segment, tone]) =>
+    count ? [{ label, count, href: schoolPath(slug, segment), tone }] : [],
+  );
+  const headline: HeadlineItem[] = [];
+  if (finance)
+    headline.push({
+      label: "Collected",
+      value: showMoney(finance.collected?.totalPesewas ?? 0),
+      note:
+        finance.collectionRate === null
+          ? "No fees billed yet"
+          : `${finance.collectionRate}% of the term's fees`,
+      href: viewHref("fees"),
+      ring:
+        finance.collectionRate === null
+          ? undefined
+          : {
+              label: "Collection rate",
+              value: finance.collectionRate,
+              display: `${finance.collectionRate}%`,
+              tone: "accent",
+            },
+    });
+  if (owed)
+    headline.push({
+      label: "Owed today",
+      value: showMoney(owed.totalPesewas),
+      note: `${owed.students} ${owed.students === 1 ? "student" : "students"}`,
+      href: term ? viewHref("fees") : schoolPath(slug, "fees/owing"),
+    });
+  if (attendance)
+    headline.push({
+      label: "Attendance",
+      value: rate(attendance.rate),
+      note: attendance.today
+        ? `${attendance.today.taken} of ${attendance.today.classes} registers today`
+        : "This term",
+      href: viewHref("attendance"),
+      ring:
+        attendance.rate === null
+          ? undefined
+          : {
+              label: "Attendance this term",
+              value: attendance.rate,
+              display: `${attendance.rate}%`,
+              tone: attendance.rate < attendance.concernPercent ? "caution" : "positive",
+            },
+    });
+  if (enrolment)
+    headline.push({
+      label: "Students",
+      value: String(enrolment.total),
+      note: `${enrolment.female} girls, ${enrolment.male} boys`,
+      href: viewHref("students"),
+    });
+  const scopeQuery = term
+    ? new URLSearchParams({ term: term.id, ...(campus ? { campus: campus.id } : {}) }).toString()
+    : "";
+  const reports = [
+    ...(term && printsBoardSummary(ctx)
+      ? [
+          {
+            label: "Board summary",
+            href: `${schoolPath(slug, "board-summary")}?${scopeQuery}`,
+            download: true,
+          },
+        ]
+      : []),
+    ...(term && allowed(ctx, "drafting.board_report")
+      ? [{ label: "Board report", href: `${schoolPath(slug, "board-report")}?${scopeQuery}` }]
+      : []),
+  ];
 
   return (
-    <div className="space-y-12">
-      <PageHeader
-        eyebrow={`Welcome, ${firstName}`}
-        title={ctx.tenant.name}
-        description={
-          term
-            ? `Command Center for ${campus ? `${campus.name} campus, ` : ""}${
-                currentTerm && currentTerm.id === term.id
-                  ? `${currentTerm.name}, ${currentTerm.yearName} · ${formatCalendarDate(currentTerm.startsOn)} – ${formatCalendarDate(currentTerm.endsOn)}`
-                  : term.label
-              }.`
-            : "Command Center"
-        }
-        actions={
-          teacherOnly ? null : (
-            <div className="flex flex-wrap items-end gap-2">
-              {((terms.length > 1 && term) || campuses.length > 1) && (
-                <ScopePicker
-                  terms={terms}
-                  termId={term?.id ?? null}
-                  campuses={campuses}
-                  campusId={campus?.id ?? null}
-                />
-              )}
-              {term && printsBoardSummary(ctx) && (
-                <a
-                  href={`${schoolPath(slug, "board-summary")}?${new URLSearchParams({ term: term.id, ...(campus ? { campus: campus.id } : {}) }).toString()}`}
-                  className={buttonStyles("secondary")}
-                >
-                  <FileDown aria-hidden="true" className="size-4" />
-                  Board summary
-                </a>
-              )}
-              {term && allowed(ctx, "drafting.board_report") && (
-                <Link
-                  href={
-                    `${schoolPath(slug, "board-report")}?${new URLSearchParams({ term: term.id, ...(campus ? { campus: campus.id } : {}) }).toString()}` as Route
-                  }
-                  className={buttonStyles("secondary")}
-                >
-                  Board report
-                </Link>
-              )}
-            </div>
-          )
-        }
-      />
+    <div className="space-y-6">
+      <div className="space-y-5">
+        <PageHeader
+          title={`${greeting(ctx.tenant.timezone)}, ${firstName}`}
+          description={
+            term &&
+            (currentTerm && currentTerm.id === term.id
+              ? `${currentTerm.name}, ${currentTerm.yearName} · ${formatCalendarDate(currentTerm.startsOn)} – ${formatCalendarDate(currentTerm.endsOn)}`
+              : term.label)
+          }
+          actions={
+            teacherOnly ? null : (
+              <>
+                {((terms.length > 1 && term) || campuses.length > 1) && (
+                  <ScopePicker
+                    action={schoolPath(slug)}
+                    view={view}
+                    terms={terms}
+                    termId={term?.id ?? null}
+                    campuses={campuses}
+                    campusId={campus?.id ?? null}
+                  />
+                )}
+                <MoreMenu label="Reports" items={reports} />
+              </>
+            )
+          }
+        />
+        <Tabs label="Home" tabs={tabs} current={view} />
+      </div>
 
       {move && (
         <section
           aria-labelledby="move-heading"
-          className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-raised sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
-          <div className="min-w-0 space-y-1">
-            <h2 id="move-heading" className="text-md font-semibold text-ink">
-              Nobody is in a class for {move.to.name}, {move.to.yearName} yet
+          <div className="min-w-0">
+            <h2 id="move-heading" className="text-base font-semibold text-ink">
+              No one is in a {move.to.name} class yet
             </h2>
-            <p className="text-base text-ink-2">
-              Move students across from {move.from.name}, {move.from.yearName}, so fees, registers and report
-              cards can follow.
-            </p>
+            <p className="text-sm text-ink-3">Fees, registers and report cards wait for this.</p>
           </div>
           <Link
             href={`${schoolPath(slug, "classes/move")}?from=${move.from.id}&to=${move.to.id}` as Route}
@@ -215,30 +278,83 @@ export default async function CommandCenterPage({
 
       {setup && !setup.complete && <SetupPanel slug={slug} progress={setup} />}
 
-      {allowed(ctx, "timetable.view") && <TeacherLessons ctx={ctx} today={today} term={term} />}
+      <Headline items={on("overview") ? headline : []} />
 
-      {teacherOnly && <TeacherClasses ctx={ctx} today={today} term={term} />}
+      {on("overview") && (finance?.period || operations) && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {finance?.period && (
+            <WeeklyCollections
+              title="Collected each week"
+              currency={ctx.tenant.currencyCode}
+              caption={`Money collected each week, ${span(finance.period.from, finance.period.to)}`}
+              weeks={finance.weeks.map((w) => ({
+                ...w,
+                label: span(w.from, w.to),
+                href: `${schoolPath(slug, "fees/payments")}?from=${w.from}&to=${w.to}`,
+              }))}
+            />
+          )}
+          {operations && (
+            <Section title="Needs attention">
+              {waiting.length === 0 ? (
+                <p className="text-sm text-ink-3">Nothing is waiting.</p>
+              ) : (
+                <ul className="divide-y divide-line border-y border-line" aria-label="Needs attention">
+                  {waiting.map((item) => (
+                    <li key={item.label} className="px-0">
+                      <Link
+                        href={item.href}
+                        className="flex min-h-11 items-center gap-3 px-5 text-base text-ink transition-colors hover:bg-subtle focus-visible:-outline-offset-2"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "size-2 shrink-0 rounded-full",
+                            item.tone === "critical"
+                              ? "bg-critical"
+                              : item.tone === "caution"
+                                ? "bg-caution"
+                                : "bg-line-strong",
+                          )}
+                        />
+                        <span className="min-w-0 flex-1">{item.label}</span>
+                        <span className="min-w-7 rounded-full bg-subtle px-2 text-center text-sm font-medium tabular-nums">
+                          {item.count}
+                        </span>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-ink-3"
+                          strokeWidth={1.75}
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          )}
+        </div>
+      )}
 
-      {finance && (
-        <Section
-          title="Fees"
-          description={`${finance.term.name}, ${finance.term.yearName}: ${formatCalendarDate(finance.term.startsOn)} to ${formatCalendarDate(finance.term.endsOn)}.${
-            finance.earlyPesewas > 0
-              ? ` ${showMoney(finance.earlyPesewas)} was paid before the term began and counts towards it.`
-              : ""
-          }`}
-        >
+      {on("overview") && allowed(ctx, "timetable.view") && (
+        <TeacherLessons ctx={ctx} today={today} term={term} />
+      )}
+
+      {on("overview") && teacherOnly && <TeacherClasses ctx={ctx} today={today} term={term} />}
+
+      {on("fees") && finance && (
+        <>
           {!finance.period ? (
             <EmptyState
               icon={<CalendarDays />}
               title="This term has not started"
-              description="Payments made since the term before ended count towards it, and appear here."
+              description="Payments made since last term ended will appear here."
             />
           ) : finance.billedPesewas === 0 && finance.owedAtStartPesewas === 0 && !finance.collected?.count ? (
             <EmptyState
               icon={<Wallet />}
-              title="No fees billed for this term yet"
-              description="Once the term is billed and payments come in, collections and arrears appear here."
+              title="No fees billed yet"
+              description="Collections and arrears appear once the term is billed."
               action={
                 allowed(ctx, "fees.manage") && (
                   <Link
@@ -251,12 +367,12 @@ export default async function CommandCenterPage({
               }
             />
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-6">
               <FeesSummary
                 rate={finance.collectionRate}
                 rateNote={
                   finance.collectionRate === null
-                    ? "Shown once the term's fees are billed"
+                    ? "Shown once fees are billed"
                     : finance.collectionRateBasis === "billed"
                       ? "Of this term's fees"
                       : `Of ${showMoney(finance.owedAtStartPesewas)} owed at the start plus the term's fees`
@@ -276,7 +392,10 @@ export default async function CommandCenterPage({
                     href: campus
                       ? `${schoolPath(slug, "fees/reports")}${reportQuery({ from: finance.period.from, to: finance.period.to })}`
                       : `${schoolPath(slug, "fees/payments")}?from=${finance.period.from}&to=${finance.period.to}`,
-                    note: `${finance.collected?.count ?? 0} payments, ${span(finance.period.from, finance.period.to)}`,
+                    note:
+                      finance.earlyPesewas > 0
+                        ? `Includes ${showMoney(finance.earlyPesewas)} paid before the term began`
+                        : `${finance.collected?.count ?? 0} payments, ${span(finance.period.from, finance.period.to)}`,
                   },
                   {
                     label: "Paid after a reminder",
@@ -287,70 +406,61 @@ export default async function CommandCenterPage({
                     href: schoolPath(slug, "fees/owing"),
                     note:
                       finance.reminders.reminded === 0
-                        ? "No reminders sent this term"
+                        ? "No reminders sent"
                         : `Paid ${showMoney(finance.reminders.paidPesewas)} within a week`,
                   },
                 ]}
               />
-              <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <div className="space-y-3">
-                  <h3 className="text-base font-semibold text-ink">Collected each week</h3>
-                  <WeeklyCollections
-                    currency={ctx.tenant.currencyCode}
-                    caption={`Money collected each week, ${span(finance.period.from, finance.period.to)}`}
-                    weeks={finance.weeks.map((w) => ({
-                      ...w,
-                      label: span(w.from, w.to),
-                      href: `${schoolPath(slug, "fees/payments")}?from=${w.from}&to=${w.to}`,
-                    }))}
-                  />
-                </div>
-                <div className="space-y-3">
-                  <h3 className="text-base font-semibold text-ink">How families paid</h3>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <WeeklyCollections
+                  title="Collected each week"
+                  currency={ctx.tenant.currencyCode}
+                  caption={`Money collected each week, ${span(finance.period.from, finance.period.to)}`}
+                  weeks={finance.weeks.map((w) => ({
+                    ...w,
+                    label: span(w.from, w.to),
+                    href: `${schoolPath(slug, "fees/payments")}?from=${w.from}&to=${w.to}`,
+                  }))}
+                />
+                <Section title="How families paid">
                   {finance.collected && finance.collected.count > 0 ? (
-                    <table className="w-full text-left text-sm">
-                      <caption className="sr-only">Money collected by payment method</caption>
-                      <thead>
-                        <tr className="border-b border-line text-ink-3">
-                          <th scope="col" className="py-2 font-medium">
-                            Method
-                          </th>
-                          <th scope="col" className="py-2 text-right font-medium">
-                            Collected
-                          </th>
-                          <th scope="col" className="py-2 text-right font-medium">
-                            Share
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {finance.collected.byMethod.map((m) => (
-                          <tr key={m.method} className="border-b border-line last:border-0">
-                            <td className="py-2 text-ink-2">{METHOD_LABELS[m.method]}</td>
-                            <td className="py-2 text-right text-ink tabular-nums">
-                              {showMoney(m.totalPesewas)}
-                            </td>
-                            <td className="py-2 text-right text-ink-3 tabular-nums">
-                              {rate(percent(m.totalPesewas, finance.collected!.totalPesewas))}
-                            </td>
+                    <TableFrame>
+                      <Table>
+                        <caption className="sr-only">Money collected by payment method</caption>
+                        <THead>
+                          <tr>
+                            <TH>Method</TH>
+                            <TH numeric>Collected</TH>
+                            <TH numeric>Share</TH>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </THead>
+                        <TBody>
+                          {finance.collected.byMethod.map((m) => (
+                            <TR key={m.method}>
+                              <TD className="text-ink">{METHOD_LABELS[m.method]}</TD>
+                              <TD numeric>{showMoney(m.totalPesewas)}</TD>
+                              <TD numeric>
+                                {rate(percent(m.totalPesewas, finance.collected!.totalPesewas))}
+                              </TD>
+                            </TR>
+                          ))}
+                        </TBody>
+                      </Table>
+                    </TableFrame>
                   ) : (
                     <p className="text-sm text-ink-3">No payments yet this term.</p>
                   )}
-                </div>
+                </Section>
               </div>
             </div>
           )}
-        </Section>
+        </>
       )}
 
-      {owed && (
+      {on("fees") && owed && (
         <Section
           title="Owed today"
-          description="What families owe now, across every term, by how long it has been owed (payments settle the oldest charges first)."
+          help="Across every term. Payments settle the oldest charges first."
           aside={
             <Link
               href={schoolPath(slug, "fees/owing")}
@@ -361,9 +471,9 @@ export default async function CommandCenterPage({
           }
         >
           {owed.students === 0 ? (
-            <p className="text-base text-ink-2">No family owes anything today.</p>
+            <p className="text-base text-ink-2">Nothing owed today.</p>
           ) : (
-            <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+            <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
               <div>
                 <Link
                   href={schoolPath(slug, "fees/owing")}
@@ -385,183 +495,174 @@ export default async function CommandCenterPage({
         </Section>
       )}
 
-      {attendance && (
-        <Section
-          title="Attendance"
-          description={`${attendance.term.name}: registers taken so far. Late counts as attending.`}
-          aside={
-            <Link
-              href={schoolPath(slug, "attendance")}
-              className="text-sm font-medium text-accent hover:underline"
-            >
-              Registers
-            </Link>
-          }
-        >
-          {attendance.totals.open === 0 && !attendance.today ? (
-            <p className="text-base text-ink-2">No registers taken this term.</p>
-          ) : (
-            <div className="space-y-8">
-              <AttendanceSummary
-                rate={attendance.rate}
-                absentDays={attendance.totals.absent + attendance.totals.excused}
-                today={attendance.today}
-                concernPercent={attendance.concernPercent}
-                concernMinDays={attendance.concernMinDays}
-                concernCount={attendance.concernCount}
-                classes={attendance.classes.length}
-                registersHref={schoolPath(slug, "attendance")}
-              />
-              <div className="grid gap-10 lg:grid-cols-2">
-                <div className="space-y-3">
-                  <h3 className="text-base font-semibold text-ink">By class</h3>
-                  <TableFrame>
-                    <Table>
-                      <caption className="sr-only">Attendance by class this term</caption>
-                      <THead>
-                        <tr>
-                          <TH>Class</TH>
-                          <TH className="text-right">Registers</TH>
-                          <TH className="text-right">Attendance</TH>
-                        </tr>
-                      </THead>
-                      <TBody>
-                        {attendance.classes.map((c) => (
-                          <TR key={c.id}>
-                            <TD>
-                              <span className="font-medium text-ink">{c.name}</span>
-                              <span className="block text-sm text-ink-3">{c.students} students</span>
-                            </TD>
-                            <TD className="text-right tabular-nums">{c.registers}</TD>
-                            <TD className="text-right tabular-nums">{rate(c.rate)}</TD>
-                          </TR>
-                        ))}
-                      </TBody>
-                    </Table>
-                  </TableFrame>
-                </div>
-                <div className="space-y-3">
-                  <h3 className="text-base font-semibold text-ink">Students to follow up</h3>
-                  {attendance.concerns.length === 0 ? (
-                    <p className="text-sm text-ink-3">
-                      No student is below {attendance.concernPercent}% attendance this term.
-                    </p>
-                  ) : (
-                    <>
-                      <TableFrame>
-                        <Table>
-                          <caption className="sr-only">
-                            Students below {attendance.concernPercent}% attendance
-                          </caption>
-                          <THead>
-                            <tr>
-                              <TH>Student</TH>
-                              <TH className="text-right">Days away</TH>
-                              <TH className="text-right">Attendance</TH>
-                            </tr>
-                          </THead>
-                          <TBody>
-                            {attendance.concerns.map((s) => (
-                              <TR key={s.id}>
-                                <TD>
-                                  <Link
-                                    href={schoolPath(slug, `students/${s.id}`)}
-                                    className="font-medium text-ink hover:text-accent hover:underline"
-                                  >
-                                    {s.name}
-                                  </Link>
-                                  <span className="block text-sm text-ink-3">{s.className}</span>
-                                </TD>
-                                <TD className="text-right tabular-nums">
-                                  {s.totals.absent + s.totals.excused} of {s.totals.open}
-                                </TD>
-                                <TD className="text-right tabular-nums">{s.rate}%</TD>
-                              </TR>
-                            ))}
-                          </TBody>
-                        </Table>
-                      </TableFrame>
-                      {attendance.concernCount > attendance.concerns.length && (
-                        <p className="text-sm text-ink-3">
-                          Showing the {attendance.concerns.length} lowest of {attendance.concernCount}.
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
+      {on("attendance") &&
+        attendance &&
+        (attendance.totals.open === 0 && !attendance.today ? (
+          <p className="text-base text-ink-2">No registers taken yet.</p>
+        ) : (
+          <>
+            <AttendanceSummary
+              rate={attendance.rate}
+              absentDays={attendance.totals.absent + attendance.totals.excused}
+              today={attendance.today}
+              concernPercent={attendance.concernPercent}
+              concernMinDays={attendance.concernMinDays}
+              concernCount={attendance.concernCount}
+              classes={attendance.classes.length}
+              registersHref={schoolPath(slug, "attendance")}
+            />
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Section
+                title="Attendance by class"
+                help="Registers so far this term. Late counts as attending."
+                aside={
+                  <Link
+                    href={schoolPath(slug, "attendance")}
+                    className="text-sm font-medium text-accent hover:underline"
+                  >
+                    Registers
+                  </Link>
+                }
+              >
+                <TableFrame>
+                  <Table>
+                    <caption className="sr-only">Attendance by class this term</caption>
+                    <THead>
+                      <tr>
+                        <TH>Class</TH>
+                        <TH className="text-right">Registers</TH>
+                        <TH className="text-right">Attendance</TH>
+                      </tr>
+                    </THead>
+                    <TBody>
+                      {attendance.classes.map((c) => (
+                        <TR key={c.id}>
+                          <TD>
+                            <span className="font-medium text-ink">{c.name}</span>
+                            <span className="block text-sm text-ink-3">
+                              {c.students} {c.students === 1 ? "student" : "students"}
+                            </span>
+                          </TD>
+                          <TD className="text-right tabular-nums">{c.registers}</TD>
+                          <TD className="text-right tabular-nums">{rate(c.rate)}</TD>
+                        </TR>
+                      ))}
+                    </TBody>
+                  </Table>
+                </TableFrame>
+              </Section>
+              <Section title="Students to follow up">
+                {attendance.concerns.length === 0 ? (
+                  <p className="text-sm text-ink-3">
+                    No one is below {attendance.concernPercent}% this term.
+                  </p>
+                ) : (
+                  <>
+                    <TableFrame>
+                      <Table>
+                        <caption className="sr-only">
+                          Students below {attendance.concernPercent}% attendance
+                        </caption>
+                        <THead>
+                          <tr>
+                            <TH>Student</TH>
+                            <TH className="text-right">Days away</TH>
+                            <TH className="text-right">Attendance</TH>
+                          </tr>
+                        </THead>
+                        <TBody>
+                          {attendance.concerns.map((s) => (
+                            <TR key={s.id}>
+                              <TD>
+                                <Link
+                                  href={schoolPath(slug, `students/${s.id}`)}
+                                  className="font-medium text-ink hover:text-accent hover:underline"
+                                >
+                                  {s.name}
+                                </Link>
+                                <span className="block text-sm text-ink-3">{s.className}</span>
+                              </TD>
+                              <TD className="text-right tabular-nums">
+                                {s.totals.absent + s.totals.excused} of {s.totals.open}
+                              </TD>
+                              <TD className="text-right tabular-nums">{s.rate}%</TD>
+                            </TR>
+                          ))}
+                        </TBody>
+                      </Table>
+                    </TableFrame>
+                    {attendance.concernCount > attendance.concerns.length && (
+                      <p className="text-sm text-ink-3">
+                        Lowest {attendance.concerns.length} of {attendance.concernCount}.
+                      </p>
+                    )}
+                  </>
+                )}
+              </Section>
             </div>
-          )}
-        </Section>
-      )}
+          </>
+        ))}
 
+      {on("results") && assessment?.classes.length === 0 && (
+        <p className="text-base text-ink-3">No classes this term.</p>
+      )}
       {assessment && assessment.classes.length > 0 && (
-        <Section
-          title="Report cards"
-          description={`${assessment.term.name}: marks entered and report cards published, by class.`}
-          aside={
-            <Link
-              href={`${schoolPath(slug, "assessment")}${termQuery(assessment.term.id)}` as Route}
-              className="text-sm font-medium text-accent hover:underline"
-            >
-              Assessment
-            </Link>
-          }
-        >
-          <ReportCardProgress classes={assessment.classes} />
-        </Section>
+        <ReportCardProgress
+          classes={assessment.classes}
+          href={`${schoolPath(slug, "assessment")}${termQuery(assessment.term.id)}` as Route}
+        />
       )}
 
-      {enrolment && (
-        <Section
-          title="Students"
-          description="Students in classes this term, by level."
-          aside={
-            <Link
-              href={schoolPath(slug, "students")}
-              className="text-sm font-medium text-accent hover:underline"
+      {on("students") &&
+        enrolment &&
+        (enrolment.total === 0 ? (
+          <p className="text-base text-ink-2">No students in classes this term.</p>
+        ) : (
+          <>
+            <EnrolmentSummary
+              total={enrolment.total}
+              female={enrolment.female}
+              male={enrolment.male}
+              levels={enrolment.levels}
+              studentsHref={schoolPath(slug, "students")}
+              classesHref={schoolPath(slug, "classes")}
+            />
+            <Section
+              title="Students by level"
+              aside={
+                <Link
+                  href={schoolPath(slug, "students")}
+                  className="text-sm font-medium text-accent hover:underline"
+                >
+                  All students
+                </Link>
+              }
             >
-              All students
-            </Link>
-          }
-        >
-          {enrolment.total === 0 ? (
-            <p className="text-base text-ink-2">No students are in classes for this term.</p>
-          ) : (
-            <div className="space-y-6">
-              <EnrolmentSummary
-                total={enrolment.total}
-                female={enrolment.female}
-                male={enrolment.male}
-                levels={enrolment.levels}
-                studentsHref={schoolPath(slug, "students")}
-                classesHref={schoolPath(slug, "classes")}
-              />
               <ul
                 className="divide-y divide-line border-y border-line"
                 aria-label="Students in classes by level"
               >
                 {enrolment.levels.map((l) => (
-                  <li key={l.id} className="flex justify-between gap-3 py-2 text-base">
-                    <span className="text-ink">{l.name}</span>
-                    <span className="text-ink-2 tabular-nums">{l.total}</span>
+                  <li
+                    key={l.id}
+                    className="grid grid-cols-[7rem_minmax(0,1fr)_2.5rem] items-center gap-4 py-2.5 text-base"
+                  >
+                    <span className="truncate text-ink">{l.name}</span>
+                    <span aria-hidden="true" className="h-2 rounded-full bg-subtle">
+                      <span
+                        className="block h-2 rounded-full bg-series"
+                        style={{
+                          width: `${(l.total / Math.max(1, ...enrolment.levels.map((x) => x.total))) * 100}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="text-right text-ink tabular-nums">{l.total}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-        </Section>
-      )}
-
-      {opTiles.length > 0 && (
-        <Section title="Operations now" description="Across the whole school, today.">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {opTiles.map(([label, n, segment]) => (
-              <Figure key={label} label={label} value={String(n)} href={schoolPath(slug, segment)} />
-            ))}
-          </div>
-        </Section>
-      )}
+            </Section>
+          </>
+        ))}
     </div>
   );
 }
@@ -577,15 +678,14 @@ function SetupPanel({
   return (
     <section
       aria-labelledby="setup-heading"
-      className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-raised sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
-      <div className="min-w-0 space-y-1">
-        <h2 id="setup-heading" className="text-md font-semibold text-ink">
+      <div className="min-w-0">
+        <h2 id="setup-heading" className="text-base font-semibold text-ink">
           Finish setting up: {progress.done} of {progress.required} steps done
         </h2>
-        <p className="text-base text-ink-2">
-          Next: {STEP_INFO[next].title.charAt(0).toLowerCase() + STEP_INFO[next].title.slice(1)}.{" "}
-          <span className="text-ink-3">{progress.steps[next].detail}</span>
+        <p className="text-sm text-ink-3">
+          Next: {STEP_INFO[next].title.charAt(0).toLowerCase() + STEP_INFO[next].title.slice(1)}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -602,7 +702,7 @@ function SetupPanel({
 
 type AssessmentClasses = NonNullable<Awaited<ReturnType<typeof listAssessmentClasses>>>["classes"];
 
-function ReportCardProgress({ classes }: { classes: AssessmentClasses }) {
+function ReportCardProgress({ classes, href }: { classes: AssessmentClasses; href: Route }) {
   const students = classes.reduce((n, c) => n + c.students, 0);
   const published = classes.reduce((n, c) => n + c.published, 0);
   const complete = classes.filter((c) => c.subjects > 0 && c.completeSheets === c.subjects).length;
@@ -614,39 +714,48 @@ function ReportCardProgress({ classes }: { classes: AssessmentClasses }) {
         published={published}
         students={students}
       />
-      <TableFrame>
-        <Table>
-          <caption className="sr-only">Marks and report cards by class</caption>
-          <THead>
-            <tr>
-              <TH>Class</TH>
-              <TH>Marks</TH>
-              <TH className="text-right">Published</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {classes.map((c) => (
-              <TR key={c.cls.id}>
-                <TD className="font-medium text-ink">{c.cls.name}</TD>
-                <TD>
-                  {c.subjects === 0 ? (
-                    <StatusText tone="neutral">No subjects</StatusText>
-                  ) : c.completeSheets === c.subjects ? (
-                    <StatusText tone="positive">All {c.subjects} subjects</StatusText>
-                  ) : (
-                    <StatusText tone="caution">
-                      {c.completeSheets} of {c.subjects} subjects
-                    </StatusText>
-                  )}
-                </TD>
-                <TD className="text-right tabular-nums">
-                  {c.published} of {c.students}
-                </TD>
-              </TR>
-            ))}
-          </TBody>
-        </Table>
-      </TableFrame>
+      <Section
+        title="Marks by class"
+        aside={
+          <Link href={href} className="text-sm font-medium text-accent hover:underline">
+            Assessment
+          </Link>
+        }
+      >
+        <TableFrame>
+          <Table>
+            <caption className="sr-only">Marks and report cards by class</caption>
+            <THead>
+              <tr>
+                <TH>Class</TH>
+                <TH>Marks</TH>
+                <TH className="text-right">Published</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {classes.map((c) => (
+                <TR key={c.cls.id}>
+                  <TD className="font-medium text-ink">{c.cls.name}</TD>
+                  <TD>
+                    {c.subjects === 0 ? (
+                      <StatusText tone="neutral">No subjects</StatusText>
+                    ) : c.completeSheets === c.subjects ? (
+                      <StatusText tone="positive">All {c.subjects} subjects</StatusText>
+                    ) : (
+                      <StatusText tone="caution">
+                        {c.completeSheets} of {c.subjects} subjects
+                      </StatusText>
+                    )}
+                  </TD>
+                  <TD className="text-right tabular-nums">
+                    {c.published} of {c.students}
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </TableFrame>
+      </Section>
     </div>
   );
 }
@@ -763,7 +872,7 @@ async function TeacherClasses({
         <EmptyState
           icon={<CalendarDays />}
           title="No classes yet"
-          description="Registers are for the classes you are class teacher of, and marks also for the subjects you teach. Ask the head teacher to assign you a class or subject."
+          description="Ask the head teacher to assign you a class or subject."
         />
       ) : (
         <TableFrame>
@@ -785,7 +894,11 @@ async function TeacherClasses({
                   <TR key={id}>
                     <TD>
                       <span className="font-medium text-ink">{name}</span>
-                      {reg && <span className="block text-sm text-ink-3">{reg.students} students</span>}
+                      {reg && (
+                        <span className="block text-sm text-ink-3">
+                          {reg.students} {reg.students === 1 ? "student" : "students"}
+                        </span>
+                      )}
                     </TD>
                     <TD>
                       {!registers.term ? (
@@ -815,7 +928,7 @@ async function TeacherClasses({
                           }
                           className="text-accent hover:underline"
                         >
-                          {mark.completeSheets} of {mark.subjects} subjects complete
+                          {mark.completeSheets} of {mark.subjects} complete
                         </Link>
                       )}
                     </TD>

@@ -15,17 +15,20 @@ export function ActionButton({
   label,
   ariaLabel,
   variant = "secondary",
+  size = "sm",
 }: {
   action: Bare;
   label: string;
   ariaLabel?: string;
   /** danger-outline for an action that removes, cancels or ends something. */
   variant?: "primary" | "secondary" | "danger" | "danger-outline";
+  /** md beside a page's other buttons; sm in a row. */
+  size?: "sm" | "md";
 }) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   return (
     <form action={formAction} className="inline-flex flex-col items-end gap-1">
-      <Button type="submit" size="sm" variant={variant} pending={pending} aria-label={ariaLabel}>
+      <Button type="submit" size={size} variant={variant} pending={pending} aria-label={ariaLabel}>
         {label}
       </Button>
       <FormError state={state} />

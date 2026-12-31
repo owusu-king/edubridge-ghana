@@ -253,10 +253,8 @@ async function checkRows(
     let classId: string | null = null;
     if (className) {
       classId = classByName.get(className.toLowerCase().replace(/\s+/g, " ")) ?? null;
-      if (!classId)
-        problem("Class", `There is no class called “${className}”. Check the spelling on the Classes page.`);
-      else if (!term)
-        problem("Class", "Set the current term in Settings → Calendar before placing students in classes.");
+      if (!classId) problem("Class", `No class called “${className}”. Check the Classes page.`);
+      else if (!term) problem("Class", "Set the current term in Settings, Calendar first.");
     }
 
     const guardianName = get("guardianName");
@@ -273,16 +271,13 @@ async function checkRows(
       else if (guardianName.length < 2 || guardianName.length > 120)
         problem("Guardian name", "Guardian name must be 2 to 120 characters.");
       if (!guardianPhoneText)
-        problem(
-          "Guardian phone",
-          "Guardian phone is empty. Add a number so the school can reach the family.",
-        );
+        problem("Guardian phone", "No guardian phone. Add one so the school can reach the family.");
       const relText = get("guardianRelationship").toLowerCase();
       const relationship = relText ? RELATIONSHIP_ALIASES[relText] : "guardian";
       if (relText && !relationship)
         problem(
           "Relationship",
-          `“${get("guardianRelationship")}” is not a relationship we recognise. Use mother, father, guardian, grandparent or sibling.`,
+          `“${get("guardianRelationship")}” is not recognised. Use mother, father, guardian, grandparent or sibling.`,
         );
       if (phone && guardianName)
         guardian = {

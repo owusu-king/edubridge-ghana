@@ -25,7 +25,7 @@ export function SetPriceDialog({
     <FormDialog
       trigger="Set a price"
       title="Set a catalogue price"
-      description="What EduBridge usually charges. A school's agreed price is set on its own page; changing this does not change schools already charged. A price replaced here is kept in the history."
+      description="The usual price. Schools already charged keep theirs. Old prices stay in the history."
       submitLabel="Save price"
       action={action}
     >
@@ -103,7 +103,7 @@ export function ReadOnlyDaysForm({ action, days }: { action: Action; days: numbe
       <div className="flex flex-wrap items-start gap-3">
         <Field
           label="Days read-only after a module ends"
-          description="The school's records stay viewable and exportable, but cannot change. 0 turns the module off at once. Applies to modules from R4 on."
+          description="Records can be viewed and exported, not changed. 0 turns the module off at once. For modules from R4 on."
           error={state.fieldErrors?.days}
           className="max-w-sm grow"
         >

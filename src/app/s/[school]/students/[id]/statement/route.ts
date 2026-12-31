@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
   const student = await getStudent(db(), ctx, id);
   const asOf = todayIn(ctx.tenant.timezone);
   const range = statementRange(request, asOf);
-  if (!range) return new Response("Choose a start date on or before the end date.", { status: 400 });
+  if (!range) return new Response("The start date must be on or before the end date.", { status: 400 });
   const pdf = await renderStatementPdf({
     ...range,
     account,

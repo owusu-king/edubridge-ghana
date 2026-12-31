@@ -7,6 +7,7 @@ import { FormMessage, toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { useFormAction } from "@/components/ui/use-form-action";
 import type { AssessmentComponent, GradeBand } from "@/lib/assessment";
 import { formatGpa } from "@/lib/report-styles";
@@ -33,7 +34,7 @@ export function PublishDialog({
       trigger={trigger}
       triggerVariant="primary"
       title={title}
-      description={`Families see published report cards in the parent view, and the marks behind them lock. ${total} ${total === 1 ? "report card" : "report cards"} will be published.`}
+      description={`Publishes ${total} ${total === 1 ? "report card" : "report cards"} to families and locks the marks.`}
       submitLabel="Publish"
       action={action}
     >
@@ -41,17 +42,12 @@ export function PublishDialog({
         incomplete > 0 ? (
           <Alert tone="critical">
             {incomplete === 1 && total === 1
-              ? "Some subjects are missing marks"
+              ? "Some marks are missing"
               : `${incomplete} ${incomplete === 1 ? "student is" : "students are"} missing marks`}
-            . Those subjects will show as &ldquo;Not graded&rdquo;. To fix this first, cancel and complete the
-            score sheets.
+            . Those subjects will show as &ldquo;Not graded&rdquo;.
           </Alert>
         ) : (
-          <p className="text-base text-ink-2">
-            {total === 1
-              ? "Every subject has a mark for every part."
-              : "Every student has a mark for every part of every subject."}
-          </p>
+          <p className="text-base text-ink-2">All marks are in.</p>
         )
       }
     </FormDialog>
@@ -63,30 +59,42 @@ export function PrintDialog({ action, label, count }: { action: Action; label: s
     <FormDialog
       trigger="Print report cards"
       title={`Print ${label}`}
-      description={`${count} published ${count === 1 ? "report card goes" : "report cards go"} into a PDF, one page each. It is prepared in the background; you can leave the page.`}
+      description={`One PDF, ${count} ${count === 1 ? "page" : "pages"}. You can leave while it is prepared.`}
       submitLabel="Prepare PDF"
       action={action}
     />
   );
 }
 
-export function WithdrawDialog({ action, name }: { action: Action; name: string }) {
+/** Withdrawing a published report card, behind "⋯". */
+export function WithdrawMenu({ action, name }: { action: Action; name: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <FormDialog
-      trigger="Withdraw"
-      triggerVariant="secondary"
-      title={`Withdraw ${name}'s report card`}
-      description="It becomes a draft again: families no longer see it and its marks can be corrected. Publish it again when it is ready."
-      submitLabel="Withdraw"
-      danger
-      action={action}
-    >
-      {(state) => (
-        <Field label="Reason" description="Kept in the audit log." error={state.fieldErrors?.reason}>
-          {(p) => <Input {...p} name="reason" defaultValue={state.values?.reason} required maxLength={300} />}
-        </Field>
-      )}
-    </FormDialog>
+    <>
+      <RowMenu
+        size="md"
+        label={`More actions for ${name}`}
+        items={[{ label: "Withdraw report card", danger: true, onSelect: () => setOpen(true) }]}
+      />
+      <FormDialog
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        title={`Withdraw ${name}'s report card`}
+        description="Families no longer see it and marks can be corrected. Publish it again when ready."
+        submitLabel="Withdraw"
+        danger
+        action={action}
+      >
+        {(state) => (
+          <Field label="Reason" description="Kept in the audit log." error={state.fieldErrors?.reason}>
+            {(p) => (
+              <Input {...p} name="reason" defaultValue={state.values?.reason} required maxLength={300} />
+            )}
+          </Field>
+        )}
+      </FormDialog>
+    </>
   );
 }
 
@@ -129,13 +137,13 @@ export function SubjectDialog({
   return (
     <FormDialog
       trigger={subject ? "Edit" : "Add subject"}
-      triggerVariant={subject ? "ghost" : "secondary"}
+      triggerVariant={subject ? "ghost" : "primary"}
       triggerSize={subject ? "sm" : "md"}
       triggerLabel={subject ? `Edit ${subject.name}` : undefined}
       title={subject ? `Edit ${subject.name}` : "Add subject"}
       description={
         subject
-          ? "Taking a subject off a level keeps its marks; it no longer shows on that level's score sheets and draft report cards."
+          ? "Removing a level keeps its marks but hides the subject from its score sheets and draft report cards."
           : undefined
       }
       submitLabel="Save"
@@ -159,8 +167,7 @@ export function SubjectDialog({
           <fieldset>
             <legend className="mb-1 text-sm font-medium text-ink">Elective in</legend>
             <p className="mb-1.5 text-sm text-ink-3">
-              At these levels only the students chosen for it take it (SHS electives). Choose them on its
-              score sheet.
+              Only chosen students take it (SHS electives). Choose them on its score sheet.
             </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               {levels.map((level) => (
@@ -221,8 +228,8 @@ export function SchemeForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate aria-label="Assessment parts">
       <FormMessage state={state} />
       <fieldset disabled={locked} className="space-y-3">
-        <div className="hidden grid-cols-[1fr_6rem_6rem_2.5rem] gap-3 text-sm font-medium text-ink-3 sm:grid">
-          <span>Part</span>
+        <div className="grid grid-cols-[1fr_1fr_2.5rem] gap-x-3 text-sm font-medium text-ink-3 sm:grid-cols-[1fr_6rem_6rem_2.5rem]">
+          <span className="max-sm:col-span-3">Part</span>
           <span>Weight (%)</span>
           <span>Marked out of</span>
           <span className="sr-only">Remove</span>
@@ -230,7 +237,7 @@ export function SchemeForm({
         {rows.map((row, i) => (
           <div
             key={row.id}
-            className="grid grid-cols-[1fr_5rem_5rem_2.5rem] items-center gap-3 sm:grid-cols-[1fr_6rem_6rem_2.5rem]"
+            className="grid grid-cols-[1fr_1fr_2.5rem] items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_6rem_6rem_2.5rem]"
           >
             <input type="hidden" name="key" value={row.key ?? ""} />
             <Input
@@ -239,6 +246,7 @@ export function SchemeForm({
               value={row.name}
               onChange={(e) => update(row.id, { name: e.target.value })}
               maxLength={30}
+              className="max-sm:col-span-3"
             />
             <Input
               name="weight"
@@ -296,8 +304,7 @@ export function SchemeForm({
           <span>
             Show class positions on report cards
             <span className="block text-sm text-ink-3">
-              GES guidance for the Standards-Based Curriculum discourages ranking pupils, so this is off by
-              default.
+              GES discourages ranking pupils, so this is off by default.
             </span>
           </span>
         </label>
@@ -316,16 +323,12 @@ type BandRow = { grade: string; min: string; remark: string; points: string; id:
 /** A stage's grade bands, edited as rows: the lowest mark for each grade. */
 export function ScaleForm({
   action,
-  resetAction,
   stageLabel,
   bands,
-  custom,
 }: {
   action: Action;
-  resetAction: Action;
   stageLabel: string;
   bands: GradeBand[];
-  custom: boolean;
 }) {
   const { state, pending, onSubmit } = useFormAction(action);
   const toRows = () =>
@@ -351,17 +354,17 @@ export function ScaleForm({
       <form onSubmit={onSubmit} className="space-y-3" noValidate aria-label={`${stageLabel} grades`}>
         <FormMessage state={state} />
         {/* Narrower columns on a phone, where the five fixed widths overflowed (2026-12-02 QA). */}
-        <div className="grid grid-cols-[3rem_4rem_minmax(0,1fr)_3.5rem_2.25rem] gap-2 text-sm font-medium text-ink-3 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3">
+        <div className="grid grid-cols-[2.75rem_3rem_minmax(0,1fr)_3rem_2.25rem] gap-2 text-sm font-medium text-ink-3 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3">
           <span>Grade</span>
-          <span>From mark</span>
+          <span>From</span>
           <span>Remark</span>
-          <span title="Grade points, for schools that report a GPA. Leave empty otherwise.">Points</span>
+          <span title="Only for schools that report a GPA">Points</span>
           <span className="sr-only">Remove</span>
         </div>
         {rows.map((row, i) => (
           <div
             key={row.id}
-            className="grid grid-cols-[3rem_4rem_minmax(0,1fr)_3.5rem_2.25rem] items-center gap-2 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3"
+            className="grid grid-cols-[2.75rem_3rem_minmax(0,1fr)_3rem_2.25rem] items-center gap-2 sm:grid-cols-[4rem_5rem_1fr_4.5rem_2.5rem] sm:gap-3 max-sm:[&_input]:px-2"
           >
             <Input
               name="grade"
@@ -427,23 +430,27 @@ export function ScaleForm({
             Add grade
           </Button>
           <Button type="submit" size="sm" variant="secondary" pending={pending}>
-            Save {stageLabel} grades
+            Save grades
           </Button>
         </div>
       </form>
-      {custom && (
-        <FormDialog
-          trigger="Restore defaults"
-          triggerVariant="ghost"
-          triggerSize="sm"
-          triggerLabel={`Restore default ${stageLabel} grades`}
-          title={`Restore default ${stageLabel} grades`}
-          description="Report cards already published keep the grades they were published with."
-          submitLabel="Restore defaults"
-          action={resetAction}
-        />
-      )}
     </div>
+  );
+}
+
+/** Back to the starting grades, beside the school's own. */
+export function RestoreGradesDialog({ action, stageLabel }: { action: Action; stageLabel: string }) {
+  return (
+    <FormDialog
+      trigger="Restore defaults"
+      triggerVariant="ghost"
+      triggerSize="sm"
+      triggerLabel={`Restore default ${stageLabel} grades`}
+      title={`Restore default ${stageLabel} grades`}
+      description="Published report cards keep their grades."
+      submitLabel="Restore defaults"
+      action={action}
+    />
   );
 }
 
@@ -469,7 +476,7 @@ function RemarkSuggestions({
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ draftId: string; suggestions: string[] } | null>(null);
   if (!suggest.available)
-    return <p className="text-sm text-ink-3">Suggested remarks are not available: {suggest.message}</p>;
+    return <p className="text-sm text-ink-3">Suggestions unavailable: {suggest.message}</p>;
   return (
     <div className="space-y-2">
       <Button
@@ -490,8 +497,7 @@ function RemarkSuggestions({
       {result && (
         <div className="space-y-2 rounded-lg border border-line bg-subtle/50 p-3">
           <p className="text-sm text-ink-3">
-            Suggestions from this term&apos;s marks and attendance. No name was sent; check each one before
-            you use it.
+            From this term&apos;s marks and attendance. No name was sent. Check before using.
           </p>
           <ul className="space-y-2">
             {result.suggestions.map((s) => (
@@ -550,12 +556,12 @@ export function RemarksForm({
           </Field>
         ))}
       </div>
-      <p className="-mb-2 text-sm text-ink-3">
+      <p className="text-sm text-ink-3">
         {registers
-          ? `From the registers: present ${registers.present} of ${registers.open} days. Fill these in only to use different figures.`
-          : "No registers taken this term. Enter attendance here, or leave it empty."}
+          ? `Registers: present ${registers.present} of ${registers.open} days. Fill in only to override.`
+          : "No registers this term. Enter attendance or leave empty."}
       </p>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 items-end gap-4">
         <Field label="Days present" error={state.fieldErrors?.daysPresent}>
           {(p) => (
             <Input
@@ -615,32 +621,37 @@ export function RemarksForm({
         </Field>
       )}
       <Button type="submit" pending={pending}>
-        Save report card
+        Save
       </Button>
     </form>
   );
 }
 
 /** Choosing which of a class's students take an elective subject (2026-11-18). */
-export function ElectiveTakersForm({
+export function ElectiveTakersDialog({
   action,
   subjectName,
   students,
+  first,
 }: {
   action: Action;
   subjectName: string;
   students: { id: string; name: string; takes: boolean }[];
+  /** Nobody is chosen yet: this is what the page waits for. */
+  first: boolean;
 }) {
-  const { state, pending, onSubmit } = useFormAction(action);
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-line bg-surface p-5">
-      <fieldset>
-        <legend className="text-md font-semibold text-ink">Who takes {subjectName}</legend>
-        <p className="mb-3 text-sm text-ink-3">
-          An elective: only these students have marks and a grade for it, and it counts only on their report
-          cards.
-        </p>
-        <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+    <FormDialog
+      trigger="Choose students"
+      triggerVariant={first ? "primary" : "secondary"}
+      title={`Who takes ${subjectName}`}
+      description="Only these students get marks and a grade for this elective."
+      submitLabel="Save students"
+      size="lg"
+      action={action}
+    >
+      {() => (
+        <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
           {students.map((s) => (
             <label key={s.id} className="flex items-center gap-2.5 text-base text-ink">
               <input
@@ -654,11 +665,7 @@ export function ElectiveTakersForm({
             </label>
           ))}
         </div>
-      </fieldset>
-      <FormMessage state={state} />
-      <Button type="submit" variant="secondary" pending={pending}>
-        Save who takes it
-      </Button>
-    </form>
+      )}
+    </FormDialog>
   );
 }

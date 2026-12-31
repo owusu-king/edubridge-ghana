@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { CalendarCheck } from "lucide-react";
 import { OfflineStatus } from "@/components/attendance/offline-status";
 import { StatusText } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/layout";
+import { Alert } from "@/components/ui/alert";
+import { FilterDate, FilterForm } from "@/components/ui/filters";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { listLessonRegisters, type LessonSummary, type MissedLesson } from "@/server/attendance/lessons";
 import { listRegisters } from "@/server/attendance/registers";
 import { db } from "@/server/db/client";
-import { isIsoDate, isWeekend } from "@/lib/attendance";
+import { isIsoDate } from "@/lib/attendance";
 import { formatCalendarDate, formatDateTime, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { allowed } from "@/server/authz/permissions";
@@ -18,6 +19,8 @@ import { requireTenant } from "@/web/auth";
 import { syncRegisterAction } from "./actions";
 
 export const metadata: Metadata = { title: "Attendance" };
+
+const weekday = new Intl.DateTimeFormat("en-GH", { weekday: "long", timeZone: "UTC" });
 
 export default async function AttendancePage({
   params,
@@ -42,6 +45,7 @@ export default async function AttendancePage({
   const lessonUrl = (classId: string, periodId: string) =>
     `${base}/${classId}/lessons/${periodId}?date=${date}`;
   const lessons = lessonDay.lessons;
+  const taken = classes.filter((c) => c.register && c.register.marked >= c.students).length;
 
   return (
     <div className="space-y-6">
@@ -59,36 +63,26 @@ export default async function AttendancePage({
         }
         basePath={base}
       />
-      <form method="get" className="flex items-end gap-2" aria-label="Choose day">
-        <div className="space-y-1.5">
-          <label htmlFor="attendance-date" className="block text-sm font-medium text-ink">
-            Day
-          </label>
-          <Input
-            id="attendance-date"
-            type="date"
-            name="date"
-            defaultValue={date}
-            max={today}
-            className="w-44"
-          />
-        </div>
-        <button type="submit" className={buttonStyles("secondary")}>
-          Show
-        </button>
-      </form>
-      <p className="text-sm text-ink-3">
-        {formatCalendarDate(date)}
-        {date === today ? " (today)" : ""}
-        {term ? ` · ${term.name}` : ""}
-        {isWeekend(date) ? " · a weekend" : ""}
-      </p>
+      <PageBar>
+        <FilterForm action={base} label="Choose day">
+          <FilterDate name="date" label="Day" value={date} max={today} />
+        </FilterForm>
+        <p className="text-sm text-ink-3 tabular-nums">
+          {[
+            date === today ? "Today" : weekday.format(new Date(`${date}T00:00:00Z`)),
+            term?.name,
+            classes.length > 0 && `${taken} of ${classes.length} class registers taken`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </PageBar>
 
       {!term ? (
         <EmptyState
           icon={<CalendarCheck />}
           title="Not a school day"
-          description="This day is not in any term. Registers are taken during terms set in Settings, Calendar."
+          description="Not a term day. Terms are set in Settings, Calendar."
         />
       ) : classes.length === 0 && lessons.length === 0 ? (
         <EmptyState
@@ -96,78 +90,82 @@ export default async function AttendancePage({
           title="No classes"
           description={
             lessonDay.enabled
-              ? "You take class registers for the classes you are class teacher of, and lesson registers for the lessons you teach on the timetable."
-              : "You take registers for the classes you are class teacher of. Ask the head teacher to assign you a class."
+              ? "You take registers for your own class and the lessons you teach."
+              : "Ask the head teacher to assign you a class."
           }
         />
       ) : (
         <>
-          {lock && <p className="text-sm text-ink-3">{lock}</p>}
+          {lock && <Alert>{lock}</Alert>}
+          {lessonDay.missed && lessonDay.missed.length > 0 && <MissedLessons missed={lessonDay.missed} />}
           {classes.length > 0 && (
-            <TableFrame>
-              <Table>
-                <caption className="sr-only">Registers for {formatCalendarDate(date)}</caption>
-                <THead>
-                  <tr>
-                    <TH>Class</TH>
-                    <TH>Register</TH>
-                    <TH className="hidden sm:table-cell">Absent</TH>
-                    <TH className="hidden md:table-cell">Taken by</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {classes.map(({ cls, students, register }) => (
-                    <TR key={cls.id}>
-                      <TD>
-                        {/* A plain link: a full page load can be answered offline by the saved page. */}
-                        <a
-                          href={registerUrl(cls.id)}
-                          className="font-medium text-ink hover:text-accent hover:underline"
-                        >
-                          {cls.name}
-                        </a>
-                        <span className="block text-sm text-ink-3">{students} students</span>
-                      </TD>
-                      <TD>
-                        {!register ? (
-                          <StatusText tone="neutral">Not taken</StatusText>
-                        ) : register.marked < students ? (
-                          <StatusText tone="caution">
-                            {register.marked} of {students} marked
-                          </StatusText>
-                        ) : (
-                          <StatusText tone="positive">Taken</StatusText>
-                        )}
-                      </TD>
-                      <TD className="hidden tabular-nums sm:table-cell">
-                        {register ? register.counts.absent + register.counts.excused : "—"}
-                        {register && register.counts.late ? (
-                          <span className="text-sm text-ink-3"> · {register.counts.late} late</span>
-                        ) : null}
-                      </TD>
-                      <TD className="hidden md:table-cell">
-                        {register ? (
-                          <>
-                            {register.takenBy ?? "—"}
-                            <span className="block text-sm text-ink-3">
-                              {formatDateTime(register.updatedAt, ctx.tenant.timezone)}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-ink-3">—</span>
-                        )}
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            </TableFrame>
+            <ClassRegisters titled={lessonDay.enabled}>
+              <TableFrame>
+                <Table>
+                  <caption className="sr-only">Registers for {formatCalendarDate(date)}</caption>
+                  <THead>
+                    <tr>
+                      <TH>Class</TH>
+                      <TH>Register</TH>
+                      <TH className="hidden sm:table-cell">Absent</TH>
+                      <TH className="hidden md:table-cell">Taken by</TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {classes.map(({ cls, students, register }) => (
+                      <TR key={cls.id}>
+                        <TD>
+                          {/* A plain link: a full page load can be answered offline by the saved page. */}
+                          <a
+                            href={registerUrl(cls.id)}
+                            className="font-medium text-ink hover:text-accent hover:underline"
+                          >
+                            {cls.name}
+                          </a>
+                          <span className="block text-sm text-ink-3">
+                            {students} {students === 1 ? "student" : "students"}
+                          </span>
+                        </TD>
+                        <TD>
+                          {!register ? (
+                            <StatusText tone="neutral">Not taken</StatusText>
+                          ) : register.marked < students ? (
+                            <StatusText tone="caution">
+                              {register.marked} of {students} marked
+                            </StatusText>
+                          ) : (
+                            <StatusText tone="positive">Taken</StatusText>
+                          )}
+                        </TD>
+                        <TD className="hidden tabular-nums sm:table-cell">
+                          {register ? register.counts.absent + register.counts.excused : "—"}
+                          {register && register.counts.late ? (
+                            <span className="text-sm text-ink-3"> · {register.counts.late} late</span>
+                          ) : null}
+                        </TD>
+                        <TD className="hidden md:table-cell">
+                          {register ? (
+                            <>
+                              {register.takenBy ?? "—"}
+                              <span className="block text-sm text-ink-3">
+                                {formatDateTime(register.updatedAt, ctx.tenant.timezone)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-ink-3">—</span>
+                          )}
+                        </TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              </TableFrame>
+            </ClassRegisters>
           )}
           {lessonDay.enabled && (
             <LessonRegisters
               lessons={lessons}
               lessonUrl={lessonUrl}
-              missed={lessonDay.missed}
               timetableHref={schoolPath(slug, "timetable")}
             />
           )}
@@ -177,29 +175,43 @@ export default async function AttendancePage({
   );
 }
 
-/** Today's timetabled lessons this member takes a register for, and (academic staff) who missed lessons. */
+/** The class registers' table; it needs its own title only when lesson registers stand under it. */
+function ClassRegisters({ titled, children }: { titled: boolean; children: ReactNode }) {
+  return titled ? <Section title="Classes">{children}</Section> : children;
+}
+
+/** For academic staff: who was at school but not in a lesson. */
+function MissedLessons({ missed }: { missed: MissedLesson[] }) {
+  return (
+    <section className="space-y-2 rounded-lg border border-caution/30 bg-caution-soft p-4">
+      <h2 className="text-base font-semibold text-ink">At school but missed a lesson</h2>
+      <ul className="space-y-1 text-base">
+        {missed.map((m) => (
+          <li key={m.studentId}>
+            <span className="font-medium text-ink">{m.name}</span>{" "}
+            <span className="text-ink-3">({m.className})</span>: {m.lessons.join(", ")}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The day's timetabled lessons this member takes a register for. */
 function LessonRegisters({
   lessons,
   lessonUrl,
-  missed,
   timetableHref,
 }: {
   lessons: LessonSummary[];
   lessonUrl: (classId: string, periodId: string) => string;
-  missed: MissedLesson[] | null;
   timetableHref: string;
 }) {
   return (
-    <section aria-labelledby="lesson-registers" className="space-y-3">
-      <div>
-        <h2 id="lesson-registers" className="text-md font-semibold text-ink">
-          Lessons
-        </h2>
-        <p className="mt-0.5 text-sm text-ink-3">A register in each lesson on the timetable for this day.</p>
-      </div>
+    <Section title="Lessons">
       {lessons.length === 0 ? (
         <p className="text-base text-ink-3">
-          No lessons for you on the{" "}
+          No lessons on the{" "}
           <a href={timetableHref} className="text-accent hover:underline">
             timetable
           </a>{" "}
@@ -252,22 +264,6 @@ function LessonRegisters({
           </Table>
         </TableFrame>
       )}
-      {missed && missed.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-caution/30 bg-caution-soft p-4">
-          <h3 className="text-base font-semibold text-ink">At school but absent from a lesson</h3>
-          <p className="text-sm text-ink-2">
-            Marked present or late on the class register, and absent in these lessons.
-          </p>
-          <ul className="space-y-1 text-base">
-            {missed.map((m) => (
-              <li key={m.studentId}>
-                <span className="font-medium text-ink">{m.name}</span>{" "}
-                <span className="text-ink-3">({m.className})</span>: {m.lessons.join(", ")}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+    </Section>
   );
 }

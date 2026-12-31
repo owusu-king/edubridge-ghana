@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { RegisterScreen } from "@/components/attendance/register-screen";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { PageHeader, Section } from "@/components/ui/layout";
 import { getLessonRegister } from "@/server/attendance/lessons";
 import { db } from "@/server/db/client";
 import { isIsoDate } from "@/lib/attendance";
@@ -38,30 +38,23 @@ export default async function LessonRegisterPage({
   const summary = register.termSummary;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <a
-          href={back}
-          className="-ml-2 inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          All registers
-        </a>
-        <h2 className="mt-1 font-display text-xl font-medium tracking-tight text-ink">
-          {lesson.subjectName}, {lesson.className}
-        </h2>
-        <p className="mt-1 text-sm text-ink-3">
-          {weekday.format(new Date(`${date}T00:00:00Z`))} {formatCalendarDate(date)}
-          {date === today ? " (today)" : ""} · {lesson.periodName}, {lesson.startsAt}–{lesson.endsAt}
-          {lesson.teacherName ? ` · ${lesson.teacherName}` : ""}
-          {register.takenBy ? ` · Taken by ${register.takenBy}` : ""}
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: back, label: "All registers", reload: true }}
+        title={`${lesson.subjectName}, ${lesson.className}`}
+        description={[
+          `${weekday.format(new Date(`${date}T00:00:00Z`))} ${formatCalendarDate(date)}${date === today ? " (today)" : ""}`,
+          `${lesson.periodName}, ${lesson.startsAt}–${lesson.endsAt}`,
+          lesson.teacherName,
+          register.takenBy && `Taken by ${register.takenBy}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
 
       {register.students.length === 0 ? (
-        <p className="text-base text-ink-3">
-          {register.term ? "No students are in this class this term." : "This day is not in any term."}
-        </p>
+        <p className="text-base text-ink-3">{register.term ? "No students this term." : "Not a term day."}</p>
       ) : (
         <RegisterScreen
           slug={slug}
@@ -78,16 +71,11 @@ export default async function LessonRegisterPage({
       )}
 
       {summary && summary.held > 0 && (
-        <section aria-labelledby="subject-attendance" className="space-y-3">
-          <div>
-            <h3 id="subject-attendance" className="text-md font-semibold text-ink">
-              {lesson.subjectName} this term
-            </h3>
-            <p className="mt-0.5 text-sm text-ink-3">
-              {summary.held} {summary.held === 1 ? "lesson register" : "lesson registers"} taken in{" "}
-              {lesson.className}.
-            </p>
-          </div>
+        <Section
+          level={3}
+          title={`${lesson.subjectName} this term`}
+          description={`${summary.held} ${summary.held === 1 ? "register" : "registers"} taken`}
+        >
           <TableFrame>
             <Table>
               <caption className="sr-only">
@@ -118,7 +106,7 @@ export default async function LessonRegisterPage({
               </TBody>
             </Table>
           </TableFrame>
-        </section>
+        </Section>
       )}
     </div>
   );

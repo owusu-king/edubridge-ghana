@@ -6,12 +6,13 @@ import { withTenant } from "@/server/db/context";
 import { campuses } from "@/server/db/schema";
 import {
   addGuardian,
+  findGuardians,
   listGuardians,
   setPrimaryGuardian,
   unlinkGuardian,
   updateGuardian,
 } from "@/server/students/guardians";
-import { createStudent, listStudents } from "@/server/students/service";
+import { createStudent, listStudents, setStudentStatus } from "@/server/students/service";
 import { resolveTenantContext, type TenantContext } from "@/server/tenancy/service";
 import { addMember, connect, createTenant, createUser } from "../support/fixtures";
 
@@ -65,6 +66,33 @@ async function school() {
 const mother = { fullName: "Akosua Owusu", phone: "024 555 0101", relationship: "mother", isPrimary: false };
 
 describe("guardians", () => {
+  it("finds a guardian by name only through students the person may see", async () => {
+    const s = await school();
+    const other = await school();
+    await addGuardian(conn.app, s.admin, s.kofi.id, mother);
+    await addGuardian(conn.app, s.admin, s.ama.id, mother);
+    await addGuardian(conn.app, s.admin, s.ama.id, {
+      fullName: "Yaa 100% Asante",
+      phone: "024 555 0102",
+      relationship: "guardian",
+    });
+    const names = async (ctx: TenantContext, q: string) =>
+      (await findGuardians(conn.app, ctx, q)).map((g) => [g.name, g.students.map((c) => c.name)]);
+
+    expect(await names(s.admin, "akosua")).toEqual([["Akosua Owusu", ["Ama Owusu", "Kofi Owusu"]]]);
+    // The teacher has Kofi's class only: not Ama, nor a guardian of Ama's alone.
+    expect(await names(s.teacher, "akosua")).toEqual([["Akosua Owusu", ["Kofi Owusu"]]]);
+    expect(await names(s.teacher, "yaa")).toEqual([]);
+    // Another school finds nothing; a percent sign is a letter like any other; one letter is too little.
+    expect(await names(other.admin, "akosua")).toEqual([]);
+    expect(await names(s.admin, "%")).toEqual([]);
+    expect(await names(s.admin, "0%")).toHaveLength(1);
+    expect(await names(s.admin, "a")).toEqual([]);
+    // Children who left are not a way in.
+    await setStudentStatus(conn.app, s.admin, s.ama.id, "withdrawn", "Moved away");
+    expect(await names(s.admin, "yaa")).toEqual([]);
+  });
+
   it("adds a guardian with a normalised phone; the first guardian is primary", async () => {
     const s = await school();
     await addGuardian(conn.app, s.admin, s.kofi.id, mother);

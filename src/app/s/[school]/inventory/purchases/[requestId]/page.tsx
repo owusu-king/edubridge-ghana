@@ -1,9 +1,9 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -41,66 +41,64 @@ export default async function PurchaseRequestPage({
   const canReceive = r.status === "approved" && allowed(ctx, "inventory.manage");
   const received = r.status === "received";
 
+  const cancel = (
+    <NoteDialog
+      action={cancelPurchaseAction.bind(null, slug, r.id)}
+      trigger="Cancel request"
+      title={`Cancel ${r.reference}`}
+      description="It stays on record."
+      label="Why"
+      name="note"
+      required={false}
+      submitLabel="Cancel request"
+      danger
+    />
+  );
+
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "inventory/purchases") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Purchase requests
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">
-            {r.reference} · {r.title}
-          </h2>
-          <p className="mt-1 text-base text-ink-2">
-            Asked by {r.requestedBy}, {formatDateTime(r.requestedAt, tz)}
-            {r.supplier && ` · from ${r.supplier}`}
-          </p>
-          <StatusText tone={PURCHASE_TONE[r.status]}>{PURCHASE_STATUS_LABELS[r.status]}</StatusText>
-        </div>
-        {(canDecide || canCancel) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {canDecide && (
-              <>
-                <ActionButton
-                  action={decidePurchaseAction.bind(null, slug, r.id, true)}
-                  label="Approve"
-                  variant="primary"
-                />
-                <NoteDialog
-                  action={decidePurchaseAction.bind(null, slug, r.id, false)}
-                  trigger="Decline"
-                  title={`Decline ${r.reference}`}
-                  label="Why it is declined"
-                  name="note"
-                  required
-                  submitLabel="Decline"
-                  danger
-                />
-              </>
-            )}
-            {canCancel && (
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "inventory/purchases"), label: "Purchase requests" }}
+        title={`${r.reference} · ${r.title}`}
+        status={<StatusText tone={PURCHASE_TONE[r.status]}>{PURCHASE_STATUS_LABELS[r.status]}</StatusText>}
+        description={`Asked by ${r.requestedBy}, ${formatDateTime(r.requestedAt, tz)}${r.supplier ? ` · from ${r.supplier}` : ""}`}
+        actions={
+          canDecide ? (
+            <>
+              <ActionButton
+                action={decidePurchaseAction.bind(null, slug, r.id, true)}
+                label="Approve"
+                variant="primary"
+                size="md"
+              />
               <NoteDialog
-                action={cancelPurchaseAction.bind(null, slug, r.id)}
-                trigger="Cancel request"
-                title={`Cancel ${r.reference}`}
-                description="It stays on record, marked cancelled."
-                label="Why"
+                action={decidePurchaseAction.bind(null, slug, r.id, false)}
+                trigger="Decline"
+                title={`Decline ${r.reference}`}
+                label="Why it is declined"
                 name="note"
-                required={false}
-                submitLabel="Cancel request"
+                required
+                submitLabel="Decline"
                 danger
               />
-            )}
-          </div>
-        )}
-      </div>
+              {canCancel && (
+                <RowActionMenu
+                  label={`More actions for ${r.reference}`}
+                  size="md"
+                  items={[{ label: "Cancel request", danger: true, dialog: cancel }]}
+                />
+              )}
+            </>
+          ) : (
+            canCancel && cancel
+          )
+        }
+      />
 
       {r.reason && <p className="max-w-2xl text-base text-ink-2">{r.reason}</p>}
       {mine && r.status === "pending" && allowed(ctx, "purchases.approve") && (
-        <p className="text-sm text-ink-3">This is your own request: someone else must decide on it.</p>
+        <p className="text-sm text-ink-3">Your own request: someone else must decide.</p>
       )}
 
       <Section title="What to buy">
@@ -169,10 +167,7 @@ export default async function PurchaseRequestPage({
       )}
 
       {canReceive && (
-        <Section
-          title="Receive"
-          description="When the goods arrive, record how many of each came. Lines with a stock item are added to stock."
-        >
+        <Section title="Receive" description="Record how many arrived. Stock items are added to stock.">
           <ReceiveForm action={receivePurchaseAction.bind(null, slug, r.id)} lines={r.lines} />
         </Section>
       )}

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, IdCard } from "lucide-react";
+import { IdCard } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-forms";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
-import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
+import { EmptyState, PageBar, PageHeader } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { getClassCards, hasCardPhone } from "@/server/cards/service";
@@ -18,7 +17,7 @@ import { formatDate } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { blockCardAction, issueClassCardsAction, openCardAction, recordCardAction } from "./actions";
-import { BlockCardDialog, PrintCards } from "./card-controls";
+import { BlockCardMenu, PrintCards } from "./card-controls";
 import { WriteCard } from "./write-card";
 
 export const metadata: Metadata = { title: "ID cards" };
@@ -60,24 +59,12 @@ export default async function StudentCardsPage({
   const noPhoto = students.filter((s) => s.photo !== "ready").length;
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-4">
-        <Link
-          href={schoolPath(slug, "students")}
-          className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Students
-        </Link>
-        <PageHeader
-          title="ID cards"
-          description="One card for each student, with their photo and a code that means nothing outside EduBridge. Issue a class's cards, then print them."
-        />
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="ID cards" back={{ href: schoolPath(slug, "students"), label: "Students" }} />
 
       {!hasPhone && (
         <Alert tone="info">
-          Cards ask whoever finds one to call the school, but the school&apos;s phone number is not set.{" "}
+          Lost cards ask the finder to call the school, but no phone number is set.{" "}
           {allowed(ctx, "school.settings.manage") ? (
             <Link href={schoolPath(slug, "settings")} className="font-medium underline">
               Add it in Settings
@@ -90,66 +77,63 @@ export default async function StudentCardsPage({
       )}
 
       {!list ? (
-        <EmptyState
-          icon={<IdCard />}
-          title="No classes"
-          description="Classes appear here once the school has set them up."
-        />
+        <EmptyState icon={<IdCard />} title="No classes" description="Set up classes first." />
       ) : (
-        <Section
-          title={list.className}
-          description={`${working.length} of ${students.length} ${students.length === 1 ? "student has" : "students have"} a card.`}
-          aside={
-            <div className="flex flex-wrap items-start gap-2">
-              {without > 0 && (
-                <ActionButton
-                  action={issueClassCardsAction.bind(null, slug, list.classId)}
-                  label={`Issue ${without} ${without === 1 ? "card" : "cards"}`}
-                  variant="primary"
-                />
-              )}
-              {working.length > 0 && (
-                <PrintCards
-                  url={schoolPath(slug, "students/cards/print")}
-                  target={{ classId: list.classId }}
-                  title={`Print ID cards for ${list.className}`}
-                  counts={{ fresh, all: working.length }}
-                  variant={without === 0 && fresh > 0 ? "primary" : "secondary"}
-                  size="sm"
-                />
-              )}
-            </div>
-          }
-        >
-          <form method="get" className="flex max-w-xs items-end gap-2" aria-label="Choose class">
-            <label htmlFor="cards-class" className="sr-only">
-              Class
-            </label>
-            <Select id="cards-class" name="class" defaultValue={list.classId}>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-            <button type="submit" className={buttonStyles("secondary")}>
-              Show
-            </button>
-          </form>
+        <>
+          <PageBar
+            actions={
+              <>
+                {working.length > 0 && (
+                  <PrintCards
+                    url={schoolPath(slug, "students/cards/print")}
+                    target={{ classId: list.classId }}
+                    title={`Print ID cards for ${list.className}`}
+                    counts={{ fresh, all: working.length }}
+                    variant={without === 0 && fresh > 0 ? "primary" : "secondary"}
+                  />
+                )}
+                {without > 0 && (
+                  <ActionButton
+                    action={issueClassCardsAction.bind(null, slug, list.classId)}
+                    label={`Issue ${without} ${without === 1 ? "card" : "cards"}`}
+                    variant="primary"
+                    size="md"
+                  />
+                )}
+              </>
+            }
+          >
+            <FilterForm action={schoolPath(slug, "students/cards")} label="Choose class">
+              <FilterSelect name="class" label="Class" value={list.classId}>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </FilterSelect>
+            </FilterForm>
+            <p className="text-sm text-ink-3 tabular-nums">
+              {working.length} of {students.length} have a card
+            </p>
+          </PageBar>
           {taps && working.length > 0 && (
             <p className="text-sm text-ink-2">
-              The printed code can be scanned on the school bus as it is. For cards children tap, open this
-              page in Chrome on an Android phone with NFC and choose Write beside each student.
+              Bus scanners read the printed code. For tap cards, open this page in Chrome on an Android phone
+              with NFC and choose Write.
             </p>
           )}
           {noPhoto > 0 && (
             <p className="text-sm text-ink-2">
-              {noPhoto} {noPhoto === 1 ? "student needs" : "students need"} a photo. Add it on the
-              student&apos;s page before printing; without one the card has an empty box for a photo.
+              {noPhoto} {noPhoto === 1 ? "student needs" : "students need"} a photo. Without one the card has
+              an empty box.
             </p>
           )}
           {students.length === 0 ? (
-            <p className="text-base text-ink-3">No students in this class this term.</p>
+            <EmptyState
+              icon={<IdCard />}
+              title="No students this term"
+              description="Place students in this class first."
+            />
           ) : (
             <TableFrame>
               <Table>
@@ -160,7 +144,7 @@ export default async function StudentCardsPage({
                     <TH className="hidden sm:table-cell">Photo</TH>
                     <TH>Card</TH>
                     <TH>
-                      <span className="sr-only">Block</span>
+                      <span className="sr-only">Actions</span>
                     </TH>
                   </tr>
                 </THead>
@@ -205,9 +189,9 @@ export default async function StudentCardsPage({
                           <span className="text-ink-3">No card</span>
                         )}
                       </TD>
-                      <TD className="text-right">
+                      <TD className="w-px text-right">
                         {s.card && (
-                          <div className="flex flex-col items-end justify-end gap-2 sm:flex-row">
+                          <div className="flex items-center justify-end gap-1.5">
                             {taps && (
                               <WriteCard
                                 student={s.name}
@@ -215,10 +199,9 @@ export default async function StudentCardsPage({
                                 record={recordCardAction.bind(null, slug, s.studentId, s.card.id)}
                               />
                             )}
-                            <BlockCardDialog
+                            <BlockCardMenu
                               action={blockCardAction.bind(null, slug, s.studentId, s.card.id)}
                               student={s.name}
-                              canReplace
                             />
                           </div>
                         )}
@@ -229,7 +212,7 @@ export default async function StudentCardsPage({
               </Table>
             </TableFrame>
           )}
-        </Section>
+        </>
       )}
     </div>
   );

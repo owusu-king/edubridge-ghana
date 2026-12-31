@@ -87,7 +87,7 @@ async function setUp() {
   return { s, main, east, previous, ama };
 }
 
-describe("the Command Center's board summary, movement and operations", () => {
+describe("Home's board summary, movement and operations", () => {
   it("prints the same money figures as the fee reports, for the school and for one campus", async () => {
     const { s, main, east } = await setUp();
     const cc = (await getBoardSummary(conn.app, s.owner, { termId: s.termId }))!;

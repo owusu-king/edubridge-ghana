@@ -15,6 +15,7 @@ import { cancelEventAction, createEventAction, updateEventAction } from "./actio
 import { DayMore, EventChip, type CalendarEvent, type CalendarNote } from "./calendar-controls";
 import { NewEventDialog, type AudienceChoice } from "./event-controls";
 import { reminderText } from "./event-list";
+import { EventsBar } from "./events-bar";
 
 /** Chips shown in a day before "N more". */
 const PER_DAY = 3;
@@ -143,8 +144,22 @@ export async function EventsCalendar({ ctx, month }: { ctx: TenantContext; month
 
   return (
     <div className="space-y-4">
+      <EventsBar
+        slug={slug}
+        access={ctx}
+        current="month"
+        actions={
+          canManage && (
+            <NewEventDialog
+              action={createEventAction.bind(null, slug)}
+              audiences={choices}
+              smsPaused={paused}
+            />
+          )
+        }
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-medium tracking-tight text-ink sm:text-xl">{grid.label}</h2>
+        <h2 className="font-display text-lg font-medium tracking-tight text-ink">{grid.label}</h2>
         <div className="flex items-center gap-1.5">
           <Link
             href={href(grid.previous)}
@@ -171,15 +186,6 @@ export async function EventsCalendar({ ctx, month }: { ctx: TenantContext; month
           >
             <ChevronRight aria-hidden="true" />
           </Link>
-          {canManage && (
-            <span className="ml-1.5">
-              <NewEventDialog
-                action={createEventAction.bind(null, slug)}
-                audiences={choices}
-                smsPaused={paused}
-              />
-            </span>
-          )}
         </div>
       </div>
 
@@ -230,7 +236,7 @@ export async function EventsCalendar({ ctx, month }: { ctx: TenantContext; month
                             className={cn(
                               "inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums sm:text-sm",
                               isToday
-                                ? "bg-accent font-semibold text-white"
+                                ? "bg-action font-semibold text-on-action"
                                 : outside
                                   ? "text-ink-3/70"
                                   : "text-ink-2",
@@ -293,7 +299,7 @@ export async function EventsCalendar({ ctx, month }: { ctx: TenantContext; month
       {/* Phone: the month's days with something on them, in order. */}
       <section aria-label={`${grid.label}, day by day`} className="space-y-3 sm:hidden">
         {agenda.length === 0 ? (
-          <p className="text-sm text-ink-3">Nothing on the calendar this month.</p>
+          <p className="text-sm text-ink-3">Nothing this month.</p>
         ) : (
           agenda.map((d) => (
             <div key={d} className="space-y-1.5">

@@ -178,12 +178,9 @@ export async function saveScoresAction(
     ];
     if (result.conflicts)
       parts.push(
-        `${result.conflicts} ${result.conflicts === 1 ? "mark was" : "marks were"} changed by someone else while you were entering them and ${result.conflicts === 1 ? "was" : "were"} not overwritten. The sheet now shows the latest marks.`,
+        `${result.conflicts} ${result.conflicts === 1 ? "mark was" : "marks were"} changed by someone else and not overwritten. The latest marks are shown.`,
       );
-    if (result.locked)
-      parts.push(
-        `${result.locked} on published report cards ${result.locked === 1 ? "was" : "were"} not changed.`,
-      );
+    if (result.locked) parts.push(`${result.locked} not changed: report card published.`);
     return {
       status: result.conflicts || result.locked ? "error" : "success",
       message: parts.join(" "),
@@ -253,7 +250,7 @@ export async function withdrawAction(
     slug,
     formData,
     (ctx) => withdrawReportCard(db(), ctx, termId, classId, studentId, { reason: formData.get("reason") }),
-    "Report card withdrawn. It is a draft again.",
+    "Withdrawn. The report card is a draft again.",
   );
 }
 
@@ -282,7 +279,7 @@ export async function saveReportStyleAction(slug: string, _prev: FormState, form
     slug,
     formData,
     (ctx) => saveReportCardStyle(db(), ctx, { reportCardStyle: formData.get("reportCardStyle") ?? "" }),
-    "Saved. Report cards published from now on use this layout.",
+    "Saved for report cards published from now on.",
   );
 }
 
@@ -291,7 +288,7 @@ export async function saveTemplateAction(slug: string, _prev: FormState, formDat
     slug,
     formData,
     (ctx) => saveCurriculumTemplate(db(), ctx, { curriculumTemplate: formData.get("curriculumTemplate") }),
-    "Saved. Stages without your own grades now use this template's.",
+    "Saved. Stages without their own grades use this template's.",
   );
 }
 
@@ -318,10 +315,9 @@ export async function saveCommentsAction(
     const parts = [`${result.saved} ${result.saved === 1 ? "comment" : "comments"} saved.`];
     if (result.conflicts.length)
       parts.push(
-        `Not saved, because someone else changed them since you opened this page: ${result.conflicts.join(", ")}. Their comments are shown now.`,
+        `Not saved, changed by someone else: ${result.conflicts.join(", ")}. Their comments are shown.`,
       );
-    if (result.locked.length)
-      parts.push(`Not saved, because the report card is published: ${result.locked.join(", ")}.`);
+    if (result.locked.length) parts.push(`Not saved, report card published: ${result.locked.join(", ")}.`);
     return {
       status: result.conflicts.length || result.locked.length ? "error" : "success",
       message: parts.join(" "),

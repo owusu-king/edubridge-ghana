@@ -110,7 +110,7 @@ export async function reissueInvitationAction(
     refresh(slug);
     return {
       status: "success",
-      message: "New link created. The previous link no longer works.",
+      message: "New link created. The old one no longer works.",
       data: {
         inviteUrl: `${await appOrigin()}/invite/${issued.token}`,
         email: issued.email,

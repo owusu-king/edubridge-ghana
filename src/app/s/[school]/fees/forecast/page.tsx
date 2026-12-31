@@ -4,7 +4,7 @@ import { CalendarDays, History, Wallet } from "lucide-react";
 import { ForecastChart } from "@/components/forecast/forecast-chart";
 import { Figures } from "@/components/overview/figures";
 import { ScopePicker } from "@/components/overview/scope-picker";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { listCampuses } from "@/server/campuses/service";
@@ -54,6 +54,7 @@ export default async function ForecastPage({
   const picker =
     (terms.length > 1 && term) || campuses.length > 1 ? (
       <ScopePicker
+        action={schoolPath(slug, "fees/forecast")}
         terms={terms}
         termId={term?.id ?? null}
         campuses={campuses}
@@ -68,7 +69,7 @@ export default async function ForecastPage({
         <EmptyState
           icon={<CalendarDays />}
           title="No terms yet"
-          description="Set up the academic year and its terms in Settings, Calendar; the forecast counts from them."
+          description="Set up terms in Settings, Calendar first."
         />
       </Section>
     );
@@ -76,24 +77,24 @@ export default async function ForecastPage({
   const collectedFrom = early?.from ?? result.term.startsOn;
 
   return (
-    <div className="space-y-12">
-      {picker && <div className="flex justify-end">{picker}</div>}
+    <div className="space-y-6">
+      {picker && <PageBar>{picker}</PageBar>}
       <Section
         title="Collection forecast"
-        description={`${result.term.label}, ${where}: ${formatCalendarDate(result.term.startsOn)} to ${formatCalendarDate(result.term.endsOn)}. A forecast from the school's own past terms, not a promise.`}
+        description={`${result.term.label}, ${where}: ${formatCalendarDate(result.term.startsOn)} to ${formatCalendarDate(result.term.endsOn)}. From past terms; not a promise.`}
       >
         {forecast.status === "not_billed" && (
           <EmptyState
             icon={<Wallet />}
-            title="No fees billed for this term yet"
-            description="The forecast starts once the term is billed: it is a share of what the term billed."
+            title="No fees billed yet"
+            description="The forecast starts once the term is billed."
           />
         )}
         {forecast.status === "no_history" && (
           <EmptyState
             icon={<History />}
-            title="Not enough history to forecast yet"
-            description="A forecast needs at least one complete past term with fees billed in EduBridge. Until then, the Payments report shows what has come in."
+            title="Not enough history yet"
+            description="Needs one complete past term billed in EduBridge."
           />
         )}
         {forecast.status === "ended" && (
@@ -103,14 +104,14 @@ export default async function ForecastPage({
               {
                 label: "Collected for the term",
                 value: money(forecast.collectedPesewas),
-                note: `${percent(forecast.collectedPesewas, forecast.billedPesewas) ?? 0}% of billed. The term has ended, so there is nothing to forecast.`,
+                note: `${percent(forecast.collectedPesewas, forecast.billedPesewas) ?? 0}% of billed. The term has ended.`,
                 href: `${schoolPath(slug, "fees/payments")}?from=${collectedFrom}&to=${result.term.endsOn}`,
               },
             ]}
           />
         )}
         {forecast.status === "forecast" && (
-          <div className="space-y-8">
+          <div className="space-y-6">
             <Figures
               items={[
                 {
@@ -125,7 +126,7 @@ export default async function ForecastPage({
                   href: `${schoolPath(slug, "fees/payments")}?from=${collectedFrom}&to=${result.asOf}`,
                 },
                 {
-                  label: "Forecast by the end of term",
+                  label: "Forecast for end of term",
                   value: money(forecast.endOfTerm.likelyPesewas),
                   note: `Likely; between ${money(forecast.endOfTerm.lowPesewas)} and ${money(forecast.endOfTerm.highPesewas)}`,
                 },
@@ -151,9 +152,9 @@ export default async function ForecastPage({
             <p className="max-w-3xl text-sm text-ink-2">
               Based on{" "}
               {forecast.basedOn.length === 1 ? "one past term" : `${forecast.basedOn.length} past terms`} (
-              {forecast.basedOn.map((t) => t.label).join("; ")}): for each, the share of its billed fees it
-              went on to collect from this day of term. Likely is the middle of those terms, the range the
-              lowest and highest. It is for the {campus ? "campus" : "school"} as a whole, never for a family.
+              {forecast.basedOn.map((t) => t.label).join("; ")}) and what each collected from this day on.
+              Likely is the middle; the range is the lowest to highest. For the whole{" "}
+              {campus ? "campus" : "school"}, never a family.
             </p>
           </div>
         )}
@@ -162,7 +163,7 @@ export default async function ForecastPage({
       {forecast.status === "forecast" && (
         <Section
           title="Week by week"
-          description="Expected amounts are forecasts. Plan instalments are what active payment plans have scheduled; they are shown beside the forecast, not added to it."
+          description="Plan instalments are shown beside the forecast, not added to it."
         >
           <TableFrame>
             <Table>
@@ -215,8 +216,8 @@ export default async function ForecastPage({
 
       {forecast.status === "forecast" && (
         <Section
-          title="How last term's forecast turned out"
-          description="The same method, applied to the last complete term at the same day of term, against what it collected."
+          title="Last term's forecast"
+          description="The same method on the last complete term, against what it collected."
         >
           {backtest ? (
             <Figures
@@ -235,15 +236,12 @@ export default async function ForecastPage({
                       : backtest.errorPercent === 0
                         ? "On target"
                         : `${Math.abs(backtest.errorPercent)}% ${backtest.errorPercent > 0 ? "over" : "under"}`,
-                  note: "Forecast against what was collected",
+                  note: "Forecast against collected",
                 },
               ]}
             />
           ) : (
-            <p className="text-base text-ink-2">
-              Not yet: checking last term needs a complete term before it, so there was something to forecast
-              from.
-            </p>
+            <p className="text-base text-ink-2">Needs one more complete term.</p>
           )}
         </Section>
       )}

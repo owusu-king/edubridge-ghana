@@ -13,7 +13,7 @@ export function assertCanManageSchoolFees(ctx: TenantContext): void {
   if (ctx.campusIds !== null) {
     throw new DomainError(
       "campus_restricted",
-      "Fees apply to the whole school. Ask a colleague with access to every campus.",
+      "Fees need access to every campus. Ask a colleague who has it.",
     );
   }
 }

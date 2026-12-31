@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, chooseFrom, openStudentTab, signIn } from "./helpers";
 
 // Runs in order: the office issues a class's cards and makes the print file, then blocks a lost card and
 // replaces it. Repeated runs find cards already issued, so each step accepts either state.
@@ -10,7 +10,7 @@ const STUDENT = "Abena Asante";
 test("the office issues cards and downloads the print file", async ({ page }) => {
   await signIn(page, "admin@example.test", `${SCHOOL.path}/students`);
   await page.goto(`${SCHOOL.path}/students`);
-  await page.getByRole("link", { name: "ID cards" }).click();
+  await chooseFrom(page, "More", "ID cards");
   await expect(page.getByRole("heading", { name: "ID cards", level: 1 })).toBeVisible();
 
   const issue = page.getByRole("button", { name: /^Issue \d+ cards?$/ });
@@ -19,7 +19,7 @@ test("the office issues cards and downloads the print file", async ({ page }) =>
 
   await page.getByRole("button", { name: "Print", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Print ID cards for / });
-  await dialog.getByRole("radio", { name: /^Every card in the class/ }).check();
+  await dialog.getByRole("radio", { name: /^Whole class/ }).check();
   await dialog.getByRole("radio", { name: /^On A4 paper at school/ }).check();
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Download" }).click();
@@ -32,6 +32,7 @@ test("a lost card is blocked and replaced on the student's page", async ({ page 
   await signIn(page, "admin@example.test", `${SCHOOL.path}/students`);
   await page.goto(`${SCHOOL.path}/students?q=${encodeURIComponent(STUDENT)}`);
   await page.getByRole("link", { name: STUDENT }).first().click();
+  await openStudentTab(page, "Records");
   await expect(page.getByRole("heading", { name: "ID card", exact: true })).toBeVisible();
 
   const block = page.getByRole("button", { name: `Block ${STUDENT}'s card` });
@@ -56,7 +57,7 @@ test("a lost card is blocked and replaced on the student's page", async ({ page 
 test("a teacher is not offered ID cards", async ({ page }) => {
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/students`);
   await page.goto(`${SCHOOL.path}/students`);
-  await expect(page.getByRole("link", { name: "ID cards" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await page.goto(`${SCHOOL.path}/students/cards`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });

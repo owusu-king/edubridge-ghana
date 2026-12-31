@@ -36,8 +36,7 @@ export interface ReportCardStyleInfo {
 export const REPORT_CARD_STYLE_INFO: Record<ReportCardStyle, ReportCardStyleInfo> = {
   ges: {
     label: "Terminal report (GES)",
-    description:
-      "Each part weighted towards a total out of 100, grade, remark and optional positions, as basic schools print them.",
+    description: "Weighted parts out of 100, grade, remark and optional positions.",
     title: "Terminal report",
     parts: "weighted",
     showTotal: true,
@@ -55,8 +54,7 @@ export const REPORT_CARD_STYLE_INFO: Record<ReportCardStyle, ReportCardStyleInfo
   },
   cambridge: {
     label: "Progress report (British and Cambridge)",
-    description:
-      "Each part as a percentage, overall percentage and grade, the subject teacher's comment and name. No positions.",
+    description: "Percentages, grade, and the teacher's comment and name. No positions.",
     title: "Progress report",
     parts: "percent",
     showTotal: true,
@@ -74,8 +72,7 @@ export const REPORT_CARD_STYLE_INFO: Record<ReportCardStyle, ReportCardStyleInfo
   },
   ib: {
     label: "Report (IB)",
-    description:
-      "Each criterion's level as marked (for example 6 of 8), the final grade and its descriptor, and the teacher's comment. No totals or positions.",
+    description: "Each criterion's level, the final grade and the teacher's comment. No totals or positions.",
     title: "Report",
     parts: "raw",
     showTotal: false,
@@ -93,8 +90,7 @@ export const REPORT_CARD_STYLE_INFO: Record<ReportCardStyle, ReportCardStyleInfo
   },
   american: {
     label: "Report card (American)",
-    description:
-      "Percentage, letter grade and grade points per subject, the term GPA, and the teacher's comment. No positions.",
+    description: "Percentage, letter grade, grade points, term GPA and the teacher's comment. No positions.",
     title: "Report card",
     parts: "percent",
     showTotal: true,

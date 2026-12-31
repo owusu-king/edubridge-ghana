@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
+import { Figures } from "@/components/overview/figures";
 import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/layout";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -43,7 +44,7 @@ export default async function FeeStructurePage({
       <EmptyState
         icon={<Wallet />}
         title="No terms yet"
-        description="Fees are set per term. Add your academic year and its terms first."
+        description="Add your academic year and terms first."
         action={
           allowed(ctx, "academics.manage") && (
             <Link href={schoolPath(slug, "settings/calendar")} className={buttonStyles("primary")}>
@@ -65,33 +66,12 @@ export default async function FeeStructurePage({
   const copySources = terms.filter((t) => t.id !== term.id && t.lineCount > 0);
   const empty = term.lineCount === 0;
 
-  const picker = (
-    <form method="get" className="flex items-end gap-2" aria-label="Choose term">
-      <div className="space-y-1.5">
-        <label htmlFor="fee-term" className="block text-sm font-medium text-ink">
-          Term
-        </label>
-        <Select id="fee-term" name="term" defaultValue={term.id} className="min-w-56">
-          {terms.map((t) => (
-            <option key={t.id} value={t.id}>
-              {termLabel(t)}
-              {t.isCurrent ? " (current)" : ""}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <button type="submit" className={buttonStyles("secondary")}>
-        Show
-      </button>
-    </form>
-  );
-
   if (structure.items.length === 0) {
     return (
       <EmptyState
         icon={<Wallet />}
         title="No fee items yet"
-        description="Fee items are what you charge for, such as tuition and PTA dues. Add them first."
+        description="Add what you charge for first, such as tuition and PTA dues."
         action={
           <Link href={schoolPath(slug, "fees/items")} className={buttonStyles("primary")}>
             Add fee items
@@ -105,7 +85,7 @@ export default async function FeeStructurePage({
       <EmptyState
         icon={<Wallet />}
         title="No levels yet"
-        description="Fees are set for each level, such as Basic 4. Set up your levels and classes first."
+        description="Set up levels and classes first."
         action={
           <Link href={schoolPath(slug, "classes")} className={buttonStyles("primary")}>
             Go to classes
@@ -116,28 +96,82 @@ export default async function FeeStructurePage({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {picker}
-        {canManage && empty && copySources.length > 0 && (
-          <CopyStructureDialog
-            action={copyFeeStructureAction.bind(null, slug, term.id)}
-            terms={copySources.map((t) => ({ value: t.id, label: termLabel(t) }))}
-          />
+    <div className="space-y-6">
+      <PageBar
+        actions={
+          canManage &&
+          empty &&
+          copySources.length > 0 && (
+            <CopyStructureDialog
+              action={copyFeeStructureAction.bind(null, slug, term.id)}
+              terms={copySources.map((t) => ({ value: t.id, label: termLabel(t) }))}
+            />
+          )
+        }
+      >
+        <FilterForm action={schoolPath(slug, "fees")} label="Choose term">
+          <FilterSelect name="term" label="Term" value={term.id} className="max-sm:basis-full sm:min-w-52">
+            {terms.map((t) => (
+              <option key={t.id} value={t.id}>
+                {termLabel(t)}
+                {t.isCurrent ? " (current)" : ""}
+              </option>
+            ))}
+          </FilterSelect>
+        </FilterForm>
+        {empty && (
+          <p className="text-base text-ink-2">
+            No fees set for {termLabel(term)} yet.
+            {canManage && copySources.length > 0 && " Set them per level or copy another term."}
+          </p>
         )}
-      </div>
-      {billed !== 0 && (
-        <p className="text-base text-ink-2">
-          Billed for {termLabel(term)}:{" "}
-          <span className="font-semibold text-ink tabular-nums">{showMoney(billed)}</span>{" "}
-          <span className="text-ink-3">(charges less discounts, leaving out any reversed)</span>
-        </p>
-      )}
-      {empty && (
-        <p className="text-base text-ink-2">
-          No fees set for {termLabel(term)} yet.
-          {canManage && " Set fees for each level, or copy them from another term."}
-        </p>
+      </PageBar>
+      {!empty && billing && (
+        <Section
+          title="Billing"
+          help="Safe to run again: only new entries are added."
+          aside={
+            canManage &&
+            billing.studentsToBill > 0 && (
+              <BillTermDialog
+                action={billTermAction.bind(null, slug, term.id)}
+                termLabel={termLabel(term)}
+                students={billing.studentsToBill}
+                charges={
+                  billing.chargesToCreate > 0
+                    ? showMoney(billing.amountToBillPesewas + billing.discountsPesewas)
+                    : undefined
+                }
+                discounts={billing.discountsToCreate > 0 ? showMoney(billing.discountsPesewas) : undefined}
+                canNotify={!ctx.tenant.isDemo && ctx.billing.state !== "limited"}
+              />
+            )
+          }
+        >
+          <Figures
+            items={[
+              { label: "Billed", value: showMoney(billed), note: "After discounts and reversals" },
+              billing.enrolled === 0
+                ? { label: "Students billed", value: "0", note: "No students in classes this term" }
+                : { label: "Students billed", value: `${billing.billedStudents} of ${billing.enrolled}` },
+              ...(billing.studentsToBill > 0
+                ? [
+                    {
+                      // Only discounts left to post: a credit, not a negative bill.
+                      ...(billing.chargesToCreate > 0
+                        ? { label: "To bill", value: showMoney(billing.amountToBillPesewas) }
+                        : { label: "Discounts to post", value: showMoney(billing.discountsPesewas) }),
+                      note:
+                        `${billing.studentsToBill} ${billing.studentsToBill === 1 ? "student" : "students"}` +
+                        (billing.chargesToCreate > 0 && billing.discountsToCreate > 0
+                          ? `: ${showMoney(billing.amountToBillPesewas + billing.discountsPesewas)} in charges, less ${showMoney(billing.discountsPesewas)} in discounts`
+                          : ""),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Section>
       )}
       <TableFrame>
         <Table>
@@ -220,101 +254,46 @@ export default async function FeeStructurePage({
           </TBody>
         </Table>
       </TableFrame>
-      {!empty && billing && (
-        <section aria-labelledby="billing-heading" className="space-y-4 border-t border-line pt-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1">
-              <h2 id="billing-heading" className="text-md font-semibold text-ink">
-                Billing
-              </h2>
-              <p className="text-base text-ink-2">
-                {billing.enrolled === 0
-                  ? "No students are placed in a class this term, so there is no one to bill yet."
-                  : `${billing.billedStudents} of ${billing.enrolled} students billed for ${termLabel(term)}.`}
-              </p>
-              {billing.studentsToBill > 0 && (
-                <p className="text-base text-ink-2">
-                  {billing.studentsToBill} {billing.studentsToBill === 1 ? "student has" : "students have"}{" "}
-                  entries still to bill:{" "}
-                  {[
-                    billing.chargesToCreate > 0 &&
-                      `${showMoney(billing.amountToBillPesewas + billing.discountsPesewas)} in charges`,
-                    billing.discountsToCreate > 0 && `${showMoney(billing.discountsPesewas)} in discounts`,
-                  ]
-                    .filter(Boolean)
-                    .join(", less ")}
-                  .
-                </p>
-              )}
-              <p className="text-sm text-ink-3">
-                Billing charges each student what their class pays, less any scholarships and discounts.
-                Running it again only adds what is new; existing entries never change.
-              </p>
-            </div>
-            {canManage && billing.studentsToBill > 0 && (
-              <BillTermDialog
-                action={billTermAction.bind(null, slug, term.id)}
-                termLabel={termLabel(term)}
-                students={billing.studentsToBill}
-                charges={
-                  billing.chargesToCreate > 0
-                    ? showMoney(billing.amountToBillPesewas + billing.discountsPesewas)
-                    : undefined
-                }
-                discounts={billing.discountsToCreate > 0 ? showMoney(billing.discountsPesewas) : undefined}
-                canNotify={!ctx.tenant.isDemo && ctx.billing.state !== "limited"}
-              />
-            )}
-          </div>
-          {billing.differenceCount > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-base font-semibold text-ink">
-                {billing.differenceCount}{" "}
-                {billing.differenceCount === 1 ? "charge differs" : "charges differ"} from the fee structure
-              </h3>
-              <p className="text-sm text-ink-3">
-                The fees changed, or the student moved class, after billing. To correct a charge, reverse it
-                on the student&rsquo;s account, then bill again.
-              </p>
-              <TableFrame>
-                <Table>
-                  <caption className="sr-only">Charges that differ from the fee structure</caption>
-                  <THead>
-                    <tr>
-                      <TH>Student</TH>
-                      <TH>Item</TH>
-                      <TH className="text-right">Billed</TH>
-                      <TH className="text-right">Fee structure</TH>
-                    </tr>
-                  </THead>
-                  <TBody>
-                    {billing.differences.map((d) => (
-                      <TR key={`${d.studentId}-${d.itemName}`}>
-                        <TD>
-                          <Link
-                            href={schoolPath(slug, `students/${d.studentId}`)}
-                            className="font-medium text-ink underline-offset-2 hover:underline"
-                          >
-                            {d.studentName}
-                          </Link>
-                          <span className="block font-mono text-sm text-ink-3">{d.admissionNumber}</span>
-                        </TD>
-                        <TD>{d.itemName}</TD>
-                        <TD className="text-right tabular-nums">{showMoney(d.billedPesewas)}</TD>
-                        <TD className="text-right tabular-nums">{showMoney(d.structurePesewas)}</TD>
-                      </TR>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableFrame>
-            </div>
-          )}
-        </section>
+      {!empty && billing && billing.differenceCount > 0 && (
+        <Section
+          title={`${billing.differenceCount} ${billing.differenceCount === 1 ? "charge differs" : "charges differ"} from the fee structure`}
+          description="Fees changed or the student moved class after billing. Reverse the charge, then bill again."
+        >
+          <TableFrame>
+            <Table>
+              <caption className="sr-only">Charges that differ from the fee structure</caption>
+              <THead>
+                <tr>
+                  <TH>Student</TH>
+                  <TH>Item</TH>
+                  <TH className="text-right">Billed</TH>
+                  <TH className="text-right">Fee structure</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {billing.differences.map((d) => (
+                  <TR key={`${d.studentId}-${d.itemName}`}>
+                    <TD>
+                      <Link
+                        href={schoolPath(slug, `students/${d.studentId}?view=fees`)}
+                        className="font-medium text-ink underline-offset-2 hover:underline"
+                      >
+                        {d.studentName}
+                      </Link>
+                      <span className="block font-mono text-sm text-ink-3">{d.admissionNumber}</span>
+                    </TD>
+                    <TD>{d.itemName}</TD>
+                    <TD className="text-right tabular-nums">{showMoney(d.billedPesewas)}</TD>
+                    <TD className="text-right tabular-nums">{showMoney(d.structurePesewas)}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </TableFrame>
+        </Section>
       )}
       {!canManage && allowed(ctx, "fees.manage") && (
-        <p className="text-sm text-ink-3">
-          Fees apply to the whole school, so they can only be changed by staff with access to every campus.
-        </p>
+        <p className="text-sm text-ink-3">Only staff with access to every campus can change fees.</p>
       )}
     </div>
   );

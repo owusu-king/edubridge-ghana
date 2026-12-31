@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
+import { SettingRow, SettingRows } from "@/components/ui/layout";
 import { getAbsenceAlertSettings } from "@/server/attendance/alerts";
 import { allowed } from "@/server/authz/permissions";
 import { getSchoolBilling } from "@/server/billing/subscriptions";
@@ -27,11 +27,8 @@ export default async function AttendanceSettingsPage({ params }: { params: Promi
   const price = billing?.plan.smsPricePesewas;
 
   return (
-    <div className="space-y-12">
-      <Section
-        title="Lesson registers"
-        description="The daily class register is the school's attendance record. Some schools also take a register in every lesson, to see who missed which lessons."
-      >
+    <SettingRows>
+      <SettingRow title="Lesson registers" description="The class register stays the attendance record.">
         <ChoiceForm
           action={saveLessonAttendanceAction.bind(null, ctx.tenant.slug)}
           name="lessonAttendance"
@@ -41,27 +38,28 @@ export default async function AttendanceSettingsPage({ params }: { params: Promi
             { value: "off", label: "Daily class registers only" },
             {
               value: "on",
-              label: "Also a register in every timetabled lesson",
+              label: "Also in every timetabled lesson",
               description:
-                "Each lesson's teacher marks who is there, from the timetable. Students at school but absent from a lesson are listed for academic staff. No SMS is sent for lessons.",
+                "Taken by each lesson's teacher. Staff see who was at school but missed a lesson. No SMS.",
             },
           ]}
         />
-      </Section>
-      <Section
+      </SettingRow>
+      <SettingRow
         title="Absence SMS"
-        description="Let families know when a child keeps missing school. Nothing is sent until you turn this on."
+        description={
+          ctx.tenant.isDemo
+            ? "Demo school: alerts are never sent."
+            : "Nothing is sent until you turn this on."
+        }
       >
-        {ctx.tenant.isDemo && (
-          <p className="text-sm text-ink-3">This is a demo school: alerts are recorded but never sent.</p>
-        )}
         <AbsenceAlertsForm
           action={saveAlertSettingsAction.bind(null, ctx.tenant.slug)}
           defaults={settings}
           schoolName={ctx.tenant.name}
           smsPrice={price !== null && price !== undefined ? showMoney(price) : null}
         />
-      </Section>
-    </div>
+      </SettingRow>
+    </SettingRows>
   );
 }

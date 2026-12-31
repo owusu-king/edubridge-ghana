@@ -67,16 +67,10 @@ export function OfflineStatus({
     `${basePath}/${classId}${periodId ? `/lessons/${periodId}` : ""}?date=${date}`;
   return (
     <div className="space-y-3">
-      {!online && (
-        <Alert>
-          No connection. Registers saved on this device still open, and marks are sent when you are back
-          online.
-        </Alert>
-      )}
+      {!online && <Alert>Offline. Saved registers still open; marks are sent when you reconnect.</Alert>}
       {queued.length > 0 && (
         <Alert>
-          {queued.length} {queued.length === 1 ? "register is" : "registers are"} kept on this device, not
-          sent yet:{" "}
+          {queued.length} {queued.length === 1 ? "register is" : "registers are"} waiting to send:{" "}
           {queued.map((q, i) => (
             <span key={q.key}>
               {i > 0 && ", "}
@@ -90,7 +84,7 @@ export function OfflineStatus({
       )}
       {conflicts.length > 0 && (
         <Alert tone="critical">
-          Someone else changed marks you also changed. Choose which to keep:{" "}
+          Marks changed by someone else too. Choose which to keep:{" "}
           {conflicts.map((c, i) => (
             <span key={c.key}>
               {i > 0 && ", "}
@@ -102,11 +96,7 @@ export function OfflineStatus({
           .
         </Alert>
       )}
-      {saved && online && (
-        <p className="text-sm text-ink-3">
-          Today&apos;s registers are saved on this device and open without a connection.
-        </p>
-      )}
+      {saved && online && <p className="text-sm text-ink-3">Today&apos;s registers also open offline.</p>}
     </div>
   );
 }

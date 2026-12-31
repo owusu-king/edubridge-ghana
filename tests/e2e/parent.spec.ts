@@ -28,13 +28,13 @@ test.describe("on a phone", () => {
     await school.getByRole("link", { name: /Kwame Mensah/ }).click();
 
     await expect(page.getByRole("heading", { name: "Kwame Mensah" })).toBeVisible();
-    await expect(page.getByText(/School fees as of/)).toBeVisible();
+    await expect(page.getByText(/^As of /)).toBeVisible();
     const receipt = page.getByRole("link", { name: "Download receipt R000002 (PDF)" });
     const pdf = await page.request.get((await receipt.getAttribute("href"))!);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
     const statement = await page.request.get(
-      (await page.getByRole("link", { name: "Download statement (PDF)" }).getAttribute("href"))!,
+      (await page.getByRole("link", { name: "Statement (PDF)" }).getAttribute("href"))!,
     );
     expect((await statement.body()).subarray(0, 5).toString()).toBe("%PDF-");
     // Touch targets are at least 44 px tall on the parent pages.

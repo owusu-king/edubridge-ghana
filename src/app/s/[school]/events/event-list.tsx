@@ -2,7 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/layout";
+import { EmptyState, Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listEvents, type EventRow } from "@/server/events/events";
@@ -14,6 +14,7 @@ import { formatEventWhen, monthOf } from "@/lib/events";
 import { schoolPath } from "@/lib/routes";
 import { cancelEventAction, createEventAction, updateEventAction } from "./actions";
 import { EventActions, NewEventDialog, type AudienceChoice } from "./event-controls";
+import { EventsBar } from "./events-bar";
 
 export function reminderText(e: EventRow): string | null {
   if (e.reminder === "none") return null;
@@ -68,25 +69,25 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
   }
 
   return (
-    <div className="space-y-8">
-      {newEvent && list.events.length > 0 && <div className="flex justify-end">{newEvent}</div>}
-      {list.events.length === 0 ? (
+    <div className="space-y-6">
+      <EventsBar slug={slug} access={ctx} current={past ? "past" : "coming"} actions={newEvent} />
+      {items.length === 0 ? (
         <EmptyState
           icon={<CalendarDays />}
           title={past ? "No past events" : "No events coming up"}
           description={
-            past
-              ? "Events from the last four months appear here once they are over."
-              : "Add sports days, PTA meetings, trips and open days. Families see them in the parent view, and can be reminded the day before."
+            past ? "The last four months appear here." : "Add sports days, PTA meetings, trips and open days."
           }
-          action={newEvent || undefined}
         />
-      ) : null}
+      ) : (
+        list.events.length === 0 && (
+          <p className="text-sm text-ink-3">
+            {past ? "No school events in the last four months." : "No school events coming up."}
+          </p>
+        )
+      )}
       {[...months.entries()].map(([key, month]) => (
-        <section key={key} aria-labelledby={`month-${key}`} className="space-y-2">
-          <h2 id={`month-${key}`} className="text-sm font-semibold tracking-wide text-ink-3 uppercase">
-            {month.label}
-          </h2>
+        <Section key={key} title={month.label}>
           <ul className="divide-y divide-line border-y border-line">
             {month.items.map((item) =>
               item.kind === "calendar" ? (
@@ -181,7 +182,7 @@ export async function EventsView({ ctx, past }: { ctx: TenantContext; past: bool
               ),
             )}
           </ul>
-        </section>
+        </Section>
       ))}
     </div>
   );

@@ -5,11 +5,11 @@ export { ActionButton } from "@/components/ui/action-forms";
 import { useActionState, useState } from "react";
 import { RowButtons, RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import type { FormState } from "@/web/forms";
 import { FormMessage } from "@/components/ui/toast";
-import { SuccessToast } from "@/components/ui/toast";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -49,9 +49,8 @@ export function DateForm({
       <Message state={state} />
       <Field label={label} error={e.through}>
         {(p) => (
-          <Input
+          <DateInput
             {...p}
-            type="date"
             name="through"
             defaultValue={state.values?.through ?? defaultValue}
             required={!optional}
@@ -84,7 +83,7 @@ export function RequestRefundDialog({ action, credit }: { action: Action; credit
     <FormDialog
       trigger="Request a refund"
       title="Request a refund"
-      description={`The family has ${credit} in credit. Another finance user approves the refund before it is paid out.`}
+      description={`The family has ${credit} in credit. Another finance user must approve before payout.`}
       submitLabel="Request refund"
       action={action}
     >
@@ -203,7 +202,7 @@ export function RefundActions({
         <FormDialog
           trigger={null}
           title="Cancel this refund?"
-          description="Nothing is paid out, and the family's credit stays on their account."
+          description="Nothing is paid; the credit stays on the account."
           submitLabel="Cancel the refund"
           danger
           action={cancel}
@@ -220,10 +219,9 @@ export function PayRefundDialog({ action, today, label }: { action: Action; toda
     <FormDialog
       trigger="Record payout"
       triggerSize="sm"
-      triggerVariant="primary"
       triggerLabel={label}
-      title="Record the refund paid out"
-      description="This posts the refund on the student's account and gives it the next refund number."
+      title="Record refund paid"
+      description="Posts the refund to the student's account with the next refund number."
       submitLabel="Record payout"
       action={action}
     >
@@ -240,14 +238,13 @@ export function PayRefundDialog({ action, today, label }: { action: Action; toda
               </Select>
             )}
           </Field>
-          <Field label="Reference (transfer or cheque number)" error={state.fieldErrors?.reference}>
+          <Field label="Transfer or cheque number" error={state.fieldErrors?.reference}>
             {(p) => <Input {...p} name="reference" maxLength={60} defaultValue={state.values?.reference} />}
           </Field>
           <Field label="Date paid" error={state.fieldErrors?.paidOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 name="paidOn"
                 max={today}
                 defaultValue={state.values?.paidOn ?? today}
@@ -300,62 +297,11 @@ export function DiscountApprovalForm({
         </Field>
       </div>
       <p className="text-sm text-ink-3">
-        Leave a box empty for no approval. The Proprietor&apos;s own discounts never wait.
+        Blank: no approval needed. The Proprietor&apos;s own discounts never wait.
       </p>
       <Button type="submit" variant="secondary" pending={pending}>
         Save
       </Button>
-    </form>
-  );
-}
-
-/** A fee item's category and whether it is optional. */
-export function FeeItemDetailsForm({
-  action,
-  category,
-  optional,
-  categories,
-  name,
-}: {
-  action: Action;
-  category: string;
-  optional: boolean;
-  categories: readonly (readonly [string, string])[];
-  name: string;
-}) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
-  return (
-    <form action={formAction} className="flex flex-wrap items-center gap-3">
-      <label className="sr-only" htmlFor={`category-${name}`}>
-        Category of {name}
-      </label>
-      <select
-        id={`category-${name}`}
-        name="category"
-        defaultValue={category}
-        className="h-9 rounded-md border border-line-strong bg-surface px-2 text-sm"
-      >
-        {categories.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <label className="flex items-center gap-2 text-sm text-ink-2">
-        <input type="checkbox" name="optional" defaultChecked={optional} className="size-4 accent-accent" />
-        Optional
-      </label>
-      <Button
-        type="submit"
-        size="sm"
-        variant="secondary"
-        pending={pending}
-        aria-label={`Save details of ${name}`}
-      >
-        Save
-      </Button>
-      <SuccessToast state={state} fallback="Saved." />
-      {state.status === "error" && <span className="text-sm text-critical">{state.message}</span>}
     </form>
   );
 }

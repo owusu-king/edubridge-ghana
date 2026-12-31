@@ -1,7 +1,5 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -24,16 +22,10 @@ export default async function MedicalPage({ params }: { params: Promise<{ school
   const medical = await getStudentMedical(db(), ctx, id);
   return (
     <div className="space-y-6">
-      <Link
-        href={schoolPath(ctx.tenant.slug, `students/${id}`) as Route}
-        className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {student.fullName}
-      </Link>
       <PageHeader
+        back={{ href: schoolPath(ctx.tenant.slug, `students/${id}`), label: student.fullName }}
         title="Medical and emergency information"
-        description="Seen only by the Proprietor, Head teacher and Administrator. Each time this page is opened or saved, it is recorded in the audit log."
+        description="Seen only by the Proprietor, Head teacher and Administrator. Every view and change is recorded."
       />
       <MedicalForm
         action={saveMedicalAction.bind(null, ctx.tenant.slug, id)}

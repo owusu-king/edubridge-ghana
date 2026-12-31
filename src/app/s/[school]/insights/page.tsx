@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Figures } from "@/components/overview/figures";
 import { ProgressRings, type Ring } from "@/components/charts/rings-interactive";
-import { PageHeader, Section } from "@/components/ui/layout";
+import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import {
@@ -38,7 +39,7 @@ function Bar({ value, tone = "accent" }: { value: number | null; tone?: "accent"
           className={
             tone === "critical"
               ? "block h-1.5 rounded-full bg-critical"
-              : "block h-1.5 rounded-full bg-accent"
+              : "block h-1.5 rounded-full bg-series"
           }
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
         />
@@ -51,21 +52,40 @@ function Bar({ value, tone = "accent" }: { value: number | null; tone?: "accent"
  * Insights: how the school is doing across terms (results, attendance, money, enrolment), the students to
  * follow up, and the work still outstanding. Descriptive only: counts and averages of the school's records.
  */
-export default async function InsightsPage({ params }: { params: Promise<{ school: string }> }) {
-  const { school } = await params;
+export default async function InsightsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   const showMoney = moneyFormatter(ctx.tenant.currencyCode);
   if (!allowed(ctx, "insights.view")) notFound();
   const slug = ctx.tenant.slug;
   const academics = seesAcademics(ctx);
   const finance = seesFinance(ctx);
+  const base = schoolPath(slug, "insights");
+  const tabs = [
+    { id: "terms", label: "Terms", href: base },
+    ...(academics
+      ? [
+          { id: "results", label: "Results", href: `${base}?view=results` },
+          { id: "attendance", label: "Attendance", href: `${base}?view=attendance` },
+        ]
+      : []),
+    ...(finance ? [{ id: "money", label: "Money", href: `${base}?view=money` }] : []),
+    ...(academics ? [{ id: "work", label: "Outstanding work", href: `${base}?view=work` }] : []),
+  ];
+  const view = tabs.find((t) => t.id === search.view)?.id ?? "terms";
   const [trends, students, levels, attendance, money, ops] = await Promise.all([
-    getTermTrends(db(), ctx),
-    getStudentTrends(db(), ctx),
-    getLevelPerformance(db(), ctx),
-    getAttendanceInsights(db(), ctx),
-    getFinanceInsights(db(), ctx),
-    getOperationsInsights(db(), ctx),
+    view === "terms" ? getTermTrends(db(), ctx) : [],
+    view === "results" ? getStudentTrends(db(), ctx) : null,
+    view === "results" ? getLevelPerformance(db(), ctx) : [],
+    view === "attendance" ? getAttendanceInsights(db(), ctx) : null,
+    view === "money" ? getFinanceInsights(db(), ctx) : null,
+    view === "work" ? getOperationsInsights(db(), ctx) : null,
   ]);
   // This term at a glance: each share out of 100 the member may see and that has records behind it.
   const now = trends.find((t) => t.current);
@@ -83,7 +103,7 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
       label: "Attendance",
       value: now.attendanceRate,
       display: `${now.attendanceRate}%`,
-      detail: `Late on ${pct(now.latenessRate)} of register marks`,
+      detail: `Late on ${pct(now.latenessRate)} of marks`,
       tone: "positive",
     });
   if (now && academics && now.averageScore !== null)
@@ -91,87 +111,95 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
       label: "Average result",
       value: now.averageScore,
       display: `${now.averageScore}`,
-      detail: `Out of 100, from ${now.publishedCards} report cards`,
+      detail: `From ${now.publishedCards} report ${now.publishedCards === 1 ? "card" : "cards"}`,
       tone: "neutral",
     });
   const studentLink = (id: string, name: string) => (
-    <Link href={schoolPath(slug, `students/${id}`) as Route} className="text-accent hover:underline">
+    <Link href={schoolPath(slug, `students/${id}`) as Route} className="font-medium text-ink hover:underline">
       {name}
     </Link>
   );
 
   return (
-    <div className="space-y-12">
-      <PageHeader
-        title="Insights"
-        description="The school term by term, the students to follow up and the work still outstanding. Every figure is counted from the school's records: published report cards, registers, fees and receipts."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Insights" />
+      <Tabs label="Insights" tabs={tabs} current={view} />
 
       {now && rings.length > 0 && (
         <Section title="This term" description={now.label}>
-          <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
-            <ProgressRings label={`This term, ${now.label}`} rings={rings} />
-          </div>
+          <ProgressRings label={`This term, ${now.label}`} rings={rings} />
         </Section>
       )}
 
-      <Section title="Term by term" description="The last six terms that have started.">
-        {trends.length === 0 ? (
-          <p className="text-base text-ink-2">No terms have started yet.</p>
-        ) : (
-          <TableFrame>
-            <Table>
-              <THead>
-                <tr>
-                  <TH>Term</TH>
-                  <TH numeric>Students (new)</TH>
-                  {academics && <TH numeric>Attendance</TH>}
-                  {academics && <TH numeric>Late</TH>}
-                  {academics && <TH numeric>Average result</TH>}
-                  {finance && <TH numeric>Billed</TH>}
-                  {finance && <TH numeric>Collected</TH>}
-                  {finance && <TH numeric>Collected of billed</TH>}
-                </tr>
-              </THead>
-              <TBody>
-                {trends.map((t) => (
-                  <TR key={t.termId}>
-                    <TD className="whitespace-nowrap text-ink">
-                      {t.label}
-                      {t.current && <span className="block text-sm text-ink-3">Current term</span>}
-                    </TD>
-                    <TD numeric>
-                      {t.enrolled} ({t.newStudents})
-                    </TD>
-                    {academics && <TD numeric>{pct(t.attendanceRate)}</TD>}
-                    {academics && <TD numeric>{pct(t.latenessRate)}</TD>}
-                    {academics && (
-                      <TD numeric>
-                        <Bar value={t.averageScore} />
-                        <span className="block text-xs text-ink-3">{t.publishedCards} report cards</span>
+      {view === "terms" && (
+        <Section title="Term by term" description="Last six terms">
+          {trends.length === 0 ? (
+            <p className="text-base text-ink-2">No terms started yet.</p>
+          ) : (
+            <TableFrame>
+              <Table>
+                <THead>
+                  <tr>
+                    <TH>Term</TH>
+                    <TH numeric>Students (new)</TH>
+                    {academics && <TH numeric>Attendance</TH>}
+                    {academics && <TH numeric>Average result</TH>}
+                    {finance && <TH numeric>Billed</TH>}
+                    {finance && <TH numeric>Collected</TH>}
+                  </tr>
+                </THead>
+                <TBody>
+                  {trends.map((t) => (
+                    <TR key={t.termId}>
+                      <TD className="whitespace-nowrap text-ink">
+                        {t.label}
+                        {t.current && <span className="block text-sm text-ink-3">Current term</span>}
                       </TD>
-                    )}
-                    {finance && <TD numeric>{showMoney(t.billedPesewas ?? 0)}</TD>}
-                    {finance && <TD numeric>{showMoney(t.collectedPesewas ?? 0)}</TD>}
-                    {finance && <TD numeric>{pct(t.collectionRate)}</TD>}
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableFrame>
-        )}
-      </Section>
+                      <TD numeric>
+                        {t.enrolled} ({t.newStudents})
+                      </TD>
+                      {academics && (
+                        <TD numeric>
+                          {pct(t.attendanceRate)}
+                          {t.latenessRate !== null && (
+                            <span className="block text-sm text-ink-3">{t.latenessRate}% late</span>
+                          )}
+                        </TD>
+                      )}
+                      {academics && (
+                        <TD numeric>
+                          <Bar value={t.averageScore} />
+                          <span className="block text-sm text-ink-3">
+                            {t.publishedCards} report {t.publishedCards === 1 ? "card" : "cards"}
+                          </span>
+                        </TD>
+                      )}
+                      {finance && <TD numeric>{showMoney(t.billedPesewas ?? 0)}</TD>}
+                      {finance && (
+                        <TD numeric>
+                          {showMoney(t.collectedPesewas ?? 0)}
+                          {t.collectionRate !== null && (
+                            <span className="block text-sm text-ink-3">{t.collectionRate}% of billed</span>
+                          )}
+                        </TD>
+                      )}
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </TableFrame>
+          )}
+        </Section>
+      )}
 
-      {academics && (
+      {students && (
         <Section
           title="Students to follow up"
-          description="From published report cards: averages that fell by 10 points or more between a student's last two report cards, and latest averages below 50."
+          description="Averages down 10+ points since the last report card, or below 50."
+          plain
         >
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="space-y-2">
-              <h3 className="text-base font-semibold text-ink">
-                Falling results ({students.declining.length})
-              </h3>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Section level={3} title={`Falling results (${students.declining.length})`}>
               {students.declining.length === 0 ? (
                 <p className="text-sm text-ink-3">None.</p>
               ) : (
@@ -190,11 +218,8 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                   ))}
                 </ul>
               )}
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-base font-semibold text-ink">
-                May need support ({students.support.length})
-              </h3>
+            </Section>
+            <Section level={3} title={`May need support (${students.support.length})`}>
               {students.support.length === 0 ? (
                 <p className="text-sm text-ink-3">None.</p>
               ) : (
@@ -210,17 +235,14 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                   ))}
                 </ul>
               )}
-            </div>
+            </Section>
           </div>
         </Section>
       )}
 
-      {academics && levels.length > 0 && (
-        <Section
-          title="Results by level"
-          description="Average of report-card averages, and each subject's average total, over the last three terms."
-        >
-          <div className="space-y-8">
+      {levels.length > 0 && (
+        <Section title="Results by level" description="Averages over the last three terms." plain>
+          <div className="grid gap-6 2xl:grid-cols-2">
             {levels.map((level) => (
               <TableFrame key={level.levelId}>
                 <Table>
@@ -264,42 +286,47 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
         </Section>
       )}
 
-      {academics && attendance.term && (
-        <Section title="Attendance" description={`${attendance.term.label}. Late counts as attending.`}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <TableFrame>
-              <Table>
-                <THead>
-                  <tr>
-                    <TH>Class</TH>
-                    <TH numeric>Absent</TH>
-                    <TH numeric>Late</TH>
-                    <TH numeric>Absence rate</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {attendance.byClass.map((c) => (
-                    <TR key={c.classId}>
-                      <TD className="text-ink">{c.className}</TD>
-                      <TD numeric>{c.absent}</TD>
-                      <TD numeric>{c.late}</TD>
-                      <TD numeric>
-                        <Bar value={c.absenceRate} tone="critical" />
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            </TableFrame>
+      {attendance && !attendance.term && (
+        <EmptyState title="No current term" description="Choose the current term in Settings, Calendar." />
+      )}
+      {attendance?.term && (
+        <Section title="Attendance" description={`${attendance.term.label}. Late counts as attending.`} plain>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Section level={3} title="By class">
+              <TableFrame>
+                <Table>
+                  <THead>
+                    <tr>
+                      <TH>Class</TH>
+                      <TH numeric>Absent</TH>
+                      <TH numeric>Late</TH>
+                      <TH numeric>Absence rate</TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {attendance.byClass.map((c) => (
+                      <TR key={c.classId}>
+                        <TD className="text-ink">{c.className}</TD>
+                        <TD numeric>{c.absent}</TD>
+                        <TD numeric>{c.late}</TD>
+                        <TD numeric>
+                          <Bar value={c.absenceRate} tone="critical" />
+                        </TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              </TableFrame>
+            </Section>
             <div className="space-y-6">
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-ink">
-                  Often absent ({attendance.chronic.length})
-                </h3>
-                <p className="text-sm text-ink-3">Absent on 10% or more of their registers this term.</p>
-                <ul className="space-y-1 text-sm">
+              <Section
+                level={3}
+                title={`Often absent (${attendance.chronic.length})`}
+                description="Absent on 10% or more of registers."
+              >
+                <ul className="divide-y divide-line border-y border-line text-sm">
                   {attendance.chronic.map((s) => (
-                    <li key={s.studentId} className="flex justify-between gap-3">
+                    <li key={s.studentId} className="flex justify-between gap-3 py-2">
                       <span>
                         {studentLink(s.studentId, s.name)} <span className="text-ink-3">{s.className}</span>
                       </span>
@@ -309,15 +336,15 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                     </li>
                   ))}
                 </ul>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-ink">
-                  Often late ({attendance.lateness.length})
-                </h3>
-                <p className="text-sm text-ink-3">Late three or more times in the last 30 days.</p>
-                <ul className="space-y-1 text-sm">
+              </Section>
+              <Section
+                level={3}
+                title={`Often late (${attendance.lateness.length})`}
+                description="Late 3+ times in 30 days."
+              >
+                <ul className="divide-y divide-line border-y border-line text-sm">
                   {attendance.lateness.map((s) => (
-                    <li key={s.studentId} className="flex justify-between gap-3">
+                    <li key={s.studentId} className="flex justify-between gap-3 py-2">
                       <span>
                         {studentLink(s.studentId, s.name)} <span className="text-ink-3">{s.className}</span>
                       </span>
@@ -325,21 +352,14 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Section>
             </div>
           </div>
         </Section>
       )}
 
-      {finance && (
-        <Section
-          title="Money"
-          description={
-            money.term
-              ? `${money.term.label}, by level: billed this term, collected from those families for the term, and what they owe today.`
-              : undefined
-          }
-        >
+      {money && (
+        <Section title="Money" description={money.term ? `${money.term.label}, by level` : undefined}>
           <Figures
             items={[
               {
@@ -347,7 +367,7 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                 value: showMoney(money.planDue.overduePesewas),
                 href: schoolPath(slug, "fees/owing"),
               },
-              { label: "Plan instalments due in 30 days", value: showMoney(money.planDue.next30Pesewas) },
+              { label: "Instalments due in 30 days", value: showMoney(money.planDue.next30Pesewas) },
               { label: "Due in 31 to 60 days", value: showMoney(money.planDue.next60Pesewas) },
               {
                 label: "Due in 61 to 90 days",
@@ -362,8 +382,12 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                 <THead>
                   <tr>
                     <TH>Level</TH>
-                    <TH numeric>Students</TH>
-                    <TH numeric>Billed</TH>
+                    <TH numeric className="hidden sm:table-cell">
+                      Students
+                    </TH>
+                    <TH numeric className="hidden sm:table-cell">
+                      Billed
+                    </TH>
                     <TH numeric>Collected</TH>
                     <TH numeric>Owed today</TH>
                   </tr>
@@ -372,9 +396,18 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                   {money.byLevel.map((l) => (
                     <TR key={l.levelName}>
                       <TD className="text-ink">{l.levelName}</TD>
-                      <TD numeric>{l.students}</TD>
-                      <TD numeric>{showMoney(l.billedPesewas)}</TD>
-                      <TD numeric>{showMoney(l.collectedPesewas)}</TD>
+                      <TD numeric className="hidden sm:table-cell">
+                        {l.students}
+                      </TD>
+                      <TD numeric className="hidden sm:table-cell">
+                        {showMoney(l.billedPesewas)}
+                      </TD>
+                      <TD numeric>
+                        {showMoney(l.collectedPesewas)}
+                        <span className="block text-sm whitespace-nowrap text-ink-3 sm:hidden">
+                          of {showMoney(l.billedPesewas)}
+                        </span>
+                      </TD>
                       <TD numeric>{showMoney(l.owedPesewas)}</TD>
                     </TR>
                   ))}
@@ -385,18 +418,16 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
         </Section>
       )}
 
-      {academics && (
+      {ops && (
         <Section
           title="Outstanding work"
-          description="Registers not taken in the last two weeks of school days, and score sheets not complete this term."
+          description="Registers of the last two weeks and this term's score sheets."
+          plain
         >
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="space-y-2">
-              <h3 className="text-base font-semibold text-ink">
-                Registers not taken ({ops.missingRegisters.length} classes)
-              </h3>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Section level={3} title={`Registers not taken (${ops.missingRegisters.length} classes)`}>
               {ops.missingRegisters.length === 0 ? (
-                <p className="text-sm text-ink-3">Every register has been taken.</p>
+                <p className="text-sm text-ink-3">All registers taken.</p>
               ) : (
                 <ul className="divide-y divide-line border-y border-line text-sm">
                   {ops.missingRegisters.map((c) => (
@@ -415,13 +446,10 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                   ))}
                 </ul>
               )}
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-base font-semibold text-ink">
-                Marks not complete ({ops.marksOutstanding.length} classes)
-              </h3>
+            </Section>
+            <Section level={3} title={`Marks not complete (${ops.marksOutstanding.length} classes)`}>
               {ops.marksOutstanding.length === 0 ? (
-                <p className="text-sm text-ink-3">Every score sheet is complete.</p>
+                <p className="text-sm text-ink-3">All score sheets complete.</p>
               ) : (
                 <ul className="divide-y divide-line border-y border-line text-sm">
                   {ops.marksOutstanding.map((c) => (
@@ -437,7 +465,7 @@ export default async function InsightsPage({ params }: { params: Promise<{ schoo
                   ))}
                 </ul>
               )}
-            </div>
+            </Section>
           </div>
         </Section>
       )}

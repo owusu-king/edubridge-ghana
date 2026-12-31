@@ -7,9 +7,11 @@ import { Download, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { FormError } from "@/components/ui/toast";
 import { Button, buttonStyles } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input } from "@/components/ui/field";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useFormAction } from "@/components/ui/use-form-action";
+import { Section } from "@/components/ui/layout";
 import { formatMoney } from "@/lib/money";
 import type { ParsedFile } from "@/server/imports/students";
 import type { FormState } from "@/web/forms";
@@ -49,19 +51,18 @@ export function BalancesImport({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <p className="text-base text-ink-2">
-          Use a spreadsheet with an <strong className="font-medium text-ink">Admission number</strong> column
-          and a <strong className="font-medium text-ink">Balance</strong> column. Write credits as negative
-          amounts (-120), in brackets, or with CR.{" "}
+          Columns: <strong className="font-medium text-ink">Admission number</strong> and{" "}
+          <strong className="font-medium text-ink">Balance</strong>. Write credits as -120, (120) or 120 CR.{" "}
           <a
             href="/templates/opening-balances.csv"
             download
             className="inline-flex items-center gap-1 text-accent hover:underline"
           >
             <Download aria-hidden="true" className="size-4" />
-            Download the template
+            Template
           </a>
         </p>
         <FormError state={state} />
@@ -69,10 +70,8 @@ export function BalancesImport({
           <Field label="Spreadsheet (.xlsx or .csv)" error={state.fieldErrors?.file}>
             {(p) => <Input {...p} name="file" type="file" accept=".xlsx,.csv" required />}
           </Field>
-          <Field label="Balances as of" description="Usually the day before this term began.">
-            {(p) => (
-              <Input {...p} type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} required />
-            )}
+          <Field label="Balances as of" description="Usually the day before the term began.">
+            {(p) => <DateInput {...p} value={asOf} onValue={setAsOf} required />}
           </Field>
         </div>
         <Button type="submit" variant={checked ? "secondary" : "primary"} pending={pending}>
@@ -82,30 +81,19 @@ export function BalancesImport({
       </form>
 
       {checked && (
-        <section aria-labelledby="check-heading" className="space-y-4 border-t border-line pt-6">
-          <h2 id="check-heading" className="text-md font-semibold text-ink">
-            {checked.fileName}
-          </h2>
+        <Section title={checked.fileName}>
           <ul className="space-y-1 text-base text-ink-2">
             <li>
-              <span className="font-medium text-ink">{checked.check.ready.length}</span> balances ready to
-              record: {formatMoney(checked.check.owedPesewas, currency)} owed and{" "}
+              <span className="font-medium text-ink">{checked.check.ready.length}</span> ready:{" "}
+              {formatMoney(checked.check.owedPesewas, currency)} owed,{" "}
               {formatMoney(checked.check.creditPesewas, currency)} in credit.
             </li>
             {checked.check.alreadySet > 0 && (
-              <li>
-                {checked.check.alreadySet} students already have an opening balance and will be left as they
-                are.
-              </li>
+              <li>{checked.check.alreadySet} already have an opening balance and stay as they are.</li>
             )}
-            {checked.check.zero > 0 && (
-              <li>{checked.check.zero} rows have a zero balance and are skipped.</li>
-            )}
+            {checked.check.zero > 0 && <li>{checked.check.zero} zero balances skipped.</li>}
             {checked.check.problems.length > 0 && (
-              <li>
-                {checked.check.problems.length} rows have problems and are skipped. Fix them and check the
-                file again.
-              </li>
+              <li>{checked.check.problems.length} rows with problems skipped. Fix them and check again.</li>
             )}
           </ul>
           {checked.check.problems.length > 0 && (
@@ -144,7 +132,7 @@ export function BalancesImport({
               Record {checked.check.ready.length} {checked.check.ready.length === 1 ? "balance" : "balances"}
             </Button>
           )}
-        </section>
+        </Section>
       )}
     </div>
   );

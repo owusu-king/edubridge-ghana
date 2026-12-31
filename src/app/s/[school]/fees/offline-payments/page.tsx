@@ -27,7 +27,7 @@ export default async function OfflinePaymentsPage({ params }: { params: Promise<
     return (
       <Section title="Take payments offline">
         <p className="max-w-2xl text-base text-ink-2">
-          The Proprietor has not allowed payments to be taken without a connection (Settings, Security).
+          The Proprietor has not allowed offline payments (Settings, Security).
         </p>
       </Section>
     );
@@ -35,7 +35,7 @@ export default async function OfflinePaymentsPage({ params }: { params: Promise<
   return (
     <Section
       title="Take payments offline"
-      description="Works without a connection once this page has been opened on this device. Give the payer the provisional receipt; the official receipt is issued when the device reconnects."
+      description="Open this page once online and it works offline. Give the payer the provisional receipt; the official one follows when you reconnect."
     >
       <OfflinePayments
         currency={ctx.tenant.currencyCode}

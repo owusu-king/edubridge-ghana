@@ -99,14 +99,11 @@ export async function registerStudentAction(
   const guardianPhone = text("guardianPhone");
   if (guardianName && !guardianPhone)
     return fieldErrorState(
-      { guardianPhone: "Enter the guardian's phone number, or leave the guardian empty." },
+      { guardianPhone: "Enter the phone number, or leave the guardian empty." },
       formData,
     );
   if (guardianPhone && !guardianName)
-    return fieldErrorState(
-      { guardianFullName: "Enter the guardian's name, or leave the guardian empty." },
-      formData,
-    );
+    return fieldErrorState({ guardianFullName: "Enter the name, or leave the guardian empty." }, formData);
   // A number in the school's national form is read in its country, as the service does.
   const guardian = guardianName
     ? localizePhoneField(

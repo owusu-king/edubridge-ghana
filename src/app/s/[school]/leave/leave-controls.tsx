@@ -13,7 +13,7 @@ export function AskLeaveDialog({ action, types, today }: { action: Action; types
       trigger="Ask for leave"
       triggerVariant="primary"
       title="Ask for leave"
-      description="Days are working days, Monday to Friday, less the school's holidays. A leave approver decides it."
+      description="Counts Monday to Friday, without school holidays. An approver decides."
       submitLabel="Send request"
       action={action}
     >
@@ -39,13 +39,12 @@ export function DecideLeaveDialogs({
       <FormDialog
         trigger="Approve"
         triggerSize="sm"
-        triggerVariant="primary"
         triggerLabel={`Approve leave for ${name}`}
         title={`Approve leave for ${name}`}
         description={
           overBalance
-            ? `This is ${overBalance} ${overBalance === 1 ? "day" : "days"} more than the year's allowance.`
-            : "Approved once; it can still be cancelled later, which returns the days."
+            ? `${overBalance} ${overBalance === 1 ? "day" : "days"} over this year's allowance.`
+            : "Can be cancelled later, which returns the days."
         }
         submitLabel="Approve"
         action={approve}
@@ -55,7 +54,7 @@ export function DecideLeaveDialogs({
             {overBalance ? (
               <label className="flex items-start gap-2 text-base text-ink">
                 <input type="checkbox" name="confirmOverBalance" className="mt-1 size-4 accent-accent" />
-                <span>Approve it beyond the allowance</span>
+                <span>Approve beyond allowance</span>
               </label>
             ) : null}
             {state.fieldErrors?.confirmOverBalance && (
@@ -77,7 +76,7 @@ export function DecideLeaveDialogs({
         action={decline}
       >
         {(state) => (
-          <Field label="Why" description="The person asking sees this." error={state.fieldErrors?.note}>
+          <Field label="Why" description="The person sees this." error={state.fieldErrors?.note}>
             {(p) => <Textarea {...p} name="note" rows={2} maxLength={300} required />}
           </Field>
         )}

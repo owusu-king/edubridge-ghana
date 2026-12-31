@@ -87,7 +87,7 @@ function ToastItem({ toast: t }: { toast: Toast }) {
   return (
     <div
       className={cn(
-        "pointer-events-auto flex w-full items-center gap-2.5 rounded-lg border bg-surface py-2.5 pr-2 pl-3.5 text-sm text-ink shadow-overlay sm:w-auto sm:max-w-sm",
+        "pointer-events-auto flex w-full items-center gap-2.5 rounded-lg border bg-raised py-2.5 pr-2 pl-3.5 text-sm text-ink shadow-overlay sm:w-auto sm:max-w-sm",
         t.tone === "positive" ? "border-line" : "border-critical/30",
         t.leaving ? "animate-fade-out" : "animate-toast-in",
       )}

@@ -53,10 +53,8 @@ export function AiSettingsForm({
           className="mt-1 size-4 accent-accent"
         />
         <span>
-          AI switched on for the platform
-          <span className="block text-sm text-ink-3">
-            The global switch. Off: every AI feature says it is not switched on, and nothing else changes.
-          </span>
+          AI on for the platform
+          <span className="block text-sm text-ink-3">Off: no AI feature works. Nothing else changes.</span>
         </span>
       </label>
       {errors.enabled && <p className="text-sm text-critical">{errors.enabled}</p>}
@@ -74,7 +72,7 @@ export function AiSettingsForm({
           </label>
         ))}
         <p className="text-sm text-ink-3">
-          Each school still needs the feature in its plan and its Proprietor&apos;s consent.
+          Each school also needs the feature in its plan and its Proprietor&apos;s consent.
         </p>
       </fieldset>
       <Field label="Provider" description={info.note} error={errors.provider}>
@@ -94,7 +92,7 @@ export function AiSettingsForm({
         )}
       </Field>
       {provider !== "none" && (
-        <Field label="Model" description="A model of this provider that can use tools." error={errors.model}>
+        <Field label="Model" description="Must be able to use tools." error={errors.model}>
           {(p) => (
             <>
               <Input
@@ -115,11 +113,7 @@ export function AiSettingsForm({
         </Field>
       )}
       {info.baseUrlEditable && (
-        <Field
-          label="Address"
-          description="The provider's OpenAI-compatible API address."
-          error={errors.baseUrl}
-        >
+        <Field label="Address" description="OpenAI-compatible address." error={errors.baseUrl}>
           {(p) => (
             <Input
               {...p}
@@ -144,16 +138,15 @@ export function AiSettingsForm({
           <span>
             Approved for identifiable data
             <span className="block text-sm text-ink-3">
-              Only after the data-protection review of this provider&apos;s terms, retention and data location
-              (D-R5-7). Then each school&apos;s own choice about names applies. Changing provider withdraws
-              it.
+              Only after the data-protection review of its terms, retention and data location (D-R5-7). Each
+              school&apos;s choice about names then applies. Changing provider withdraws it.
             </span>
           </span>
         </label>
       ) : provider !== "none" ? (
         <p className="text-sm text-ink-2">
           De-identified only: names, admission numbers, contact details and the school&apos;s name are never
-          sent to this provider, whatever a school chooses.
+          sent, whatever a school chooses.
         </p>
       ) : null}
       {errors.identifiableApproved && <p className="text-sm text-critical">{errors.identifiableApproved}</p>}
@@ -168,16 +161,16 @@ const LIMIT_FIELDS: { key: keyof AiLimits; label: string; note: string }[] = [
   {
     key: "platformMonthlyTokens",
     label: "Platform, tokens a month",
-    note: "Every school together. 0 stops all AI.",
+    note: "All schools together. 0 stops all AI.",
   },
   {
     key: "schoolMonthlyTokens",
     label: "Each school, tokens a month",
-    note: "Unless the school has its own allowance.",
+    note: "Unless the school has its own.",
   },
   { key: "userPerMinute", label: "Each person, requests a minute", note: "Throttles rapid repeats." },
-  { key: "userPerHour", label: "Each person, requests an hour", note: "A request is one question." },
-  { key: "userDailyTokens", label: "Each person, tokens a day", note: "In the school's time zone." },
+  { key: "userPerHour", label: "Each person, requests an hour", note: "One question is one request." },
+  { key: "userDailyTokens", label: "Each person, tokens a day", note: "School's time zone." },
   { key: "maxOutputTokens", label: "Output tokens per call", note: "Caps each answer's length." },
 ];
 
@@ -223,7 +216,7 @@ export function ApiKeyForm({
     <form action={formAction} className="max-w-xl space-y-4" autoComplete="off">
       <Message state={state} />
       <Field
-        label={hasKey ? `Replace the ${provider} API key` : `${provider} API key`}
+        label={hasKey ? `Replace ${provider} key` : `${provider} API key`}
         error={state.fieldErrors?.apiKey}
       >
         {(p) => <Input {...p} name="apiKey" type="password" autoComplete="off" spellCheck={false} required />}
@@ -246,13 +239,13 @@ export function RemoveKeyDialog({
     <FormDialog
       trigger="Remove key"
       triggerSize="sm"
-      title={`Remove the ${provider} API key?`}
-      description="If this is the provider in use, AI is switched off for every school until a key is saved again."
+      title={`Remove the ${provider} key?`}
+      description="If this provider is in use, AI is off for every school until a key is saved."
       submitLabel="Remove key"
       danger
       action={action}
     >
-      {() => <p className="text-base text-ink-2">Questions already asked stay in each school&apos;s log.</p>}
+      {() => <p className="text-base text-ink-2">Past questions stay in each school&apos;s log.</p>}
     </FormDialog>
   );
 }
@@ -271,14 +264,14 @@ export function RotateKeyDialog({
       title={first ? "Create the signing key?" : "Rotate the signing key?"}
       description={
         first
-          ? "A new Ed25519 key is generated on the server and stored encrypted. Learner records are signed with it from now on."
-          : "A new key signs records from now on. The current key is retired: it signs nothing more, but every record it signed still verifies."
+          ? "Created on the server and stored encrypted. New learner records are signed with it."
+          : "The new key signs records from now on. Records signed by the current key still verify."
       }
       submitLabel={first ? "Create key" : "Rotate key"}
       action={action}
     >
       {() => (
-        <p className="text-base text-ink-2">The private key never leaves the server and is never shown.</p>
+        <p className="text-base text-ink-2">The private key is never shown and never leaves the server.</p>
       )}
     </FormDialog>
   );
@@ -297,8 +290,8 @@ export function SchoolAiLimitsForm({
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
   const fields = [
     { key: "monthlyTokens", label: "Tokens a month", range: AI_LIMIT_RANGES.schoolMonthlyTokens },
-    { key: "userPerHour", label: "Each person, requests an hour", range: AI_LIMIT_RANGES.userPerHour },
-    { key: "userDailyTokens", label: "Each person, tokens a day", range: AI_LIMIT_RANGES.userDailyTokens },
+    { key: "userPerHour", label: "Requests an hour", range: AI_LIMIT_RANGES.userPerHour },
+    { key: "userDailyTokens", label: "Tokens a day", range: AI_LIMIT_RANGES.userDailyTokens },
   ] as const;
   return (
     <form action={formAction} className="max-w-2xl space-y-4">
@@ -308,7 +301,7 @@ export function SchoolAiLimitsForm({
           <Field
             key={f.key}
             label={f.label}
-            description={`Platform default: ${defaults[f.key].toLocaleString("en-GH")}`}
+            description={`${f.key === "monthlyTokens" ? "Whole school" : "Each person"}. Default: ${defaults[f.key].toLocaleString("en-GH")}`}
             optional
             error={state.fieldErrors?.[f.key]}
           >

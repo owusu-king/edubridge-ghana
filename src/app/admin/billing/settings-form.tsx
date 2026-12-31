@@ -20,11 +20,11 @@ export function PlatformSettingsForm({
   return (
     <form action={formAction} className="space-y-4" noValidate>
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      <div className="grid gap-5 sm:grid-cols-3 lg:max-w-3xl">
+      <div className="grid gap-5 sm:grid-cols-3">
         <Field
           className={fieldInGrid}
-          label="SMS price for schools billed in cedis (GH₵ per message)"
-          description="Used where a school has no price of its own."
+          label="SMS price (GH₵)"
+          description="Per message, for schools without their own."
           error={errors.smsPrice}
         >
           {(p) => (
@@ -38,8 +38,8 @@ export function PlatformSettingsForm({
         </Field>
         <Field
           className={fieldInGrid}
-          label="WhatsApp price for schools billed in cedis (GH₵ per message)"
-          description="For schools whose plan includes WhatsApp."
+          label="WhatsApp price (GH₵)"
+          description="Per message, for schools with WhatsApp."
           error={errors.whatsappPrice}
         >
           {(p) => (
@@ -54,7 +54,7 @@ export function PlatformSettingsForm({
         <Field
           className={fieldInGrid}
           label="Grace days"
-          description="After an invoice falls due, before SMS pause."
+          description="After the due date, before SMS pause."
           error={errors.graceDays}
         >
           {(p) => (
@@ -96,7 +96,7 @@ export function InvoiceDetailsForm({
         <Field
           className={fieldInGrid}
           label="EduBridge on invoices"
-          description="Legal name, address and tax number, as they should print."
+          description="Legal name, address and tax number."
           error={errors.issuer}
         >
           {(p) => (
@@ -112,7 +112,7 @@ export function InvoiceDetailsForm({
         <Field
           className={fieldInGrid}
           label="How to pay"
-          description="Bank or Mobile Money details printed on unpaid invoices."
+          description="Printed on unpaid invoices."
           error={errors.paymentInstructions}
         >
           {(p) => (
@@ -127,7 +127,7 @@ export function InvoiceDetailsForm({
         </Field>
       </div>
       <Button type="submit" variant="secondary" pending={pending}>
-        Save invoice details
+        Save details
       </Button>
     </form>
   );
@@ -161,20 +161,25 @@ export function InvoicingSettingsForm({
     <form action={formAction} className="space-y-4" noValidate>
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
       <label className="flex items-start gap-3 text-base text-ink lg:max-w-3xl">
-        <input type="checkbox" name="autoInvoicing" defaultChecked={on} className="mt-1 size-4 accent-ink" />
+        <input
+          type="checkbox"
+          name="autoInvoicing"
+          defaultChecked={on}
+          className="mt-1 size-4 accent-accent"
+        />
         <span>
           Issue invoices automatically
           <span className="block text-sm text-ink-3">
-            Each school on its census day (termly and yearly) or on the first of the month (monthly), and the
-            Proprietors are emailed. Leave off until the plans&apos; prices are final.
+            On census day (termly, yearly) or the first of the month (monthly). Proprietors are emailed. Leave
+            off until prices are final.
           </span>
         </span>
       </label>
-      <div className="grid gap-5 sm:grid-cols-2 lg:max-w-3xl lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2">
         <Field
           className={fieldInGrid}
           label="Census day"
-          description="Days after a term starts that students are counted."
+          description="Days after term starts."
           error={errors.censusDays}
         >
           {(p) => (
@@ -212,7 +217,7 @@ export function InvoicingSettingsForm({
         <Field
           className={fieldInGrid}
           label="Yearly discount (%)"
-          description="Off the terms paid for at once."
+          description="Off the terms paid at once."
           error={errors.annualDiscount}
         >
           {(p) => (
@@ -242,11 +247,9 @@ export function InvoicingSettingsForm({
           )}
         </Field>
       </div>
-      <div className="flex justify-start">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save invoicing settings
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save settings
+      </Button>
     </form>
   );
 }

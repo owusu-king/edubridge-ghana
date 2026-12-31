@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/layout";
+import { FilterDate, FilterForm } from "@/components/ui/filters";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getStaffDay } from "@/server/staff/attendance";
-import { formatCalendarDate, todayIn } from "@/lib/format";
+import { todayIn } from "@/lib/format";
 import { isWeekend } from "@/lib/attendance";
+import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { saveStaffDayAction } from "../actions";
 import { StaffAttendanceSheet } from "../staff-controls";
@@ -34,32 +34,23 @@ export default async function StaffAttendancePage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">{formatCalendarDate(date)}</h2>
-          <p className="text-sm text-ink-3">
-            {day.holiday
-              ? `School holiday: ${day.holiday}.`
-              : isWeekend(date)
-                ? "A weekend day."
-                : "Approved leave is shown and cannot be marked otherwise."}
-          </p>
-        </div>
-        <form method="get" className="flex items-end gap-2" aria-label="Choose a day">
-          <label htmlFor="staff-day" className="sr-only">
-            Day
-          </label>
-          <Input id="staff-day" name="date" type="date" max={today} defaultValue={date} className="w-44" />
-          <Button type="submit" variant="secondary">
-            Open
-          </Button>
-        </form>
-      </div>
+      <PageBar>
+        <FilterForm action={schoolPath(slug, "staff/attendance")} label="Choose a day">
+          <FilterDate name="date" label="Day" value={date} max={today} />
+        </FilterForm>
+        <p className="text-sm text-ink-3">
+          {day.holiday
+            ? `School holiday: ${day.holiday}`
+            : isWeekend(date)
+              ? "Weekend"
+              : "Approved leave cannot be changed here."}
+        </p>
+      </PageBar>
       {day.rows.length === 0 ? (
         <EmptyState
           icon={<CalendarCheck />}
-          title="No staff working on this day"
-          description="Staff appear here from the day they started until the day they left."
+          title="No staff on this day"
+          description="Staff appear from their start date to their last day."
         />
       ) : (
         <StaffAttendanceSheet

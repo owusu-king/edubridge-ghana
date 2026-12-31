@@ -10,13 +10,13 @@ import { cn } from "@/lib/cn";
 export type RingTone = "accent" | "positive" | "caution" | "neutral";
 
 export const RING_STROKE: Record<RingTone, string> = {
-  accent: "stroke-accent",
+  accent: "stroke-series",
   positive: "stroke-positive",
   caution: "stroke-caution",
   neutral: "stroke-ink-2",
 };
 const DOT: Record<RingTone, string> = {
-  accent: "bg-accent",
+  accent: "bg-series",
   positive: "bg-positive",
   caution: "bg-caution",
   neutral: "bg-ink-2",
@@ -45,6 +45,7 @@ export function ScoreRing({
   label,
   tone = "accent",
   empty,
+  small = false,
 }: {
   value: number | null;
   /** The figure in the centre, e.g. "96%" or "3/8". */
@@ -54,14 +55,20 @@ export function ScoreRing({
   tone?: RingTone;
   /** Shown inside the dashed circle when there is no value. */
   empty?: ReactNode;
+  /** A small ring beside a figure already written out: no number inside. */
+  small?: boolean;
 }) {
   const size = 80;
-  const width = 6;
+  const width = small ? 9 : 6;
   const r = (size - width) / 2;
   const c = size / 2;
   if (value === null) {
     return (
-      <div className="relative size-20 shrink-0" role="img" aria-label={`${label}: none`}>
+      <div
+        className={cn("relative shrink-0", small ? "size-11" : "size-20")}
+        role="img"
+        aria-label={`${label}: none`}
+      >
         <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="size-full">
           <circle
             cx={c}
@@ -80,7 +87,11 @@ export function ScoreRing({
     );
   }
   return (
-    <div className="relative size-20 shrink-0" role="img" aria-label={`${label}: ${display}`}>
+    <div
+      className={cn("relative shrink-0", small ? "size-11" : "size-20")}
+      role="img"
+      aria-label={`${label}: ${display}`}
+    >
       <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="size-full">
         <circle cx={c} cy={c} r={r} fill="none" strokeWidth={width} className="stroke-subtle" />
         {clampShare(value) > 0 && (
@@ -98,15 +109,17 @@ export function ScoreRing({
           />
         )}
       </svg>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute inset-0 flex items-center justify-center font-display text-lg tabular-nums",
-          TEXT[tone],
-        )}
-      >
-        {display}
-      </span>
+      {!small && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 flex items-center justify-center font-display text-lg tabular-nums",
+            TEXT[tone],
+          )}
+        >
+          {display}
+        </span>
+      )}
     </div>
   );
 }

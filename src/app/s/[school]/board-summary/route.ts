@@ -45,7 +45,7 @@ async function respond(
   }
 }
 
-/** The Command Center's board summary of a term (and campus) as a one-page PDF (CMD-06); every download audited. */
+/** Home's board summary of a term (and campus) as a one-page PDF (CMD-06); every download audited. */
 export async function GET(request: Request, { params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const url = new URL(request.url);

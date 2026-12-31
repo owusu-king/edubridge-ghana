@@ -50,10 +50,10 @@ test("a class teacher saves marks while offline and they are sent later", async 
   await context.setOffline(true);
   await mark.fill("37");
   await page.getByRole("button", { name: "Save scores" }).click();
-  await expect(page.getByText(/You are offline\. 1 mark is kept on this device/)).toBeVisible();
-  await expect(page.getByText(/kept on this device, waiting for a connection/)).toBeVisible();
+  await expect(page.getByText(/1 mark is waiting to send/)).toBeVisible();
+  await expect(page.getByText(/waiting to send/)).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByText(/waiting for a connection/)).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(/waiting to send/)).toHaveCount(0, { timeout: 15_000 });
   await page.reload();
   await expect(page.getByLabel("Akua Owusu, Class score (out of 50)")).toHaveValue("37");
 });
@@ -64,9 +64,9 @@ test("a head teacher asks another school for a child's records, sees insights an
   await signIn(page, "head@example.test", `${SCHOOL.path}/students/transfers`);
   await page.goto(`${SCHOOL.path}/students/transfers`);
   await expect(page.getByRole("heading", { name: "Transfers", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Request a child's records" }).click();
+  await page.getByRole("button", { name: "Request records" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("School the child is leaving").selectOption({ label: "Adenta Hall Academy" });
+  await dialog.getByLabel("Current school").selectOption({ label: "Adenta Hall Academy" });
   await dialog.getByLabel("Child's first name").fill("Yaa");
   await dialog.getByLabel("Surname").fill("Asantewaa");
   await dialog.getByLabel("Guardian's mobile number").fill("024 555 0177");
@@ -78,24 +78,28 @@ test("a head teacher asks another school for a child's records, sees insights an
 
   await page.goto(`${SCHOOL.path}/insights`);
   await expect(page.getByRole("heading", { name: "Term by term" })).toBeVisible();
+  const parts = page.getByRole("navigation", { name: "Insights" });
+  await parts.getByRole("link", { name: "Results" }).click();
   await expect(page.getByRole("heading", { name: "Students to follow up" })).toBeVisible();
+  await parts.getByRole("link", { name: "Outstanding work" }).click();
   await expect(page.getByRole("heading", { name: "Outstanding work" })).toBeVisible();
+  // Head teachers may see fees, so the school's money by level is theirs too.
+  await parts.getByRole("link", { name: "Money" }).click();
+  await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
 
   await page.goto(`${SCHOOL.path}/assistant`);
   // The assistant is a paid service: off in this environment.
-  await expect(page.getByText("The assistant is not on")).toBeVisible();
-  await expect(page.getByText(/AI is not switched on for EduBridge yet/)).toBeVisible();
+  await expect(page.getByText("Assistant is off")).toBeVisible();
+  await expect(page.getByText(/AI is not switched on yet/)).toBeVisible();
 
   await page.goto("/account/devices");
-  await expect(page.getByText("No apps or devices are signed in with your account.")).toBeVisible();
+  await expect(page.getByText("None signed in.")).toBeVisible();
 });
 
 test("anyone can check a learner record, without signing in", async ({ page }) => {
   await page.goto("/verify");
   await expect(page.getByRole("heading", { name: "Check a learner record" })).toBeVisible();
-  await page
-    .getByLabel("Or paste the file's contents")
-    .fill('{"format":"edubridge.learner-record","version":1}');
+  await page.getByLabel("Or paste its contents").fill('{"format":"edubridge.learner-record","version":1}');
   await page.getByRole("button", { name: "Check record" }).click();
   await expect(page.getByText(/Not genuine\./)).toBeVisible();
 });

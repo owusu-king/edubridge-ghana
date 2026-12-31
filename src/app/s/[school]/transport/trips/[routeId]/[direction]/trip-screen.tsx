@@ -160,13 +160,13 @@ export function TripScreen({
     >
       {otherDay && (
         <Alert tone="critical">
-          This list is for {formatCalendarDate(date)}, not today, so it cannot be marked.{" "}
+          This list is for {formatCalendarDate(date)}, not today.{" "}
           {online ? (
             <button type="button" className="font-medium underline" onClick={() => location.reload()}>
               Open today&apos;s trip
             </button>
           ) : (
-            "Connect to the internet to open today's trip."
+            "Connect to open today's trip."
           )}
         </Alert>
       )}
@@ -174,13 +174,13 @@ export function TripScreen({
       {trip.finishedAt && (
         <Alert tone="positive">
           Finished at {time(trip.finishedAt)}
-          {trip.finishedBy ? ` by ${trip.finishedBy}` : ""}: the bus was checked and is empty.
+          {trip.finishedBy ? ` by ${trip.finishedBy}` : ""}: bus checked and empty.
         </Alert>
       )}
 
       {trip.riders.length === 0 ? (
         <p className="text-base text-ink-3">
-          Nobody rides this route this way this term. Use Add a child for anyone who gets on.
+          No riders on this trip. Use Add a child for anyone who gets on.
         </p>
       ) : (
         // A list, not a table: this is used on a phone, on a moving bus.
@@ -196,7 +196,7 @@ export function TripScreen({
                 <p className="text-sm text-ink-3">
                   {(r.extra
                     ? [
-                        r.studentId ? "Not usually on this trip" : "Name typed, for the office to match",
+                        r.studentId ? "Not usually on this trip" : "Typed name, for the office to match",
                         r.className,
                       ]
                     : [r.stop, r.time, r.className]
@@ -221,6 +221,7 @@ export function TripScreen({
                 <RowButtons>
                   {r.state === "waiting" && (
                     <Button
+                      variant="secondary"
                       aria-label={`${r.name} is on the bus`}
                       onClick={() =>
                         act(
@@ -270,8 +271,8 @@ export function TripScreen({
         </div>
       )}
       <p className="text-sm text-ink-3">
-        Each mark tells the child&apos;s family, if the school has it on.
-        {saved && online && " This trip is saved on this phone and opens without a connection."}
+        Families may be told of each mark.
+        {saved && online && " Saved for offline use."}
       </p>
 
       {dialog === "cards" && !otherDay && (
@@ -404,11 +405,7 @@ function AddChildDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={chosen ? "Is this the child?" : "Add a child"}
-      description={
-        chosen
-          ? undefined
-          : "For a child who got on but is not on this list. They are not charged for the bus."
-      }
+      description={chosen ? undefined : "For a child not on this list. No bus charge."}
       footer={
         chosen ? (
           <>
@@ -426,16 +423,14 @@ function AddChildDialog({
           <span className="block text-sm text-ink-3">
             {chosen.id
               ? (chosen.className ?? "No class this term")
-              : "Typed name. The office will say which student this is."}
+              : "The office will match this name to a student."}
           </span>
         </p>
       ) : (
         <div className="space-y-4">
           <Field
             label="Child's name"
-            description={
-              online ? undefined : "No connection: type the full name, and the office will match it."
-            }
+            description={online ? undefined : "No connection: type the full name for the office to match."}
           >
             {(p) => (
               <Input
@@ -470,8 +465,8 @@ function AddChildDialog({
                 {!online
                   ? "The office will match the name to a student."
                   : found!.length
-                    ? "Not one of these? Add the name as typed."
-                    : "Nobody at the school has this name. Add it as typed, and the office will check."}
+                    ? "Not here? Add the name as typed."
+                    : "No match. Add it as typed for the office to check."}
               </p>
               <Button variant="secondary" onClick={() => setChosen({ id: null, name, className: null })}>
                 Use “{name}”
@@ -500,10 +495,10 @@ function FinishDialog({
       <Dialog
         open
         onOpenChange={(open) => !open && onClose()}
-        title="Some children are still on the bus"
-        footer={<Button onClick={onClose}>Back to the list</Button>}
+        title="Children are still on the bus"
+        footer={<Button onClick={onClose}>Back</Button>}
       >
-        <p className="text-base text-ink">Mark each one off first, or cancel a mark made by mistake:</p>
+        <p className="text-base text-ink">Mark each one off, or cancel a mistake:</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-base font-medium text-ink">
           {aboard.map((r) => (
             <li key={r.markId}>{r.name}</li>
@@ -561,8 +556,8 @@ function CancelDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Cancel a mark for ${rider.name}`}
-      description="The cancelled mark is kept, with your name and the reason."
+      title={`Cancel ${rider.name}'s mark`}
+      description="Kept with your name and reason."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -575,7 +570,7 @@ function CancelDialog({
               onCancel(reason, note.trim(), stillOn);
             }}
           >
-            Cancel the mark
+            Cancel mark
           </Button>
         </>
       }
@@ -588,8 +583,8 @@ function CancelDialog({
             value={stillOn ? "off" : "both"}
             onChange={(v) => setStillOn(v === "off")}
             options={[
-              { value: "off", label: `Only “${offLabel}”: they are still on the bus` },
-              { value: "both", label: "They were never on the bus" },
+              { value: "off", label: `Only “${offLabel}”: still on the bus` },
+              { value: "both", label: "Never on the bus" },
             ]}
           />
         )}

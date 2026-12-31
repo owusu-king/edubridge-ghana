@@ -29,19 +29,12 @@ export default async function InventoryLayout({
       ]
     : [];
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title={view ? "Inventory" : "Maintenance"}
-        description={
-          view
-            ? "Stock and what is used, the asset register, purchase requests, repairs and suppliers."
-            : "Report anything at school that needs fixing, and follow what happens."
-        }
-      />
+    <div className="space-y-6">
+      <PageHeader title={view ? "Inventory" : "Maintenance"} description={view ? "" : ""} />
       {ctx.modules.inventory_assets?.state === "read_only" && (
         <Alert tone="info">
-          Inventory and assets has ended for this school. Records can be viewed and exported, but nothing can
-          be changed. Ask EduBridge to add it again to carry on.
+          Inventory has ended for this school. You can view and export, but not change. Ask EduBridge to add
+          it again.
         </Alert>
       )}
       {items.length > 0 && (

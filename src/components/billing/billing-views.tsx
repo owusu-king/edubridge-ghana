@@ -55,41 +55,39 @@ export function UsageTable({ usage }: { usage: MonthUsage[] }) {
         <THead>
           <tr>
             <TH>Month</TH>
-            <TH className="text-right">Fee reminders</TH>
-            <TH className="hidden text-right md:table-cell">Absence SMS</TH>
-            <TH className="text-right">Sign-in codes</TH>
-            <TH className="hidden text-right sm:table-cell">Shared codes</TH>
-            <TH className="hidden text-right md:table-cell">Other family SMS</TH>
+            <TH className="hidden text-right sm:table-cell">Reminders</TH>
+            <TH className="hidden text-right md:table-cell">Absences</TH>
+            <TH className="hidden text-right sm:table-cell">Codes</TH>
+            <TH className="hidden text-right md:table-cell">Shared</TH>
+            <TH className="hidden text-right md:table-cell">Other</TH>
             <TH className="hidden text-right sm:table-cell">Not delivered</TH>
-            <TH className="text-right">SMS charged</TH>
-            <TH className="hidden text-right sm:table-cell">WhatsApp</TH>
+            <TH className="text-right">Charged</TH>
+            <TH className="text-right">WhatsApp</TH>
           </tr>
         </THead>
         <TBody>
           {usage.map((u) => (
             <TR key={u.month}>
-              <TD>{monthLabel(u.month)}</TD>
-              <TD className="text-right tabular-nums">{u.reminders}</TD>
+              <TD className="whitespace-nowrap">{monthLabel(u.month)}</TD>
+              <TD className="hidden text-right tabular-nums sm:table-cell">{u.reminders}</TD>
               <TD className="hidden text-right tabular-nums md:table-cell">{u.absenceAlerts}</TD>
-              <TD className="text-right tabular-nums">{u.codes}</TD>
-              <TD className="hidden text-right tabular-nums sm:table-cell">{u.sharedCodes}</TD>
+              <TD className="hidden text-right tabular-nums sm:table-cell">{u.codes}</TD>
+              <TD className="hidden text-right tabular-nums md:table-cell">{u.sharedCodes}</TD>
               <TD className="hidden text-right tabular-nums md:table-cell">{u.familyMessages}</TD>
               <TD className="hidden text-right tabular-nums sm:table-cell">{u.undelivered}</TD>
               <TD className="text-right font-medium tabular-nums">
                 {u.billable.toLocaleString("en-GH", { maximumFractionDigits: 2 })}
               </TD>
-              <TD className="hidden text-right tabular-nums sm:table-cell">{u.whatsapp}</TD>
+              <TD className="text-right tabular-nums">{u.whatsapp}</TD>
             </TR>
           ))}
         </TBody>
       </Table>
       <p className="border-t border-line px-4 py-2 text-sm text-ink-3">
-        Counted in SMS segments: a message too long for one SMS (160 characters, or 70 with symbols such as ₵)
-        counts as each part. Other family SMS are payment receipts, announcements, parent-view invitations,
-        fees-billed notices, codes that confirm online applications, consent forms and event reminders. Shared
-        codes went to a number other schools also have on file: each school is charged an equal share.
-        Messages that could not be delivered are never charged. WhatsApp: family messages that went by
-        WhatsApp instead of SMS, one each, at the WhatsApp price.
+        Counted in segments: 160 characters each, or 70 with symbols such as ₵. Codes are for signing in.
+        Other: receipts, announcements, invitations, fees-billed notices, application codes, consent forms and
+        event reminders. Shared codes went to a number several schools have on file; each pays an equal share.
+        Undelivered messages are never charged. WhatsApp messages are counted one each, at the WhatsApp price.
       </p>
     </TableFrame>
   );

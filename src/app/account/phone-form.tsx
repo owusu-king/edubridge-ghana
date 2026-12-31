@@ -26,7 +26,7 @@ export function PhoneSection({ phone }: { phone: string | null }) {
     <div className="space-y-5">
       <SuccessToast state={remove} />
       {phone && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-base text-ink">
             {formatPhone(phone)} <span className="ml-2 text-sm text-positive">Verified</span>
           </span>
@@ -80,7 +80,7 @@ function ConfirmCode({ started }: { started: Started }) {
   return (
     <form action={action} className="max-w-md space-y-4" noValidate>
       <p className="text-base text-ink-2">
-        We sent a 6-digit code to {maskPhone(started.phone)}. It expires in 10 minutes.
+        Code sent to {maskPhone(started.phone)}. It expires in 10 minutes.
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <Field label="Code" error={state.fieldErrors?.code ?? state.fieldErrors?.phone} className="flex-1">

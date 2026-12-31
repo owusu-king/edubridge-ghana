@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /*
- * Pictures of the product for the landing page (2026-11-19): the Command Center, early warning, insights and an
+ * Pictures of the product for the landing page (2026-11-19): Home, early warning, insights and an
  * academic record, drawn with the app's own type, colours and layout rather than as screenshots, so they stay sharp,
  * light on data and correct in both themes. Every name and figure is made up and each picture says so; they are
  * hidden from screen readers, which get the caption instead.
@@ -36,7 +36,7 @@ export function Example({ children, className }: { children: ReactNode; classNam
     <figure className={className}>
       <div aria-hidden="true">{children}</div>
       <figcaption className="mt-3 text-right text-xs text-ink-3">
-        An example school. Every name and figure is made up.
+        Example school. All names and figures are made up.
       </figcaption>
     </figure>
   );
@@ -45,11 +45,11 @@ export function Example({ children, className }: { children: ReactNode; classNam
 const WEEKS = [42, 61, 28, 19, 44, 33, 22, 18, 25, 15, 21];
 
 /** The hero: one screen with the term's money, attendance and marks, and what needs the owner's attention. */
-export function CommandCenterPreview() {
+export function HomePreview() {
   const max = Math.max(...WEEKS);
   return (
     <Example>
-      <Frame title="Command Center · Term 1, 2026/2027">
+      <Frame title="Home · Term 1, 2026/2027">
         <div className="space-y-5 p-5 sm:p-6">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
             {[
@@ -285,9 +285,7 @@ export function AcademicsPreview() {
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-positive" />
             <div className="text-sm">
               <p className="font-medium text-ink">Student Passport verified</p>
-              <p className="mt-1 text-ink-2">
-                Signed by EduBridge for the issuing school, and unchanged since.
-              </p>
+              <p className="mt-1 text-ink-2">Signed by EduBridge for the school, and unchanged since.</p>
             </div>
           </div>
         </div>

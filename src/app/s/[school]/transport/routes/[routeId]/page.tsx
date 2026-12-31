@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
-import { Section } from "@/components/ui/layout";
+import { Badge, StatusText } from "@/components/ui/badge";
+import { EmptyState, PageBar, PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listAssignments } from "@/server/transport/assignments";
@@ -26,10 +27,12 @@ export const metadata: Metadata = { title: "Transport · Route" };
 /** One route: its stops in order with times and fares, and who rides it this term. */
 export default async function TransportRoutePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ school: string; routeId: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
-  const { school, routeId } = await params;
+  const [{ school, routeId }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "transport.view")) notFound();
   const route = await getRoute(db(), ctx, routeId);
@@ -38,65 +41,72 @@ export default async function TransportRoutePage({
   const currency = ctx.tenant.currencyCode;
   const manage = allowed(ctx, "transport.manage");
   const fares = allowed(ctx, "fees.manage");
+  const base = schoolPath(slug, `transport/routes/${route.id}`);
+  const views = [
+    { id: "stops", label: "Stops", href: base },
+    { id: "students", label: "Students", href: `${base}?view=students`, count: route.riders },
+    ...(fares ? [{ id: "fares", label: "Fares", href: `${base}?view=fares` }] : []),
+  ];
+  const view = views.find((v) => v.id === search.view)?.id ?? "stops";
   const [vehicles, { assignments }] = await Promise.all([
-    manage ? listVehicles(db(), ctx) : Promise.resolve([]),
-    listAssignments(db(), ctx, route.id),
+    manage ? listVehicles(db(), ctx) : [],
+    view === "students" ? listAssignments(db(), ctx, route.id) : { assignments: [] },
   ]);
+  // Archived stops last, where they can be put back.
   const stops = route.stopList.filter((s) => s.status === "active");
   const archivedStops = route.stopList.filter((s) => s.status === "archived");
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "transport")}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Routes
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">{route.name}</h2>
-          <p className="mt-1 text-base text-ink-2">
-            {[
-              route.vehicle ?? "No vehicle chosen",
-              `${route.riders} ${route.riders === 1 ? "student" : "students"} this term`,
-              route.status === "archived" && "archived",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        {manage && (
-          <div className="flex flex-wrap items-center gap-2">
-            <RouteDialog
-              action={saveRouteAction.bind(null, slug, route.id)}
-              vehicles={vehicles.filter((v) => v.status === "active" || v.id === route.vehicleId)}
-              route={{ name: route.name, vehicleId: route.vehicleId }}
-            />
-            <ActionButton
-              action={setRouteArchivedAction.bind(null, slug, route.id, route.status === "active")}
-              label={route.status === "active" ? "Archive" : "Restore"}
-              variant={route.status === "active" ? "danger-outline" : "secondary"}
-              ariaLabel={`${route.status === "active" ? "Archive" : "Restore"} ${route.name}`}
-            />
-          </div>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "transport"), label: "Routes" }}
+        title={route.name}
+        status={route.status === "archived" && <StatusText tone="neutral">Archived</StatusText>}
+        description={`${route.vehicle ?? "No vehicle chosen"} · ${route.riders} ${route.riders === 1 ? "student" : "students"} this term`}
+        actions={
+          manage && (
+            <>
+              <RouteDialog
+                action={saveRouteAction.bind(null, slug, route.id)}
+                vehicles={vehicles.filter((v) => v.status === "active" || v.id === route.vehicleId)}
+                route={{ name: route.name, vehicleId: route.vehicleId }}
+              />
+              <RowActionMenu
+                label={`More actions for ${route.name}`}
+                size="md"
+                items={[
+                  {
+                    label: route.status === "active" ? "Archive route" : "Restore route",
+                    danger: route.status === "active",
+                    action: setRouteArchivedAction.bind(null, slug, route.id, route.status === "active"),
+                  },
+                ]}
+              />
+            </>
+          )
+        }
+      />
 
-      <Section
-        title="Stops"
-        description="In the order the bus passes them in the morning."
-        aside={manage ? <StopDialog action={saveStopAction.bind(null, slug, route.id, null)} /> : undefined}
+      <PageBar
+        actions={
+          view === "stops" &&
+          manage && <StopDialog action={saveStopAction.bind(null, slug, route.id, null)} />
+        }
       >
-        {stops.length === 0 ? (
-          <p className="text-base text-ink-3">No stops yet. Students are put on a stop, so add one first.</p>
+        <Views label="Route" views={views} current={view} />
+      </PageBar>
+
+      {view === "stops" &&
+        (stops.length + archivedStops.length === 0 ? (
+          <EmptyState title="No stops yet" description="Add the stops in morning order, then students." />
         ) : (
           <TableFrame>
             <Table>
               <caption className="sr-only">Stops on {route.name}</caption>
               <THead>
                 <tr>
-                  <TH className="w-10">#</TH>
+                  <TH className="hidden w-10 sm:table-cell">#</TH>
                   <TH>Stop</TH>
                   <TH>Morning</TH>
                   <TH>Afternoon</TH>
@@ -109,12 +119,15 @@ export default async function TransportRoutePage({
                 </tr>
               </THead>
               <TBody>
-                {stops.map((s) => {
+                {[...stops, ...archivedStops].map((s) => {
                   const fare = fareFor(route.farePesewas, s.farePesewas);
                   return (
                     <TR key={s.id}>
-                      <TD className="text-ink-3 tabular-nums">{s.sequence}</TD>
-                      <TD className="font-medium text-ink">{s.name}</TD>
+                      <TD className="hidden text-ink-3 tabular-nums sm:table-cell">{s.sequence}</TD>
+                      <TD className="font-medium text-ink">
+                        {s.name}
+                        {s.status === "archived" && <Badge className="ml-2">Archived</Badge>}
+                      </TD>
                       <TD className="tabular-nums">{s.morningTime ?? "—"}</TD>
                       <TD className="tabular-nums">{s.afternoonTime ?? "—"}</TD>
                       <TD className="hidden text-right tabular-nums sm:table-cell">
@@ -125,16 +138,32 @@ export default async function TransportRoutePage({
                         )}
                       </TD>
                       {manage && (
-                        <TD className="text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-2">
-                            <StopDialog action={saveStopAction.bind(null, slug, route.id, s.id)} stop={s} />
-                            <ActionButton
-                              action={setStopArchivedAction.bind(null, slug, route.id, s.id, true)}
-                              label="Archive"
-                              variant="danger-outline"
-                              ariaLabel={`Archive ${s.name}`}
-                            />
-                          </div>
+                        <TD className="w-px py-1.5 text-right">
+                          <RowActionMenu
+                            label={`More actions for ${s.name}`}
+                            items={[
+                              s.status === "active" && {
+                                label: "Edit",
+                                dialog: (
+                                  <StopDialog
+                                    action={saveStopAction.bind(null, slug, route.id, s.id)}
+                                    stop={s}
+                                  />
+                                ),
+                              },
+                              {
+                                label: s.status === "active" ? "Archive" : "Restore",
+                                danger: s.status === "active",
+                                action: setStopArchivedAction.bind(
+                                  null,
+                                  slug,
+                                  route.id,
+                                  s.id,
+                                  s.status === "active",
+                                ),
+                              },
+                            ]}
+                          />
                         </TD>
                       )}
                     </TR>
@@ -143,29 +172,12 @@ export default async function TransportRoutePage({
               </TBody>
             </Table>
           </TableFrame>
-        )}
-        {archivedStops.length > 0 && (
-          <ul className="space-y-2 text-sm text-ink-3">
-            {archivedStops.map((s) => (
-              <li key={s.id} className="flex items-center gap-3">
-                <span>Archived: {s.name}</span>
-                {manage && (
-                  <ActionButton
-                    action={setStopArchivedAction.bind(null, slug, route.id, s.id, false)}
-                    label="Restore"
-                    ariaLabel={`Restore ${s.name}`}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+        ))}
 
-      {fares && (
+      {view === "fares" && (
         <Section
           title="Fares"
-          description="Per term. A new fare applies to students not yet billed; billed students show as differences under Fees, Billing."
+          description="Per term. New fares apply to students not yet billed; others show as differences under Fees, Billing."
         >
           <FaresForm
             action={setFaresAction.bind(null, slug, route.id)}
@@ -180,26 +192,40 @@ export default async function TransportRoutePage({
         </Section>
       )}
 
-      <Section title="Students this term">
-        {assignments.length === 0 ? (
-          <p className="text-base text-ink-3">Nobody yet. Put students on a stop under Students.</p>
+      {view === "students" &&
+        (assignments.length === 0 ? (
+          <EmptyState title="No students on this route" description="Add riders under Students." />
         ) : (
-          <ul className="divide-y divide-line border-y border-line">
-            {assignments.map((a) => (
-              <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-base">
-                <span className="text-ink">
-                  {a.student}
-                  <span className="block text-sm text-ink-3">{a.className ?? "No class this term"}</span>
-                </span>
-                <span className="text-right text-sm text-ink-2">
-                  {a.stop}
-                  <span className="block text-ink-3">{RIDE_DIRECTION_LABELS[a.direction]}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+          <TableFrame>
+            <Table>
+              <caption className="sr-only">Students on {route.name} this term</caption>
+              <THead>
+                <tr>
+                  <TH>Student</TH>
+                  <TH>Stop</TH>
+                  <TH className="hidden sm:table-cell">Rides</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {assignments.map((a) => (
+                  <TR key={a.id}>
+                    <TD>
+                      <span className="font-medium text-ink">{a.student}</span>
+                      <span className="block text-sm text-ink-3">{a.className ?? "No class this term"}</span>
+                    </TD>
+                    <TD>
+                      {a.stop}
+                      <span className="block text-sm text-ink-3 sm:hidden">
+                        {RIDE_DIRECTION_LABELS[a.direction]}
+                      </span>
+                    </TD>
+                    <TD className="hidden sm:table-cell">{RIDE_DIRECTION_LABELS[a.direction]}</TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </TableFrame>
+        ))}
     </div>
   );
 }

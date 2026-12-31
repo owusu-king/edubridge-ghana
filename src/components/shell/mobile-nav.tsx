@@ -3,12 +3,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
-import type { NavPrefs } from "@/lib/nav-prefs";
 import { ShellIdentity } from "./menus";
 import { areaTitle, type ShellArea } from "./navigation";
 import { SidebarNav } from "./sidebar-nav";
 
-export function MobileNav({ area, prefs }: { area: ShellArea; prefs: NavPrefs }) {
+export function MobileNav({ area }: { area: ShellArea }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -17,8 +16,8 @@ export function MobileNav({ area, prefs }: { area: ShellArea; prefs: NavPrefs })
         <span className="sr-only">Open navigation</span>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in dark:bg-canvas/70" />
-        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col overflow-y-auto overscroll-contain border-r border-line bg-canvas p-3 shadow-overlay focus:outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col overflow-y-auto overscroll-contain border-r border-line bg-surface p-3 shadow-overlay focus:outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in">
           <Dialog.Title className="sr-only">Navigation</Dialog.Title>
           <Dialog.Description className="sr-only">
             Move between areas of {areaTitle(area)}.
@@ -32,7 +31,7 @@ export function MobileNav({ area, prefs }: { area: ShellArea; prefs: NavPrefs })
               <span className="sr-only">Close navigation</span>
             </Dialog.Close>
           </div>
-          <SidebarNav area={area} prefs={prefs} onNavigate={() => setOpen(false)} />
+          <SidebarNav area={area} onNavigate={() => setOpen(false)} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

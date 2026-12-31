@@ -2,11 +2,11 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { FileDown, MessageCircle, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { ListCard, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { feeReminderSms } from "@/lib/fee-messages";
 import { formatCalendarDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -37,6 +37,7 @@ export interface OwingTableRow {
  * asks for confirmation and says who will be skipped (no phone, already reminded today).
  */
 export function OwingTable({
+  toolbar,
   currency,
   rows,
   canRemind,
@@ -46,6 +47,8 @@ export function OwingTable({
   linkPreview,
   send,
 }: {
+  /** The list's filters. */
+  toolbar: ReactNode;
   /** The school's currency (ISO 4217). */
   currency: string;
   rows: OwingTableRow[];
@@ -90,42 +93,43 @@ export function OwingTable({
   return (
     <div className="space-y-4">
       {result?.message && <FormMessage state={result} />}
-      {canRemind && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-base text-ink">
-            <input
-              type="checkbox"
-              className="size-4 accent-ink"
-              checked={allSelected}
-              disabled={remindable.length === 0}
-              onChange={() =>
-                setSelected(allSelected ? new Set() : new Set(remindable.map((r) => r.studentId)))
-              }
-            />
-            Select everyone who can be reminded
-          </label>
-          <Button
-            size="sm"
-            disabled={selected.size === 0}
-            onClick={() => {
-              setResult(null);
-              setConfirming(true);
-            }}
-          >
-            <MessageSquareText aria-hidden="true" />
-            Send SMS reminder{selected.size > 0 ? ` (${selected.size})` : ""}
-          </Button>
-        </div>
-      )}
-
-      <TableFrame>
+      <ListCard
+        toolbar={toolbar}
+        actions={
+          canRemind && (
+            <Button
+              disabled={chosen.length === 0}
+              onClick={() => {
+                setResult(null);
+                setConfirming(true);
+              }}
+            >
+              <MessageSquareText aria-hidden="true" />
+              Send reminder{chosen.length > 0 ? ` (${chosen.length})` : ""}
+            </Button>
+          )
+        }
+      >
         <Table>
           <caption className="sr-only">Students who owe fees</caption>
           <THead>
             <tr>
               {canRemind && (
                 <TH className="w-10">
-                  <span className="sr-only">Select</span>
+                  <input
+                    type="checkbox"
+                    className="block size-4 accent-ink"
+                    aria-label="Select all"
+                    title="Select all"
+                    checked={allSelected}
+                    ref={(box) => {
+                      if (box) box.indeterminate = chosen.length > 0 && !allSelected;
+                    }}
+                    disabled={remindable.length === 0}
+                    onChange={() =>
+                      setSelected(allSelected ? new Set() : new Set(remindable.map((r) => r.studentId)))
+                    }
+                  />
                 </TH>
               )}
               <TH>Student</TH>
@@ -211,7 +215,7 @@ export function OwingTable({
                         rel="noopener noreferrer"
                         aria-label={`Message ${r.contactName ?? "the guardian"} about ${r.name} on WhatsApp`}
                         title="WhatsApp"
-                        className="eb-button inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                        className="eb-button inline-flex size-control-sm items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-subtle hover:text-ink"
                       >
                         <MessageCircle aria-hidden="true" className="size-4" />
                       </a>
@@ -220,7 +224,8 @@ export function OwingTable({
                       href={r.statementHref}
                       aria-label={`Download ${r.name}'s statement`}
                       title="Statement (PDF)"
-                      className="eb-button inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                      // On a phone the amount needs the room; the statement is also on the student's page.
+                      className="eb-button inline-flex size-control-sm items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-subtle hover:text-ink max-sm:hidden"
                     >
                       <FileDown aria-hidden="true" className="size-4" />
                     </a>
@@ -230,19 +235,19 @@ export function OwingTable({
             ))}
           </TBody>
         </Table>
-      </TableFrame>
+      </ListCard>
 
       {confirming && (
         <Dialog
           open
           onOpenChange={setConfirming}
           title={`Send ${willSend === 1 ? "1 SMS reminder" : `${willSend} SMS reminders`}?`}
-          description={`Each guardian gets one text${linkPreview ? " with a private link that shows the balance for 7 days" : " with the balance"}. Families without a phone number, or already reminded today, are skipped.`}
+          description={`One text per guardian${linkPreview ? " with a private balance link for 7 days" : " with the balance"}. No phone or already reminded today: skipped.`}
         >
           <div className="space-y-5">
             <figure className="rounded-lg border border-line bg-subtle px-4 py-3">
               <figcaption className="mb-1 text-sm text-ink-3">
-                {willSend > 1 ? `The message to ${example?.name}'s family, for example` : "The message"}
+                {willSend > 1 ? `Example: ${example?.name}'s family` : "The message"}
               </figcaption>
               {example && (
                 <p className="text-base break-words text-ink">
@@ -257,7 +262,7 @@ export function OwingTable({
             </figure>
             {chosen.length > willSend && (
               <p className="text-sm text-ink-2">
-                {chosen.length - willSend} of the {chosen.length} selected will be skipped.
+                {chosen.length - willSend} of {chosen.length} will be skipped.
               </p>
             )}
             <div className="flex justify-end gap-2 border-t border-line pt-5">

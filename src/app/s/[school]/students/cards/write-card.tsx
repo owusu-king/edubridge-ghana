@@ -32,16 +32,16 @@ type Step =
 
 const TELL: Record<Step, string> = {
   start:
-    "You need a blank NFC card (NTAG213 or NTAG215). If a name is already printed on it, check that it is this student's.",
+    "Use a blank NFC card (NTAG213 or NTAG215). If it has a name printed on it, check it is this student's.",
   prepare: "Getting ready…",
-  write: "Hold the blank card flat against the back of the phone, and keep it still.",
-  used: "This card already holds something, perhaps another student's code.",
-  check: "Written. Lift the card away, then hold it to the phone again to check it.",
-  done: "The card reads back correctly and is ready to use.",
+  write: "Hold the blank card flat against the back of the phone.",
+  used: "This card is not blank. It may hold another student's code.",
+  check: "Written. Lift the card, then tap it again to check.",
+  done: "Card checked and ready.",
   confirm_lock:
-    "Locking stops anyone changing what the card holds. It is permanent: the card can never be used for another student.",
-  lock: "Hold the same card to the phone again, and keep it still.",
-  locked: "The card is locked and ready to use.",
+    "Locking is permanent: nobody can change the card, and it can never be used for another student.",
+  lock: "Tap the same card again and hold it still.",
+  locked: "Card locked and ready.",
 };
 
 /**
@@ -111,16 +111,10 @@ function WriteDialog({
 
   async function onRead(read: string) {
     if (now.current !== "check") return;
-    if (read !== text.current)
-      return setError(
-        "This card does not hold the student's code. Try it again, or start over with another card.",
-      );
+    if (read !== text.current) return setError("Not this student's code. Try again, or use another card.");
     const saved = await record(false).catch(() => null);
     if (saved?.status !== "success")
-      return setError(
-        saved?.message ??
-          "The card is written, but EduBridge could not be reached. Hold it to the phone again.",
-      );
+      return setError(saved?.message ?? "Written, but not saved: no connection. Tap the card again.");
     go("done");
     router.refresh();
   }
@@ -136,8 +130,7 @@ function WriteDialog({
       }
       if (!text.current) {
         const card = await openCard().catch(() => null);
-        if (!card?.data)
-          return fail(card?.message ?? "EduBridge could not be reached. Check the connection.", "start");
+        if (!card?.data) return fail(card?.message ?? "No connection. Try again.", "start");
         text.current = card.data;
       }
     } catch (e) {
@@ -154,8 +147,8 @@ function WriteDialog({
       if (name === "NotAllowedError" && !overwrite) return go("used");
       fail(
         name === "NotSupportedError"
-          ? "This card cannot be written. It may be locked, or not an NTAG card."
-          : "The card moved away or cannot be written. Try again.",
+          ? "This card cannot be written. It may be locked or the wrong type."
+          : "The card moved or cannot be written. Try again.",
         "start",
       );
     }
@@ -167,15 +160,12 @@ function WriteDialog({
       await lockCard(nfc.current!.signal);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
-      return fail(
-        "The card could not be locked. It still works. Try again, or leave it unlocked.",
-        "confirm_lock",
-      );
+      return fail("Not locked, but the card still works. Try again or leave it unlocked.", "confirm_lock");
     }
     const saved = await record(true).catch(() => null);
     go("locked");
     if (saved?.status !== "success")
-      setError("The card is locked, but EduBridge could not be reached to record it.");
+      setError("Card locked, but EduBridge could not record it: no connection.");
     router.refresh();
   }
 

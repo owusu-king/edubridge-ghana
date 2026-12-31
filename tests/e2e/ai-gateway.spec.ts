@@ -33,6 +33,6 @@ test("the Proprietor sees what the assistant would send, and this month's use", 
   // Adenta Hall: the seeded Proprietor's second school, which does not require two-step verification.
   await signIn(page, "owner@example.test", "/s/adenta-hall/settings/assistant");
   await page.goto("/s/adenta-hall/settings/assistant");
-  await expect(page.getByText(/is not approved for identifiable data, so names/)).toBeVisible();
-  await expect(page.getByText(/This month: \d[\d,]* of [\d,]+ tokens used/)).toBeVisible();
+  await expect(page.getByText(/is not approved for identifiable data: names/)).toBeVisible();
+  await expect(page.getByText(/^\d[\d,]* of [\d,]+$/)).toBeVisible();
 });

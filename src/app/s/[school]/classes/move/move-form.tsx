@@ -60,7 +60,7 @@ export function MoveForm({
   if (state.status === "success")
     return (
       <Alert tone="positive">
-        {state.message} Fees for {toLabel} are not billed yet: bill the term from Fees when its fees are set.
+        {state.message} Fees for {toLabel} are not billed yet.
       </Alert>
     );
 
@@ -111,8 +111,8 @@ export function MoveForm({
                     : ""}
                 </summary>
                 <p className="mt-2 text-sm text-ink-3">
-                  Students kept back are not moved{newYear ? " or graduated" : ""}: for those repeating a
-                  level or leaving. Place them by hand from their page afterwards.
+                  Not moved{newYear ? " or graduated" : ""}. For students repeating or leaving; place them
+                  later from their page.
                 </p>
                 <ul className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
                   {c.students.map((s) => (
@@ -151,7 +151,7 @@ export function MoveForm({
       <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base text-ink-2" aria-live="polite">
           <span className="font-semibold text-ink">{placed}</span> {placed === 1 ? "student" : "students"}{" "}
-          will be placed in classes for {toLabel}
+          will move to {toLabel}
           {graduating ? (
             <>
               {" "}
@@ -161,7 +161,7 @@ export function MoveForm({
           .
           {unchosen.length > 0 && (
             <span className="block text-sm text-caution">
-              Not moving: {unchosen.map((c) => c.name).join(", ")} (no destination chosen).
+              Not moving: {unchosen.map((c) => c.name).join(", ")} (no destination).
             </span>
           )}
         </p>

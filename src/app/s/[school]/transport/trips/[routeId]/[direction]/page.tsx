@@ -1,7 +1,6 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { DomainError } from "@/server/errors";
@@ -33,13 +32,7 @@ export default async function TripPage({
   });
   return (
     <div className="space-y-6">
-      <Link
-        href={schoolPath(slug, "transport/trips") as Route}
-        className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        All trips today
-      </Link>
+      <BackLink href={schoolPath(slug, "transport/trips")} label="Trips today" />
       <TripScreen
         trip={trip}
         school={slug}

@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
   if (!family) return new Response("Not found", { status: 404 });
   const asOf = todayIn(ctx.tenant.timezone);
   const range = statementRange(request, asOf);
-  if (!range) return new Response("Choose a start date on or before the end date.", { status: 400 });
+  if (!range) return new Response("The start date must be on or before the end date.", { status: 400 });
   const pdf = await renderFamilyStatementPdf({
     ...range,
     ...family,

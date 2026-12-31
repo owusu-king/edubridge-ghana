@@ -1,7 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/layout";
 import { LessonText, TimetableGrid } from "@/components/timetable/timetable-grid";
 import { allowed } from "@/server/authz/permissions";
@@ -34,26 +33,23 @@ export default async function ClassTimetablePage({
   const lessonPeriods = timetable.periods.filter((p) => p.kind === "lesson").length;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <Link
-          href={`${schoolPath(slug, "timetable")}${termQuery(term.id)}` as Route}
-          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-ink-2 hover:text-ink"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Timetable
-        </Link>
-        <PageHeader
-          eyebrow={`${timetable.cls.levelName} · ${timetable.cls.campusName}`}
-          title={`${timetable.cls.name} timetable`}
-          description={`${term.label}. ${timetable.lessons.length} of ${lessonPeriods * 5} lesson periods planned.${timetable.canManage ? " Choose a slot to set its subject and teacher." : ""}`}
-        />
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        back={{
+          href: `${schoolPath(slug, "timetable")}${termQuery(term.id)}&view=classes`,
+          label: "Timetable",
+        }}
+        title={`${timetable.cls.name} timetable`}
+        description={`${term.label} · ${timetable.cls.campusName} · ${timetable.lessons.length} of ${lessonPeriods * 5} lessons planned`}
+      />
       {timetable.periods.length === 0 ? (
         <p className="text-base text-ink-3">
-          The school day has no periods yet.{" "}
+          No periods yet.{" "}
           {timetable.canManage && (
-            <Link href={schoolPath(slug, "timetable") as Route} className="text-accent hover:underline">
+            <Link
+              href={`${schoolPath(slug, "timetable")}?view=day` as Route}
+              className="text-accent hover:underline"
+            >
               Add them first
             </Link>
           )}

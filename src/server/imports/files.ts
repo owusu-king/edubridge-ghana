@@ -73,7 +73,7 @@ export async function parseImportFile(
     } catch {
       throw new DomainError(
         "file_unreadable",
-        "We could not read this Excel file. Save it again as .xlsx or .csv and retry.",
+        "Unreadable Excel file. Save it again as .xlsx or .csv.",
         "file",
       );
     }

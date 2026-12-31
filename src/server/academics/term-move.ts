@@ -50,10 +50,7 @@ const scope = (ctx: TenantContext) => ({
 function assertWholeSchool(ctx: TenantContext) {
   assertAllowed(ctx, "academics.manage");
   if (ctx.campusIds !== null)
-    throw new DomainError(
-      "campus_restricted",
-      "Moving students affects the whole school. Ask a colleague with access to every campus.",
-    );
+    throw new DomainError("campus_restricted", "Only staff with access to every campus can move students.");
 }
 
 export interface MoveTerm {
@@ -459,9 +456,9 @@ export async function undoMove(database: Database, ctx: TenantContext, moveId: s
       if (blockers.length)
         throw new DomainError(
           "move_in_use",
-          `This move can no longer be undone: in the new term, ${blockers
+          `Too late to undo: in the new term, ${blockers
             .map(([n, what]) => `${n} of these students ${what}`)
-            .join("; ")}. Change classes one student at a time instead.`,
+            .join("; ")}. Change classes one by one instead.`,
         );
       await tx.delete(enrolments).where(
         inArray(

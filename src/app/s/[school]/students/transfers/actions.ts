@@ -27,10 +27,7 @@ export async function requestTransferAction(
   const { ctx } = await requireTenant(slug);
   try {
     await requestTransfer(db(), ctx, Object.fromEntries(formData));
-    return done(
-      slug,
-      "Request sent. The family confirms it in the parent view; then the other school decides.",
-    );
+    return done(slug, "Request sent. The family confirms first, then the other school decides.");
   } catch (error) {
     return toFormError(error, formData);
   }
@@ -40,7 +37,7 @@ export async function approveTransferAction(slug: string, id: string, _prev: For
   const { ctx } = await requireTenant(slug);
   try {
     await approveTransfer(db(), ctx, id);
-    return done(slug, "Approved. A signed record was sent and the student is marked as transferred.");
+    return done(slug, "Approved. The signed record was sent and the student marked as transferred.");
   } catch (error) {
     return toFormError(error);
   }
@@ -99,8 +96,8 @@ export async function importRecordAction(
     return done(
       slug,
       result.verified
-        ? "Imported. The record's signature is valid, so it is marked verified."
-        : "Imported as unverified: the file carries no EduBridge signature, so nobody vouches for it.",
+        ? "Imported and verified: the signature is valid."
+        : "Imported as unverified: no EduBridge signature.",
     );
   } catch (error) {
     return toFormError(error, formData);

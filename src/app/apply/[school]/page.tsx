@@ -20,7 +20,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ school: 
         <div className="space-y-2">
           <h1 className="font-display text-2xl font-medium tracking-tight text-ink">Applications</h1>
           <p className="text-base text-ink-2">
-            This school is not taking applications online. Please contact the school directly.
+            This school does not take applications online. Please contact it directly.
           </p>
         </div>
       ) : (
@@ -28,10 +28,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ school: 
           <h1 className="font-display text-2xl font-medium tracking-tight text-ink">
             Apply to {form.school.name}
           </h1>
-          <p className="mt-2 mb-8 text-base text-ink-2">
-            A few details about your child and how to reach you. The school will contact you about the next
-            steps.
-          </p>
+          <p className="mt-2 mb-8 text-base text-ink-2">The school will contact you about the next steps.</p>
           <ApplyForm
             schoolName={form.school.name}
             levels={form.levels}

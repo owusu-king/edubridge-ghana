@@ -16,6 +16,7 @@ import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { createConsentFormAction } from "../actions";
 import { NewConsentFormDialog } from "../event-controls";
+import { EventsBar } from "../events-bar";
 
 export const metadata: Metadata = { title: "Consent forms" };
 
@@ -62,29 +63,33 @@ export default async function ConsentFormsPage({
       eventId={events.some((e) => e.id === search.event) ? search.event : undefined}
     />
   );
+  const bar = <EventsBar slug={slug} access={ctx} current="forms" actions={forms.length > 0 && dialog} />;
   if (forms.length === 0)
     return (
-      <EmptyState
-        icon={<FileCheck />}
-        title="No consent forms yet"
-        description={
-          canManage
-            ? "Ask families' permission for a trip, an activity or photos. They answer yes or no for each child in the parent view, and you see who has not answered."
-            : "Forms the school sends to families appear here, with the answers for your classes."
-        }
-        action={dialog || undefined}
-      />
+      <div className="space-y-6">
+        {bar}
+        <EmptyState
+          icon={<FileCheck />}
+          title="No consent forms yet"
+          description={
+            canManage
+              ? "Ask permission for a trip, activity or photos. Families answer per child."
+              : "Forms sent to families appear here, with your classes' answers."
+          }
+          action={dialog || undefined}
+        />
+      </div>
     );
   return (
     <div className="space-y-6">
-      {dialog && <div className="flex justify-end">{dialog}</div>}
+      {bar}
       <TableFrame>
         <Table>
           <caption className="sr-only">Consent forms</caption>
           <THead>
             <tr>
               <TH>Form</TH>
-              <TH>Deadline</TH>
+              <TH className="hidden sm:table-cell">Deadline</TH>
               <TH numeric>Yes</TH>
               <TH numeric>No</TH>
               <TH numeric>Waiting</TH>
@@ -103,8 +108,11 @@ export default async function ConsentFormsPage({
                   <span className="block text-sm text-ink-3">
                     {[f.audienceLabel, f.eventTitle].filter(Boolean).join(" · ")}
                   </span>
+                  <span className="block text-sm text-ink-3 sm:hidden">
+                    {f.cancelled ? "Cancelled" : `By ${formatCalendarDate(f.deadline)}`}
+                  </span>
                 </TD>
-                <TD>
+                <TD className="hidden sm:table-cell">
                   {formatCalendarDate(f.deadline)}{" "}
                   {f.cancelled ? (
                     <Badge tone="critical">Cancelled</Badge>

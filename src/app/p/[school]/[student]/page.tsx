@@ -38,7 +38,7 @@ const ATTEMPT: Record<
   expired: { label: "Not approved in time", tone: "neutral" },
   successful: { label: "Paid", tone: "positive" },
   failed: { label: "Did not go through", tone: "critical" },
-  needs_review: { label: "Being checked by the school", tone: "caution" },
+  needs_review: { label: "Being checked", tone: "caution" },
 };
 
 const INSTALMENT: Record<
@@ -104,9 +104,7 @@ export default async function ParentChildPage({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-3">
-            <p className="text-sm text-ink-3">
-              School fees as of {formatCalendarDate(todayIn(child.school.timezone))}
-            </p>
+            <p className="text-sm text-ink-3">As of {formatCalendarDate(todayIn(child.school.timezone))}</p>
             <ChildFacts currency={child.school.currencyCode} child={summary} />
           </div>
           <BalanceFigure currency={child.school.currencyCode} pesewas={summary.balancePesewas} size="lg" />
@@ -116,9 +114,9 @@ export default async function ParentChildPage({
           className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-base font-medium text-ink hover:bg-subtle"
         >
           <FileDown aria-hidden="true" className="size-4" />
-          Download statement (PDF)
+          Statement (PDF)
         </a>
-        <div className="mt-2 -ml-3.5">
+        <div className="mt-2 -ml-3">
           <StatementRangeForm href={`${base}/statement`} today={todayIn(child.school.timezone)} />
         </div>
       </section>
@@ -129,9 +127,7 @@ export default async function ParentChildPage({
             <h2 id="pay" className="text-md font-semibold text-ink">
               Pay by Mobile Money
             </h2>
-            <p className="mt-0.5 text-sm text-ink-3">
-              Pay all or part of the balance. You approve it on your phone; the receipt appears below.
-            </p>
+            <p className="mt-0.5 text-sm text-ink-3">Pay all or part. You approve it on your phone.</p>
           </div>
           {canPay && (
             <div className="rounded-lg border border-line bg-surface px-4 py-4">
@@ -185,7 +181,7 @@ export default async function ParentChildPage({
             </h2>
             <p className="mt-0.5 text-sm text-ink-3">
               {showMoney(plan.totalPesewas)} in {plan.progress.instalments.length} instalments ·{" "}
-              {showMoney(plan.progress.remainingPesewas)} left to pay
+              {showMoney(plan.progress.remainingPesewas)} left
             </p>
           </div>
           <ol className="divide-y divide-line rounded-lg border border-line bg-surface">
@@ -230,7 +226,7 @@ export default async function ParentChildPage({
             </p>
             <ul className="mt-3 divide-y divide-line border-t border-line">
               {child.transport.today.length === 0 ? (
-                <li className="py-2 text-sm text-ink-3">Not on the bus yet today.</li>
+                <li className="py-2 text-sm text-ink-3">Not on the bus yet.</li>
               ) : (
                 child.transport.today.map((t) => (
                   <li key={t.id} className="flex justify-between gap-3 py-2 text-sm">
@@ -299,7 +295,7 @@ export default async function ParentChildPage({
             <h2 id="attendance" className="text-md font-semibold text-ink">
               Attendance
             </h2>
-            <p className="mt-0.5 text-sm text-ink-3">{child.attendance.termName}, from the class register</p>
+            <p className="mt-0.5 text-sm text-ink-3">{child.attendance.termName}</p>
           </div>
           <div className="rounded-lg border border-line bg-surface px-4 py-4">
             <p className="text-base text-ink">
@@ -394,10 +390,10 @@ export default async function ParentChildPage({
           <h2 id="statement" className="text-md font-semibold text-ink">
             Statement
           </h2>
-          <p className="mt-0.5 text-sm text-ink-3">Newest first, with the balance after each entry.</p>
+          <p className="mt-0.5 text-sm text-ink-3">Newest first.</p>
         </div>
         {entries.length === 0 ? (
-          <p className="text-base text-ink-3">Nothing has been charged or paid yet.</p>
+          <p className="text-base text-ink-3">Nothing charged or paid yet.</p>
         ) : (
           <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
             {entries.map((e) => (
@@ -434,7 +430,7 @@ export default async function ParentChildPage({
               Moving to another school
             </h2>
             <p className="text-sm text-ink-3">
-              If {summary.firstName} is joining another school on EduBridge, their records can go with them.
+              Joining another school on EduBridge? {summary.firstName}&apos;s records can go too.
             </p>
           </div>
           <MoveSchoolForm

@@ -11,22 +11,19 @@ export function VerifyForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<VerifyState, FormData>(verifyAction, {});
   if (state.expired) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Alert tone="critical">{state.error}</Alert>
-        <Link href="/login" className="text-base font-medium text-accent hover:underline">
+        <Link href="/login" className="block text-center text-sm font-medium text-accent hover:underline">
           Back to sign in
         </Link>
       </div>
     );
   }
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="space-y-4">
       {state.error && <Alert tone="critical">{state.error}</Alert>}
       {next && <input type="hidden" name="next" value={next} />}
-      <Field
-        label="Verification code"
-        description="The 6-digit code from your authenticator app, or a recovery code."
-      >
+      <Field label="Verification code" description="From your authenticator app, or a recovery code.">
         {(p) => (
           <Input
             {...p}

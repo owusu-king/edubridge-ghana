@@ -17,8 +17,8 @@ import { getEnrolment, type Enrolment } from "./school";
 import { countTripsNotConfirmed } from "../transport/trip-office";
 
 /**
- * The Command Center's figures that the overview services do not already count (R5-1): enrolment movement,
- * operations now, reconciliation status, and the one-page board summary. The Command Center is the school's
+ * Home's figures that the overview services do not already count (R5-1): enrolment movement,
+ * operations now, reconciliation status, and the one-page board summary. Home is the school's
  * overview page (`/s/[school]`); every figure here is counted with the same (campus-narrowed) context as the
  * report it links to.
  */
@@ -239,7 +239,7 @@ export interface BoardSummary {
 
 /**
  * The board summary of a term and, optionally, one campus (CMD-06): only the sections the person sees on the
- * Command Center, from the same services. Null when the term does not exist.
+ * Home, from the same services. Null when the term does not exist.
  */
 export async function getBoardSummary(
   database: Database,

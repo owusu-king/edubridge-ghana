@@ -55,7 +55,7 @@ export async function notifyFamilies<S extends SmsTemplate, P extends PushTempla
     if (notice.onLimit === "throw")
       throw new DomainError(
         "sms_paused",
-        "SMS to families are paused because an EduBridge invoice is overdue. Send it without SMS.",
+        "SMS are paused: an EduBridge invoice is overdue. Send without SMS.",
       );
     phones = [];
     smsSkipped = "paused";
@@ -67,7 +67,7 @@ export async function notifyFamilies<S extends SmsTemplate, P extends PushTempla
       if (notice.onLimit === "throw")
         throw new DomainError(
           "sms_limit",
-          `This needs ${need} SMS, and your plan has ${left} left this month. Send it without SMS, or choose fewer families.`,
+          `This needs ${need} SMS; your plan has ${left} left this month. Send without SMS, or choose fewer families.`,
         );
       phones = [];
       smsSkipped = "sms_limit";

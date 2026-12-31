@@ -82,7 +82,7 @@ function notConfirmed(timezone: string, times: FinishTimes, now: Date): SQL {
       and exists (select 1 from transport_trip_marks m where m.trip_id = t.id and m.cancelled_at is null and m.left_at is null)))`;
 }
 
-/** How many trips are not confirmed as finished, for the Command Center. */
+/** How many trips are not confirmed as finished, for Home. */
 export async function countTripsNotConfirmed(tx: Queryable, ctx: TenantContext, now = new Date()) {
   const times = await readTransportSettings(tx, ctx.tenant.id);
   const { rows } = await tx.execute<{ n: number }>(sql`
@@ -93,7 +93,7 @@ export async function countTripsNotConfirmed(tx: Queryable, ctx: TenantContext, 
 
 /**
  * Tells the office, once for each trip, that it is not confirmed as finished. Staff who manage transport and have
- * notifications on get one that names no child or route; the Command Center and Trips show the rest. Worker, every
+ * notifications on get one that names no child or route; Home and Trips show the rest. Worker, every
  * few minutes.
  */
 export async function runTripAlerts(
@@ -436,7 +436,7 @@ export async function matchRider(
     if (other)
       throw new DomainError(
         "already_marked",
-        `${fullName(student)} is already marked on this trip. If this is the same child, cancel this mark.`,
+        `${fullName(student)} is already marked on this trip. If it is the same child, cancel this mark.`,
         "studentId",
       );
     await tx

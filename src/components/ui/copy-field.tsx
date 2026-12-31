@@ -23,12 +23,12 @@ export function CopyField({ label, value }: { label: string; value: string }) {
           readOnly
           value={value}
           onFocus={(e) => e.currentTarget.select()}
-          className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-subtle px-3 font-mono text-sm text-ink"
+          className="h-control min-w-0 flex-1 rounded-md border border-line-strong bg-subtle px-3 font-mono text-sm text-ink"
         />
         <button
           type="button"
           onClick={copy}
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-base font-medium text-ink shadow-raised hover:bg-subtle"
+          className="inline-flex h-control items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-base font-medium text-ink shadow-raised hover:bg-subtle"
         >
           {copied ? (
             <Check aria-hidden="true" className="size-4" />

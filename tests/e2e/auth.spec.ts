@@ -18,9 +18,7 @@ test("shows one generic error for bad credentials", async ({ page }) => {
   await page.getByLabel("Email").fill(`nobody-${randomUUID().slice(0, 8)}@example.test`);
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "The sign-in details are incorrect." }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Incorrect sign-in details." })).toBeVisible();
 });
 
 test("ignores off-site redirect targets after sign in", async ({ page }) => {

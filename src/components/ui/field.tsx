@@ -25,8 +25,8 @@ const control =
  * it fills the left of the field as a quiet segment, and the file name sits centred beside it.
  */
 const fileControl =
-  "block h-10 w-full cursor-pointer overflow-hidden rounded-md border border-line-strong bg-surface pr-3 " +
-  "text-sm leading-[2.375rem] text-ink-3 transition-[border-color,box-shadow] hover:border-ink-3/60 dark:bg-subtle/60 " +
+  "block h-control w-full cursor-pointer overflow-hidden rounded-md border border-line-strong bg-surface pr-3 " +
+  "text-sm leading-[calc(var(--spacing-control)-2px)] text-ink-3 transition-[border-color,box-shadow] hover:border-ink-3/60 dark:bg-subtle/60 " +
   "file:mr-3 file:h-full file:cursor-pointer file:border-0 file:border-r file:border-solid file:border-line " +
   "file:bg-subtle file:px-4 file:text-sm file:font-medium file:text-ink file:transition-colors hover:file:bg-line " +
   "focus-visible:border-accent focus-visible:shadow-[inset_0_0_0_1px_var(--color-accent)] focus-visible:outline-hidden " +
@@ -36,7 +36,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   { className, ...props },
   ref,
 ) {
-  const styles = props.type === "file" ? fileControl : cn(control, "h-10");
+  const styles = props.type === "file" ? fileControl : cn(control, "h-control");
   return <input ref={ref} className={cn(styles, className)} {...props} />;
 });
 
@@ -58,7 +58,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       // action succeeds, so a saved choice would show the old one until a reload. A new default remounts it.
       key={props.defaultValue === undefined ? undefined : String(props.defaultValue)}
       ref={ref}
-      className={cn(control, "h-10 appearance-none bg-no-repeat pr-9", className)}
+      className={cn(control, "h-control appearance-none bg-no-repeat pr-9", className)}
       style={{
         backgroundImage:
           "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a877f' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")",

@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import type { Route } from "next";
 import { useState } from "react";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { ActionMenu, RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import type { FormState } from "@/web/forms";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -11,6 +12,15 @@ interface Option {
   value: string;
   label: string;
 }
+/** A dialog opened from a menu. */
+interface FromMenu {
+  onClose: () => void;
+}
+const fromMenu = (onClose: () => void) => ({
+  trigger: null,
+  open: true,
+  onOpenChange: (open: boolean) => !open && onClose(),
+});
 
 /** A starter template, as offered when setting up levels (see src/lib/curricula.ts). */
 export interface TemplateChoice {
@@ -35,7 +45,7 @@ export function SetupLevelsDialog({
       trigger="Set up levels"
       triggerVariant="primary"
       title="Set up levels"
-      description="Choose a starting point and the stages your school runs. The template also suggests subjects and grade bands. You can rename or add levels afterwards."
+      description="Choose a template and the stages you run. You can edit levels afterwards."
       submitLabel="Create levels"
       action={action}
     >
@@ -91,12 +101,12 @@ function SetupLevelsFields({
   );
 }
 
-export function AddLevelDialog({ action, stages }: { action: Action; stages: Option[] }) {
+function AddLevelDialog({ action, stages, onClose }: { action: Action; stages: Option[] } & FromMenu) {
   return (
-    <FormDialog trigger="Add level" title="Add level" submitLabel="Add level" action={action}>
+    <FormDialog {...fromMenu(onClose)} title="Add level" submitLabel="Add level" action={action}>
       {(state) => (
         <>
-          <Field label="Name" description="For example Nursery 3 or Basic 7." error={state.fieldErrors?.name}>
+          <Field label="Name" description="Such as Nursery 3 or Basic 7." error={state.fieldErrors?.name}>
             {(p) => <Input {...p} name="name" defaultValue={state.values?.name} required maxLength={40} />}
           </Field>
           <Field label="Stage" error={state.fieldErrors?.stage}>
@@ -116,17 +126,9 @@ export function AddLevelDialog({ action, stages }: { action: Action; stages: Opt
   );
 }
 
-export function RenameLevelDialog({ action, name }: { action: Action; name: string }) {
+function RenameLevelDialog({ action, name, onClose }: { action: Action; name: string } & FromMenu) {
   return (
-    <FormDialog
-      trigger="Rename"
-      triggerVariant="ghost"
-      triggerSize="sm"
-      triggerLabel={`Rename ${name}`}
-      title={`Rename ${name}`}
-      submitLabel="Save"
-      action={action}
-    >
+    <FormDialog {...fromMenu(onClose)} title={`Rename ${name}`} submitLabel="Save" action={action}>
       {(state) => (
         <Field label="Name" error={state.fieldErrors?.name}>
           {(p) => (
@@ -169,26 +171,20 @@ export function AddClassDialog({
   campuses,
   teachers,
   levelId,
-  trigger = "Add class",
+  onClose,
 }: {
   action: Action;
   levels: Option[];
   campuses: Option[];
   teachers: Option[];
+  /** Chosen on opening. */
   levelId?: string;
-  trigger?: string;
+  /** Opened from a level's menu rather than its own button. */
+  onClose?: () => void;
 }) {
   return (
     <FormDialog
-      trigger={
-        <>
-          <Plus aria-hidden="true" />
-          {trigger}
-        </>
-      }
-      triggerVariant={levelId ? "ghost" : "primary"}
-      triggerSize={levelId ? "sm" : "md"}
-      triggerLabel={levelId ? `Add class to ${levels.find((l) => l.value === levelId)?.label}` : undefined}
+      {...(onClose ? fromMenu(onClose) : { trigger: "Add class", triggerVariant: "primary" as const })}
       title="Add class"
       submitLabel="Add class"
       action={action}
@@ -241,11 +237,7 @@ function ClassFields({
           </Select>
         )}
       </Field>
-      <Field
-        label="Class name"
-        description="Add a letter or name if the level has more than one class, e.g. Basic 4A."
-        error={state.fieldErrors?.name}
-      >
+      <Field label="Class name" description="Such as Basic 4A." error={state.fieldErrors?.name}>
         {(p) => (
           <Input
             {...p}
@@ -281,27 +273,20 @@ function ClassFields({
   );
 }
 
-export function EditClassDialog({
+function EditClassDialog({
   action,
   name,
   teacherId,
   teachers,
+  onClose,
 }: {
   action: Action;
   name: string;
   teacherId?: string;
   teachers: Option[];
-}) {
+} & FromMenu) {
   return (
-    <FormDialog
-      trigger="Edit"
-      triggerVariant="ghost"
-      triggerSize="sm"
-      triggerLabel={`Edit ${name}`}
-      title={`Edit ${name}`}
-      submitLabel="Save"
-      action={action}
-    >
+    <FormDialog {...fromMenu(onClose)} title={`Edit ${name}`} submitLabel="Save" action={action}>
       {(state) => (
         <>
           <Field label="Class name" error={state.fieldErrors?.name}>
@@ -320,30 +305,122 @@ export function EditClassDialog({
   );
 }
 
-export function ClassStatusDialog({
+function ClassStatusDialog({
   action,
   name,
   archived,
+  onClose,
 }: {
   action: Action;
   name: string;
   archived: boolean;
-}) {
+} & FromMenu) {
   return (
     <FormDialog
-      trigger={archived ? "Restore" : "Archive"}
-      triggerVariant="ghost"
-      triggerSize="sm"
-      triggerLabel={`${archived ? "Restore" : "Archive"} ${name}`}
+      {...fromMenu(onClose)}
       title={archived ? `Restore ${name}?` : `Archive ${name}?`}
       description={
-        archived
-          ? "The class becomes available again."
-          : "Archived classes are hidden from day-to-day work. Nothing is deleted."
+        archived ? "The class becomes available again." : "Hidden from daily work. Nothing is deleted."
       }
       submitLabel={archived ? "Restore class" : "Archive class"}
       danger={!archived}
       action={action}
     />
+  );
+}
+
+/** The page's less frequent actions: its own pages, and adding a level. */
+export function ClassesMenu({
+  links,
+  addLevel,
+  stages,
+}: {
+  links: { label: string; href: string }[];
+  addLevel: Action;
+  stages: Option[];
+}) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <ActionMenu
+        label="More"
+        items={[
+          ...links.map((l) => ({ label: l.label, href: l.href as Route })),
+          { label: "Add level", onSelect: () => setAdding(true) },
+        ]}
+      />
+      {adding && <AddLevelDialog action={addLevel} stages={stages} onClose={() => setAdding(false)} />}
+    </>
+  );
+}
+
+/**
+ * A row's "⋯". A level's row carries the level's actions; a class's row the class's; the row of a level with one class
+ * carries both.
+ */
+export function ClassRowMenu({
+  label,
+  level,
+  cls,
+  levels,
+  campuses,
+  teachers,
+}: {
+  label: string;
+  level?: { id: string; name: string; rename: Action; addClass: Action };
+  cls?: { name: string; teacherId?: string; archived: boolean; update: Action; setStatus: Action };
+  levels: Option[];
+  campuses: Option[];
+  teachers: Option[];
+}) {
+  const [open, setOpen] = useState<"add" | "rename" | "edit" | "status" | null>(null);
+  const onClose = () => setOpen(null);
+  const items: RowMenuItem[] = [
+    ...(cls ? [{ label: "Edit class", onSelect: () => setOpen("edit") }] : []),
+    ...(level
+      ? [
+          { label: "Add class", onSelect: () => setOpen("add") },
+          { label: "Rename level", onSelect: () => setOpen("rename") },
+        ]
+      : []),
+    ...(cls
+      ? [
+          {
+            label: cls.archived ? "Restore class" : "Archive class",
+            danger: !cls.archived,
+            onSelect: () => setOpen("status"),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <>
+      <RowMenu label={label} items={items} />
+      {level && open === "add" && (
+        <AddClassDialog
+          action={level.addClass}
+          levels={levels}
+          campuses={campuses}
+          teachers={teachers}
+          levelId={level.id}
+          onClose={onClose}
+        />
+      )}
+      {level && open === "rename" && (
+        <RenameLevelDialog action={level.rename} name={level.name} onClose={onClose} />
+      )}
+      {cls && open === "edit" && (
+        <EditClassDialog
+          action={cls.update}
+          name={cls.name}
+          teacherId={cls.teacherId}
+          teachers={teachers}
+          onClose={onClose}
+        />
+      )}
+      {cls && open === "status" && (
+        <ClassStatusDialog action={cls.setStatus} name={cls.name} archived={cls.archived} onClose={onClose} />
+      )}
+    </>
   );
 }

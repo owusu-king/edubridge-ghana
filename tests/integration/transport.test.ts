@@ -212,7 +212,7 @@ describe("transport routes and fares (TRN-01, TRN-02)", () => {
     );
     await expect(
       setStudentFeeOption(conn.app, s.bursar, ama, { feeItemId: item, takes: true }),
-    ).rejects.toThrow("charged from the student's route");
+    ).rejects.toThrow("charged from the route");
 
     // Billing the term charges each rider their fare, and nobody else.
     await billTerm(conn.app, s.bursar, s.termId);
@@ -416,7 +416,7 @@ describe("trips without a connection, and putting mistakes right (TRN-05 to TRN-
     );
     await expect(
       yesterday.board(randomUUID(), esi, at("06:40"), at("06:40", addDays(YESTERDAY, 3))),
-    ).rejects.toThrow("more than two days ago");
+    ).rejects.toThrow("over two days ago");
     await expect(yesterday.board(randomUUID(), esi, at("06:40", TODAY), at("06:40", TODAY))).rejects.toThrow(
       "a different day",
     );
@@ -523,7 +523,7 @@ describe("trips without a connection, and putting mistakes right (TRN-05 to TRN-
     ]);
   });
 
-  it("tells the office once about a trip not finished in time, and shows it on the Command Center", async () => {
+  it("tells the office once about a trip not finished in time, and shows it on Home", async () => {
     const { s, kwame, ama, route } = await busy();
     // The Head teacher and the teacher have notifications on; only the Head teacher manages transport.
     for (const member of [s.head, s.teacher]) {

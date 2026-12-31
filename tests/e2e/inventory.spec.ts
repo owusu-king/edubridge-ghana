@@ -16,7 +16,7 @@ test.describe("the accountant", () => {
 
   test("adds a stock item, receives and issues it, and asks to buy more", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/inventory`);
-    await page.getByRole("button", { name: "Add an item" }).click();
+    await page.getByRole("button", { name: "Add item" }).click();
     const add = page.getByRole("dialog", { name: "Add a stock item" });
     await add.getByLabel("Name").fill(item);
     await add.getByLabel("Unit").fill("ream");
@@ -45,7 +45,7 @@ test.describe("the accountant", () => {
     await expect(page.getByText("Low: order more")).toBeVisible();
 
     await page.goto(`${SCHOOL.path}/inventory/purchases`);
-    await page.getByRole("button", { name: "Request a purchase" }).click();
+    await page.getByRole("button", { name: "Request purchase" }).click();
     const request = page.getByRole("dialog", { name: "Request a purchase" });
     await request.getByLabel("What it is for").fill(purchase);
     await request.getByLabel("Item 1").fill("A4 paper");
@@ -59,7 +59,7 @@ test.describe("the accountant", () => {
     await expect(request).toBeHidden();
     const row = page.getByRole("row").filter({ hasText: purchase });
     await expect(row.getByText("Waiting for approval")).toBeVisible();
-    await expect(row.getByText("GH₵900.00")).toBeVisible();
+    await expect(row.getByText("GH₵900.00").filter({ visible: true })).toBeVisible();
   });
 });
 
@@ -82,7 +82,7 @@ test("the Proprietor cannot approve their own request, and cancels it", async ({
   const own = `New printer ${marker}`;
   await signIn(page, "owner@example.test", `${adenta}/inventory/purchases`);
   await page.goto(`${adenta}/inventory/purchases`);
-  await page.getByRole("button", { name: "Request a purchase" }).click();
+  await page.getByRole("button", { name: "Request purchase" }).click();
   const request = page.getByRole("dialog", { name: "Request a purchase" });
   await request.getByLabel("What it is for").fill(own);
   await request.getByLabel("Item 1").fill("Laser printer");
@@ -90,7 +90,7 @@ test("the Proprietor cannot approve their own request, and cancels it", async ({
   await request.getByRole("button", { name: "Send for approval" }).click();
   await expect(request).toBeHidden();
   await page.getByRole("link", { name: new RegExp(own) }).click();
-  await expect(page.getByText("This is your own request: someone else must decide on it.")).toBeVisible();
+  await expect(page.getByText("Your own request: someone else must decide.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel request" }).click();
   const cancel = page.getByRole("dialog", { name: /^Cancel PR/ });
@@ -102,8 +102,8 @@ test("the Proprietor cannot approve their own request, and cancels it", async ({
 test("a teacher reports a repair and the head teacher closes it", async ({ page, browser }) => {
   await signIn(page, "teacher@example.test", `${SCHOOL.path}/inventory/maintenance`);
   await page.goto(`${SCHOOL.path}/inventory/maintenance`);
-  await page.getByRole("button", { name: "Report something" }).click();
-  const report = page.getByRole("dialog", { name: "Report something that needs fixing" });
+  await page.getByRole("button", { name: "Report fault" }).click();
+  const report = page.getByRole("dialog", { name: "Report a fault" });
   await report.getByLabel("What needs fixing").fill(repair);
   await report.getByLabel(/Where/).fill("Basic 4A");
   await report.getByLabel("How urgent").selectOption({ label: "Urgent" });

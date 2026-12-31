@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { SCHOOL, chooseFrom, signIn } from "./helpers";
 
 test("an administrator imports students from a spreadsheet", async ({ page }) => {
   const tag = randomUUID().slice(0, 6).toUpperCase();
@@ -13,7 +13,7 @@ test("an administrator imports students from a spreadsheet", async ({ page }) =>
 
   await signIn(page, "admin@example.test");
   await page.goto(`${SCHOOL.path}/students`);
-  await page.getByRole("link", { name: "Import", exact: true }).click();
+  await chooseFrom(page, "More", "Import");
   await expect(page.getByRole("heading", { level: 1, name: "Import students" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Download template" })).toHaveAttribute(
     "href",
@@ -32,14 +32,13 @@ test("an administrator imports students from a spreadsheet", async ({ page }) =>
   await expect(page.getByText("2 of 3 rows are ready to import.")).toBeVisible();
   const problems = page.getByRole("table", { name: "Rows with problems" });
   await expect(problems.getByRole("row", { name: /4 Sex/ })).toBeVisible();
-  await expect(problems.getByText("There is no class called “Basic 99”.", { exact: false })).toBeVisible();
+  await expect(problems.getByText("No class called “Basic 99”.", { exact: false })).toBeVisible();
 
   await page.getByRole("button", { name: "Import 2 students" }).click();
-  await expect(page.getByText("2 students imported. 1 row was left out.")).toBeVisible();
+  await expect(page.getByText("2 students imported. 1 row was skipped.")).toBeVisible();
   await page.getByRole("link", { name: "View students" }).click();
 
   await page.getByRole("searchbox", { name: "Search by name or admission number" }).fill(`Import${tag}`);
-  await page.getByRole("button", { name: "Search" }).click();
   await expect(
     page.getByRole("row", { name: new RegExp(`Efua Import${tag}.*Basic 4B.*Araba Import`) }),
   ).toBeVisible();

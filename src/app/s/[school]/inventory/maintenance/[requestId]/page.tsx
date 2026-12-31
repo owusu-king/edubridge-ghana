@@ -1,8 +1,7 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { PageHeader, Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getMaintenance } from "@/server/inventory/maintenance";
@@ -31,36 +30,36 @@ export default async function MaintenanceRequestPage({
   const canUpdate = allowed(ctx, "maintenance.manage") && MAINTENANCE_NEXT[r.status].length > 0;
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "inventory/maintenance") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Maintenance
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">
-            {r.reference} · {r.title}
-          </h2>
-          <p className="mt-1 text-base text-ink-2">
-            {[r.location, r.asset, `${PRIORITY_LABELS[r.priority]} urgency`].filter(Boolean).join(" · ")}
-          </p>
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "inventory/maintenance"), label: "Maintenance" }}
+        title={`${r.reference} · ${r.title}`}
+        status={
           <StatusText
             tone={r.status === "done" ? "positive" : r.status === "cancelled" ? "neutral" : "caution"}
           >
             {MAINTENANCE_STATUS_LABELS[r.status]}
             {r.assignedTo ? `, with ${r.assignedTo}` : ""}
           </StatusText>
-        </div>
-        {canUpdate && (
-          <MaintenanceUpdateDialog
-            action={updateMaintenanceAction.bind(null, slug, r.id)}
-            status={r.status}
-            assignedTo={r.assignedTo}
-          />
-        )}
-      </div>
+        }
+        description={[
+          r.location,
+          r.asset,
+          r.priority === "urgent" ? "Urgent" : `${PRIORITY_LABELS[r.priority]} urgency`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          canUpdate && (
+            <MaintenanceUpdateDialog
+              action={updateMaintenanceAction.bind(null, slug, r.id)}
+              status={r.status}
+              assignedTo={r.assignedTo}
+            />
+          )
+        }
+      />
 
       {r.description && <p className="max-w-2xl text-base text-ink-2">{r.description}</p>}
 

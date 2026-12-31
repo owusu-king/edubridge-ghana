@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn, openSidebar } from "./helpers";
+import { SCHOOL, signIn, sidebarLabels } from "./helpers";
 
 /** The latest weekday on or before today, as YYYY-MM-DD (leave counts working days only). */
 function lastWeekday(): string {
@@ -32,6 +32,7 @@ test("the head teacher keeps a staff record, records leave, and sees it on staff
   await expect(page.getByText(/^S\d{4}/)).toBeVisible();
 
   // Sick leave recorded by the head teacher is approved as recorded.
+  await page.getByRole("navigation", { name: "Staff member" }).getByRole("link", { name: "Leave" }).click();
   await page.getByRole("button", { name: "Record leave" }).click();
   const leave = page.getByRole("dialog", { name: "Record leave" });
   await leave.getByLabel("Leave").selectOption({ label: "Sick leave" });
@@ -51,9 +52,9 @@ test("the head teacher keeps a staff record, records leave, and sees it on staff
 test("a teacher asks for leave from the Leave page, and cannot open staff records", async ({ page }) => {
   await signIn(page, "teacher@example.test", SCHOOL.path);
   await page.goto(SCHOOL.path);
-  const nav = await openSidebar(page);
-  await expect(nav.getByRole("link", { name: "Leave" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Staff" })).toHaveCount(0);
+  const sidebar = await sidebarLabels(page);
+  expect(sidebar).toContain("Leave");
+  expect(sidebar).not.toContain("Staff");
   await page.goto(`${SCHOOL.path}/staff`);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.goto(`${SCHOOL.path}/leave`);

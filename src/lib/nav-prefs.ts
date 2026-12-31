@@ -1,32 +1,27 @@
 /**
- * The person's sidebar choices on this device (2026-12-01): sections they opened or closed themselves, and whether
- * the sidebar is narrowed to icons. Kept in a cookie so the server renders the sidebar as they left it (no jump on
- * load). Sections they never touched follow their role's defaults (`defaultOpenSections`).
+ * The person's sidebar choices on this device (2026-12-01): whether the sidebar is narrowed to icons, and whether the
+ * search bar is shown. Kept in a cookie so the server renders the sidebar as they left it (no jump on load).
  */
 export const NAV_COOKIE = "eb_nav";
 
 export interface NavPrefs {
-  /** Sections opened by hand. */
-  open: string[];
-  /** Sections closed by hand. */
-  closed: string[];
   /** The sidebar shows icons only. */
   rail: boolean;
+  /** The search bar stands at the foot of the page. */
+  search: boolean;
 }
 
-export const NO_NAV_PREFS: NavPrefs = { open: [], closed: [], rail: false };
-
-const names = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === "string" && /^[A-Za-z ]{1,30}$/.test(v)).slice(0, 12)
-    : [];
+export const NO_NAV_PREFS: NavPrefs = { rail: false, search: false };
 
 /** The cookie's value, or no choices for anything missing or unexpected. */
 export function parseNavPrefs(raw: string | undefined | null): NavPrefs {
   if (!raw) return NO_NAV_PREFS;
   try {
     const value = JSON.parse(decodeURIComponent(raw)) as Record<string, unknown>;
-    return { open: names(value.open), closed: names(value.closed), rail: value.rail === true };
+    return {
+      rail: value.rail === true,
+      search: value.search === true,
+    };
   } catch {
     return NO_NAV_PREFS;
   }
@@ -43,21 +38,4 @@ export function saveNavPrefs(prefs: NavPrefs): void {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   const value = encodeURIComponent(JSON.stringify(prefs));
   document.cookie = `${NAV_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-}
-
-/** Whether a section starts open: the person's own choice, else the default. */
-export function sectionOpen(prefs: NavPrefs, section: string, byDefault: boolean): boolean {
-  if (prefs.open.includes(section)) return true;
-  if (prefs.closed.includes(section)) return false;
-  return byDefault;
-}
-
-/** The choices after opening or closing one section by hand. */
-export function withSection(prefs: NavPrefs, section: string, open: boolean): NavPrefs {
-  const without = (list: string[]) => list.filter((s) => s !== section);
-  return {
-    ...prefs,
-    open: open ? [...without(prefs.open), section] : without(prefs.open),
-    closed: open ? without(prefs.closed) : [...without(prefs.closed), section],
-  };
 }

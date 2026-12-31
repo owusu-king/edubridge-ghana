@@ -31,7 +31,7 @@ export function ProfileForm({ action, defaults, timezones }: Props) {
       </Field>
       <Field
         label="Time zone"
-        description="Used for dates, attendance and reports."
+        description="For dates, attendance and reports."
         error={state.fieldErrors?.timezone}
       >
         {(props) => (
@@ -44,11 +44,9 @@ export function ProfileForm({ action, defaults, timezones }: Props) {
           </Select>
         )}
       </Field>
-      <div className="flex justify-end border-t border-line pt-5">
-        <Button type="submit" pending={pending}>
-          Save changes
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save changes
+      </Button>
     </form>
   );
 }

@@ -32,6 +32,6 @@ export async function endSupportAccessAction(slug: string, _prev: FormState): Pr
   revalidatePath(schoolPath(slug), "layout");
   return {
     status: "success",
-    message: "Support access ended. EduBridge support can no longer open the school.",
+    message: "Support access ended.",
   };
 }

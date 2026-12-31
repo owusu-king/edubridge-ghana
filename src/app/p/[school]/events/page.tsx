@@ -86,7 +86,7 @@ export default async function ParentEventsPage({ params }: { params: Promise<{ s
       )}
 
       {items.length === 0 ? (
-        <p className="text-base text-ink-2">Nothing on the school calendar for your children yet.</p>
+        <p className="text-base text-ink-2">Nothing for your children yet.</p>
       ) : (
         [...months.entries()].map(([key, month]) => (
           <section key={key} aria-labelledby={`month-${key}`} className="space-y-2">

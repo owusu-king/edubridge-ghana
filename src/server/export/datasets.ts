@@ -77,18 +77,17 @@ import type { TenantContext } from "../tenancy/service";
 export const DATASETS = {
   students: {
     name: "Students",
-    description: "Every student: admission number, names, sex, date of birth, status and this term's class.",
+    description: "Admission number, names, sex, date of birth, status and class.",
     permission: "data.export",
   },
   guardians: {
     name: "Guardians",
-    description: "Each student's guardians, with phone, email, relationship and the primary contact.",
+    description: "Phone, email, relationship and primary contact.",
     permission: "data.export",
   },
   student_cards: {
     name: "Student ID cards",
-    description:
-      "Every card issued: student, when and by whom, first printed, and when and why it was blocked.",
+    description: "Student, issued, printed and blocked.",
     permission: "data.export",
   },
   classes: {
@@ -98,12 +97,12 @@ export const DATASETS = {
   },
   fee_ledger: {
     name: "Fee accounts",
-    description: "Every entry on every fee account: charges, discounts, payments, adjustments and reversals.",
+    description: "Charges, discounts, payments, adjustments and reversals.",
     permission: "fees.export",
   },
   payments: {
     name: "Payments and receipts",
-    description: "Every receipt issued, with method, reference and payer, including voided ones.",
+    description: "Method, reference and payer, with voided ones.",
     permission: "fees.export",
   },
   balances: {
@@ -118,12 +117,12 @@ export const DATASETS = {
   },
   lesson_attendance: {
     name: "Lesson attendance",
-    description: "Every lesson register mark: day, period, class, subject, student, status and reason.",
+    description: "Day, period, class, subject, student, status and reason.",
     permission: "data.export",
   },
   timetables: {
     name: "Timetables",
-    description: "Every class's lessons by term: day, period, times, subject and teacher.",
+    description: "Day, period, times, subject and teacher, by term.",
     permission: "data.export",
   },
   marks: {
@@ -133,101 +132,87 @@ export const DATASETS = {
   },
   applications: {
     name: "Applications",
-    description:
-      "Every inquiry and application: stage, source, child, level, starting term and parent (removed details stay removed).",
+    description: "Stage, source, child, level, term and parent.",
     permission: "data.export",
   },
   events: {
     name: "Events",
-    description: "Every school event: dates, times, place, who it was for, reminders and cancellations.",
+    description: "Dates, times, place, audience, reminders and cancellations.",
     permission: "data.export",
   },
   consent_answers: {
     name: "Consent answers",
-    description:
-      "Every answer to every consent form, including changed answers: child, answer, note, guardian, how and when.",
+    description: "Child, answer, note, guardian and time, with changed answers.",
     permission: "data.export",
   },
   visitors: {
     name: "Visitor log",
-    description: "Every visitor: name, phone, organisation, purpose, who they visited, campus, in and out.",
+    description: "Name, phone, organisation, purpose, host, campus, in and out.",
     permission: "data.export",
   },
   pickups: {
     name: "Pickups",
-    description:
-      "Every child released or refused at collection: who came, who recorded it, and cancellations.",
+    description: "Released or refused: who came, who recorded it, and cancellations.",
     permission: "data.export",
   },
   collectors: {
     name: "Collectors",
-    description:
-      "Everyone other than a guardian named as allowed to collect a child, with last day and when ended.",
+    description: "Allowed collectors other than guardians, with end dates.",
     permission: "data.export",
   },
   transport: {
     name: "Transport",
-    description:
-      "Who rode which route and stop each term, both ways or one way, including assignments that ended.",
+    description: "Route, stop and direction by term, with ended ones.",
     permission: "data.export",
   },
   transport_trips: {
     name: "Bus trips",
-    description:
-      "Every child marked on a bus: route, day, morning or afternoon, when they got on and off, marks cancelled, and when the trip was finished.",
+    description: "Route, day, times on and off, cancelled marks and when the trip was finished.",
     permission: "data.export",
   },
   stock: {
     name: "Stock movements",
-    description:
-      "Every item received, issued or counted, with the supplier, cost, who it went to and who recorded it.",
+    description: "Received, issued or counted, with supplier, cost and who.",
     permission: "data.export",
   },
   assets: {
     name: "Asset register",
-    description:
-      "Every asset with its tag, location, custodian, condition, cost, and when and why it was disposed of.",
+    description: "Tag, location, custodian, condition, cost and disposal.",
     permission: "data.export",
   },
   purchases: {
     name: "Purchase requests",
-    description:
-      "Every line of every purchase request: status, who asked and decided, prices and what arrived.",
+    description: "Every line: status, who asked and decided, prices and arrivals.",
     permission: "data.export",
   },
   maintenance: {
     name: "Maintenance requests",
-    description:
-      "Every maintenance request: what, where, how urgent, status, who it is with and who reported it.",
+    description: "What, where, urgency, status and people.",
     permission: "data.export",
   },
   library_catalogue: {
     name: "Library catalogue",
-    description:
-      "Every copy of every book: number, title, author, ISBN, shelf, and when and why it was withdrawn.",
+    description: "Number, title, author, ISBN, shelf and withdrawal.",
     permission: "data.export",
   },
   library_loans: {
     name: "Library loans",
-    description:
-      "Every loan: book, borrower, due date, renewals, when returned or lost, and any fine charged.",
+    description: "Book, borrower, due date, renewals, return and fine.",
     permission: "data.export",
   },
   boarding: {
     name: "Boarders",
-    description:
-      "Who slept in which house, room and bed each term, including moves and placements that ended.",
+    description: "House, room and bed by term, with moves.",
     permission: "data.export",
   },
   exeats: {
     name: "Exeats",
-    description:
-      "Every boarder signed out and back in: why, who collected them, when due back and when back.",
+    description: "Reason, collector, due back and returned.",
     permission: "data.export",
   },
   audit_log: {
     name: "Audit log",
-    description: "Every recorded change: when, who, what and the details kept with it.",
+    description: "When, who, what and details.",
     permission: "data.export",
   },
 } as const satisfies Record<string, { name: string; description: string; permission: Permission }>;
@@ -1366,7 +1351,7 @@ export async function exportDataset(
   if (ctx.campusIds !== null)
     throw new DomainError(
       "campus_restricted",
-      "Exports cover the whole school. Ask a colleague with access to every campus.",
+      "Exports need access to every campus. Ask a colleague who has it.",
     );
   return withTenant(
     database,

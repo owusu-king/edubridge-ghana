@@ -259,8 +259,8 @@ async function assertNoPromptWaiting(tx: Transaction, tenantId: string, studentI
     throw new DomainError(
       "prompt_pending",
       studentIds.length > 1
-        ? "A Mobile Money prompt for one of these children is still waiting. Check its status before sending another."
-        : "A Mobile Money prompt for this student is still waiting. Check its status before sending another.",
+        ? "A prompt for one of these children is still waiting. Check it before sending another."
+        : "A prompt for this student is still waiting. Check it before sending another.",
     );
 }
 
@@ -346,7 +346,7 @@ async function sendPrompt(
       if (winner) return replay(winner, data);
       throw new DomainError(
         "prompt_pending",
-        "A Mobile Money prompt for this student is still waiting. Check its status before sending another.",
+        "A prompt for this student is still waiting. Check it before sending another.",
       );
     }
     throw error;
@@ -726,7 +726,7 @@ export async function checkMobileMoneyRequest(
   if (!provider)
     throw new DomainError(
       "provider_unavailable",
-      "This prompt was sent through a provider that is no longer set up. If the money arrived, record the payment by hand.",
+      "This prompt's provider is no longer set up. If the money arrived, record it by hand.",
     );
   try {
     return await settleRequest(database, actorOf(ctx), request, provider, deps.now ?? new Date());

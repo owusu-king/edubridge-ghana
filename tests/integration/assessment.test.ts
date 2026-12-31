@@ -213,7 +213,7 @@ describe("score entry", () => {
         components: [{ ...scheme.components[1]!, weight: 100 }],
         showPositions: false,
       }),
-    ).rejects.toThrow(/Class score already has scores/);
+    ).rejects.toThrow(/Class score has scores this term/);
     await expect(
       saveAssessmentScheme(conn.app, s.owner, s.termId, {
         components: [scheme.components[0]!, { ...scheme.components[1]!, outOf: 80 }],

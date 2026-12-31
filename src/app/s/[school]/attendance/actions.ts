@@ -22,6 +22,6 @@ export async function syncRegisterAction(slug: string, payload: unknown): Promis
     revalidatePath(schoolPath(slug, "assessment"), "layout");
     return { ok: true, result };
   } catch (error) {
-    return { ok: false, message: toFormError(error).message ?? "This register could not be saved." };
+    return { ok: false, message: toFormError(error).message ?? "Register not saved." };
   }
 }

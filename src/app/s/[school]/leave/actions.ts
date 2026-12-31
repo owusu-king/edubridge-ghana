@@ -23,7 +23,7 @@ export async function requestLeaveAction(
       reason: formData.get("reason"),
     });
     revalidatePath(schoolPath(slug, "leave"));
-    return { status: "success", message: `Asked for ${days} working ${days === 1 ? "day" : "days"}.` };
+    return { status: "success", message: `Requested ${days} working ${days === 1 ? "day" : "days"}.` };
   } catch (error) {
     return toFormError(error, formData);
   }

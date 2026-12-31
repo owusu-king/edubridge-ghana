@@ -2,9 +2,9 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Check } from "lucide-react";
-import { TermPicker } from "@/components/term-picker";
+import { ScopePicker } from "@/components/overview/scope-picker";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listFinanceChecks, termCheckedToday, type FinanceFlag } from "@/server/forecasting/checks";
@@ -53,7 +53,7 @@ export default async function FinanceChecksPage({
         <EmptyState
           icon={<CalendarDays />}
           title="No terms yet"
-          description="Set up the academic year and its terms in Settings, Calendar; checks run over a term and the holiday after it."
+          description="Set up terms in Settings, Calendar first."
         />
       </Section>
     );
@@ -65,72 +65,88 @@ export default async function FinanceChecksPage({
       ? `${label}, starts on ${formatCalendarDate(from)}.`
       : `${label}: ${formatCalendarDate(from)} to ${formatCalendarDate(to)}${to > endsOn ? ", with the holiday after the term" : ""}.`;
 
+  const rules = FINANCE_CHECK_RULES.filter(
+    (rule) => rule !== "period_reopened" || ctx.campusIds === null,
+  ).map((rule) => {
+    const flags = checks.flags.filter((f) => f.rule === rule);
+    const unreviewed = flags.filter((f) => !f.review);
+    return {
+      rule,
+      ...FINANCE_CHECK_LABELS[rule],
+      total: flags.length,
+      open: unreviewed.length,
+      shown: [...unreviewed, ...flags.filter((f) => f.review)].slice(0, FLAGS_SHOWN),
+    };
+  });
+  // Those with something to look at first, then those already reviewed; the clean ones share one short list.
+  const found = rules.filter((r) => r.total > 0).sort((a, b) => Number(b.open > 0) - Number(a.open > 0));
+  const clean = rules.filter((r) => r.total === 0);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {terms.length > 1 && (
-        <div className="flex justify-end">
-          <TermPicker terms={terms} termId={term.id} />
-        </div>
+        <PageBar>
+          <ScopePicker
+            action={schoolPath(slug, "fees/checks")}
+            terms={terms}
+            termId={term.id}
+            campuses={[]}
+            campusId={null}
+          />
+        </PageBar>
       )}
       <Section
+        plain
         title="Finance checks"
-        description={`${days} Rules that point out what someone should look at; a flag is not an accusation. ${
-          waiting === 0
-            ? "Nothing is waiting for a review."
-            : `${waiting} ${waiting === 1 ? "flag is" : "flags are"} waiting for a review.`
-        }`}
+        description={`${days} A flag is worth a look, not an accusation. ${waiting === 0 ? "Nothing to review." : `${waiting} to review.`}`}
       >
-        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-          {FINANCE_CHECK_RULES.filter((rule) => rule !== "period_reopened" || ctx.campusIds === null).map(
-            (rule) => {
-              const flags = checks.flags.filter((f) => f.rule === rule);
-              const label = FINANCE_CHECK_LABELS[rule];
-              const open = flags.filter((f) => !f.review).length;
-              const shown = [...flags.filter((f) => !f.review), ...flags.filter((f) => f.review)].slice(
-                0,
-                FLAGS_SHOWN,
-              );
-              return (
-                <section key={rule} aria-labelledby={`rule-${rule}`} className="space-y-3 px-4 py-5 sm:px-6">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h2 id={`rule-${rule}`} className="text-md font-semibold text-ink">
-                      {label.title}
-                    </h2>
-                    {flags.length > 0 &&
-                      (open > 0 ? (
-                        <Badge tone="caution">{open} to look at</Badge>
-                      ) : (
-                        <Badge>{flags.length} reviewed</Badge>
-                      ))}
-                  </div>
-                  <p className="text-sm text-ink-2">{label.why}</p>
-                  {flags.length === 0 ? (
-                    <p className="flex items-center gap-1.5 text-sm text-ink-3">
-                      <Check aria-hidden="true" className="size-3.5 text-positive" />
-                      Nothing found.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-line border-y border-line">
-                      {shown.map((flag) => (
-                        <FlagRow
-                          key={flag.key}
-                          flag={flag}
-                          slug={slug}
-                          termId={term.id}
-                          timeZone={ctx.tenant.timezone}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                  {flags.length > shown.length && (
-                    <p className="text-sm text-ink-3">
-                      The first {shown.length} of {flags.length.toLocaleString("en-GB")} are shown, those
-                      waiting for a review first; the rest appear here as these are reviewed.
-                    </p>
-                  )}
-                </section>
-              );
-            },
+        <div className="space-y-6">
+          {found.map((r) => (
+            <Section
+              level={3}
+              key={r.rule}
+              title={r.title}
+              description={r.why}
+              aside={
+                r.open > 0 ? (
+                  <Badge tone="caution">{r.open} to look at</Badge>
+                ) : (
+                  <Badge>{r.total} reviewed</Badge>
+                )
+              }
+            >
+              <ul className="divide-y divide-line border-y border-line">
+                {r.shown.map((flag) => (
+                  <FlagRow
+                    key={flag.key}
+                    flag={flag}
+                    slug={slug}
+                    termId={term.id}
+                    timeZone={ctx.tenant.timezone}
+                  />
+                ))}
+              </ul>
+              {r.total > r.shown.length && (
+                <p className="text-sm text-ink-3">
+                  Showing {r.shown.length} of {r.total.toLocaleString("en-GB")}, unreviewed first.
+                </p>
+              )}
+            </Section>
+          ))}
+          {clean.length > 0 && (
+            <Section level={3} title="Nothing found">
+              <ul className="divide-y divide-line border-y border-line">
+                {clean.map((r) => (
+                  <li key={r.rule} className="flex gap-3 py-3">
+                    <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-positive" />
+                    <div className="min-w-0">
+                      <p className="text-base font-medium text-ink">{r.title}</p>
+                      <p className="text-sm text-ink-3">{r.why}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Section>
           )}
         </div>
       </Section>

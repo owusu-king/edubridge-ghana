@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { getSchoolBilling } from "@/server/billing/subscriptions";
 import { db } from "@/server/db/client";
@@ -24,13 +23,12 @@ export default async function MessageSettingsPage({ params }: { params: Promise<
   ]);
   const price = billing?.plan.smsPricePesewas;
   return (
-    <Section
-      title="Messages to families"
-      description="SMS the school sends on its own. Announcements are sent from Announcements; absence SMS are set under Attendance."
-    >
-      {ctx.tenant.isDemo && (
-        <p className="text-sm text-ink-3">This is a demo school: messages are recorded but never sent.</p>
-      )}
+    <div className="space-y-4">
+      <p className="text-sm text-ink-3">
+        {ctx.tenant.isDemo
+          ? "Demo school: messages are never sent."
+          : "Automatic SMS to families. Absence SMS are under Attendance."}
+      </p>
       <MessageSettingsForm
         currency={ctx.tenant.currencyCode}
         action={saveMessageSettingsAction.bind(null, ctx.tenant.slug)}
@@ -49,6 +47,6 @@ export default async function MessageSettingsPage({ params }: { params: Promise<
           autoReminderMin: minorToInput(prefs.autoReminderMinPesewas, ctx.tenant.currencyCode),
         }}
       />
-    </Section>
+    </div>
   );
 }

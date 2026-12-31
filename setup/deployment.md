@@ -101,8 +101,8 @@ worker refuse to start with any of them on a public `APP_URL`, and also without 
    at the next sign-in. Platform access is never granted from inside the app.
 2. **Admin → Schools → New school:** school name, address (e.g. `kpone-ridge`), start date, plan name, campus and
    student limits, Proprietor's email → **Create school**. Send the Proprietor the invitation link it shows.
-3. The Proprietor accepts, sets a password and two-step verification, and follows **Continue setup** on the
-   Command Center (calendar, classes, fees, staff, students). Staff are invited from **Members**.
+3. The Proprietor accepts, sets a password and two-step verification, and follows **Continue setup** on
+   Home (calendar, classes, fees, staff, students). Staff are invited from **Members**.
 
 ## 8. Optional services
 

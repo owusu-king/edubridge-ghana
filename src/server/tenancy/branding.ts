@@ -68,7 +68,7 @@ export async function saveBrandColor(database: Database, ctx: TenantContext, inp
   if (brandColor && !isAccessibleAccent(brandColor))
     throw new DomainError(
       "colour_contrast",
-      "This colour is too light for white text to be readable on it. Choose a darker shade.",
+      "Too light for white text. Choose a darker shade.",
       "brandColor",
     );
   await withTenant(database, scope(ctx), async (tx) => {

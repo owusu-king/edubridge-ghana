@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
+import { Views } from "@/components/ui/tabs";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -15,34 +16,54 @@ import { monthLabel } from "@/lib/plan";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { preparePayrollAction } from "./actions";
-import { PrepareForm } from "./payroll-controls";
+import { PrepareDialog } from "./payroll-controls";
 
 export const metadata: Metadata = { title: "Payroll" };
 
 /** Each month's payroll (PRL-02), and the signed-in member's own payslips (PRL-03). */
-export default async function PayrollPage({ params }: { params: Promise<{ school: string }> }) {
-  const { school } = await params;
+export default async function PayrollPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   const staffView = allowed(ctx, "payroll.view");
   if (!staffView && !allowed(ctx, "payroll.own")) notFound();
   const slug = ctx.tenant.slug;
   const money = moneyFormatter(ctx.tenant.currencyCode);
-  const [runs, mine] = await Promise.all([
-    staffView ? listPayrollRuns(db(), ctx) : null,
-    allowed(ctx, "payroll.own") ? listMyPayslips(db(), ctx) : null,
-  ]);
+  const mine = allowed(ctx, "payroll.own") ? await listMyPayslips(db(), ctx) : null;
+  // Finance staff who are paid here too have both views; everyone else has their own payslips only.
+  const both = staffView && !!mine?.payslips.length;
+  const own = !staffView || (both && search.view === "mine");
+  const runs = own ? null : await listPayrollRuns(db(), ctx);
+  const path = schoolPath(slug, "payroll");
   const slipHref = (id: string) => `${schoolPath(slug, "payroll/payslips")}/${id}`;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      {both && (
+        <PageBar>
+          <Views
+            label="Payroll"
+            current={own ? "mine" : "months"}
+            views={[
+              { id: "months", label: "Months", href: path },
+              { id: "mine", label: "Your payslips", href: `${path}?view=mine` },
+            ]}
+          />
+        </PageBar>
+      )}
       {runs && (
         <Section
           title="Months"
-          description="A month is prepared as a draft from the salaries in force, checked, then approved by the Proprietor. Approved months never change; corrections go into a later month as adjustments."
+          description="Approved months never change; adjust a later month."
           aside={
             allowed(ctx, "payroll.manage") &&
             ctx.campusIds === null && (
-              <PrepareForm
+              <PrepareDialog
                 action={preparePayrollAction.bind(null, slug)}
                 month={todayIn(ctx.tenant.timezone).slice(0, 7)}
               />
@@ -53,7 +74,7 @@ export default async function PayrollPage({ params }: { params: Promise<{ school
             <EmptyState
               icon={<Banknote />}
               title="No payroll yet"
-              description="Set the components and each person's salary first, then prepare a month."
+              description="Set components and salaries first."
             />
           ) : (
             <TableFrame>
@@ -63,7 +84,9 @@ export default async function PayrollPage({ params }: { params: Promise<{ school
                   <tr>
                     <TH>Month</TH>
                     <TH>Status</TH>
-                    <TH numeric>People</TH>
+                    <TH numeric className="hidden sm:table-cell">
+                      People
+                    </TH>
                     <TH numeric className="hidden sm:table-cell">
                       Gross
                     </TH>
@@ -89,7 +112,9 @@ export default async function PayrollPage({ params }: { params: Promise<{ school
                           {PAYROLL_STATUS_LABELS[r.status]}
                         </StatusText>
                       </TD>
-                      <TD numeric>{r.totals.people}</TD>
+                      <TD numeric className="hidden sm:table-cell">
+                        {r.totals.people}
+                      </TD>
                       <TD numeric className="hidden sm:table-cell">
                         {money(r.totals.gross)}
                       </TD>
@@ -106,12 +131,11 @@ export default async function PayrollPage({ params }: { params: Promise<{ school
         </Section>
       )}
 
-      {mine && (mine.payslips.length > 0 || !staffView) && (
+      {own && mine && (
         <Section title="Your payslips">
           {!mine.hasStaffRecord ? (
             <p className="text-base text-ink-3">
-              You have no staff record at {ctx.tenant.name} yet. Ask the office to add one and link it to your
-              account.
+              You have no staff record at {ctx.tenant.name}. Ask the office to add and link one.
             </p>
           ) : mine.payslips.length === 0 ? (
             <p className="text-base text-ink-3">No approved payslips yet.</p>

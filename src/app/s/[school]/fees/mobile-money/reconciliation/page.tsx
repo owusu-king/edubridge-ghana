@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -12,6 +12,7 @@ import { formatCalendarDate, formatDateTime } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 import { reviewDifferenceAction } from "../../finance-actions";
+import { MobileMoneyViews } from "../request-views";
 import { ReviewDialog } from "../review-dialog";
 
 export const metadata: Metadata = { title: "Fees · Reconciliation" };
@@ -39,23 +40,24 @@ export default async function ReconciliationPage({ params }: { params: Promise<{
   const tz = ctx.tenant.timezone;
 
   return (
-    <div className="space-y-8">
-      <p className="max-w-2xl text-base text-ink-2">
-        Every morning after 02:00, the previous day&apos;s Mobile Money prompts are checked again with the
-        provider and compared with the receipts EduBridge issued. Anything that does not match is listed here.
-        Check the school&apos;s Mobile Money statement, put it right (record the payment, void a receipt or
-        refund the family), then mark it reviewed with what you did.
-      </p>
+    <div className="space-y-6">
+      <PageBar>
+        <MobileMoneyViews slug={slug} current="reconciliation" differences={open.length} />
+      </PageBar>
 
-      <Section title={open.length ? `To review (${open.length})` : "To review"}>
+      <Section
+        title="Differences"
+        description="Checked daily after 02:00 against the provider's records."
+        help="For each difference, check the school's statement, record the payment, void the receipt or refund the family, then mark it reviewed."
+      >
         {items.length === 0 ? (
           <EmptyState
             icon={<Scale />}
             title="No differences"
             description={
               runs.length
-                ? "Every checked payment matched the provider's records."
-                : "The first check runs tomorrow morning, after a day with Mobile Money payments."
+                ? "Every payment matches the provider's records."
+                : "The first check runs the morning after a Mobile Money payment."
             }
           />
         ) : (
@@ -79,7 +81,7 @@ export default async function ReconciliationPage({ params }: { params: Promise<{
                     <TD className="whitespace-nowrap">{formatCalendarDate(i.runDate)}</TD>
                     <TD>
                       <Link
-                        href={schoolPath(slug, `students/${i.studentId}`) as Route}
+                        href={schoolPath(slug, `students/${i.studentId}?view=fees`) as Route}
                         className="font-medium text-ink hover:underline"
                       >
                         {i.studentName}

@@ -4,8 +4,10 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { FormMessage } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { DateInput, DateTimeInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { APPLICATION_SOURCE_LABELS, APPLICATION_SOURCES } from "@/lib/admissions";
 import type { FormState } from "@/web/forms";
@@ -79,7 +81,7 @@ function ApplicantFields({
         )}
       </Field>
       <Field label="Date of birth" optional error={errors.dateOfBirth}>
-        {(p) => <Input {...p} name="dateOfBirth" type="date" defaultValue={v("dateOfBirth")} />}
+        {(p) => <DateInput birthday {...p} name="dateOfBirth" defaultValue={v("dateOfBirth")} />}
       </Field>
       <Field label="Previous school" optional error={errors.previousSchool}>
         {(p) => <Input {...p} name="previousSchool" maxLength={120} defaultValue={v("previousSchool")} />}
@@ -151,10 +153,10 @@ export function NewApplicationDialog({
 }) {
   return (
     <FormDialog
-      trigger="New inquiry or application"
+      trigger="Add applicant"
       triggerVariant="primary"
       title="New inquiry or application"
-      description="An inquiry is a family asking about a place; an application is a request for one."
+      description="An inquiry asks about a place; an application requests one."
       submitLabel="Save"
       size="lg"
       action={action}
@@ -172,7 +174,7 @@ export function NewApplicationDialog({
                   </Select>
                 )}
               </Field>
-              <Field label="How they came to the school" error={errors.source}>
+              <Field label="How they heard" error={errors.source}>
                 {(p) => (
                   <Select {...p} name="source" defaultValue={state.values?.source ?? "walk_in"}>
                     {APPLICATION_SOURCES.filter((s) => s !== "online").map((s) => (
@@ -205,7 +207,9 @@ export function EditApplicationDialog({
 }) {
   return (
     <FormDialog
-      trigger="Edit details"
+      trigger="Edit"
+      triggerSize="sm"
+      triggerLabel="Edit details"
       title="Edit the application"
       submitLabel="Save"
       size="lg"
@@ -225,19 +229,23 @@ export function NoteDialog({
   submitLabel,
   required,
   danger = false,
+  onClose,
 }: {
   action: Action;
-  trigger: string;
+  /** Null when a menu opens it, with `onClose`. */
+  trigger: string | null;
   title: string;
-  description: string;
+  description?: string;
   submitLabel: string;
   required: boolean;
   danger?: boolean;
+  onClose?: () => void;
 }) {
   return (
     <FormDialog
       trigger={trigger}
-      triggerVariant={danger ? "ghost" : "secondary"}
+      triggerVariant="primary"
+      {...(onClose ? { open: true, onOpenChange: (open: boolean) => !open && onClose() } : {})}
       title={title}
       description={description}
       submitLabel={submitLabel}
@@ -262,6 +270,56 @@ export function NoteDialog({
   );
 }
 
+/** The two ways an application ends without enrolment, behind "⋯". */
+export function CloseApplicationMenu({
+  name,
+  withdraw,
+  decline,
+}: {
+  name: string;
+  withdraw: Action;
+  decline: Action;
+}) {
+  const [open, setOpen] = useState<"withdraw" | "decline" | null>(null);
+  const onClose = () => setOpen(null);
+  return (
+    <>
+      <RowMenu
+        size="md"
+        label={`More actions for ${name}`}
+        items={[
+          { label: "Family withdrew", danger: true, onSelect: () => setOpen("withdraw") },
+          { label: "Decline", danger: true, onSelect: () => setOpen("decline") },
+        ]}
+      />
+      {open === "withdraw" && (
+        <NoteDialog
+          action={withdraw}
+          trigger={null}
+          title="The family withdrew"
+          description="Closes the application. If the family returns, start a new one."
+          submitLabel="Close the application"
+          required
+          danger
+          onClose={onClose}
+        />
+      )}
+      {open === "decline" && (
+        <NoteDialog
+          action={decline}
+          trigger={null}
+          title="Decline the application"
+          description="Closes the application and keeps the reason."
+          submitLabel="Decline"
+          required
+          danger
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
+
 export function AssessmentDialog({
   action,
   at,
@@ -275,18 +333,16 @@ export function AssessmentDialog({
 }) {
   return (
     <FormDialog
-      trigger={rescheduling ? "Update assessment" : "Schedule an assessment"}
+      trigger={rescheduling ? "Update assessment" : "Schedule assessment"}
       title={rescheduling ? "Assessment or interview" : "Schedule an assessment or interview"}
-      description="The school's local time. Add how it went afterwards."
+      description="School's local time. Add the result afterwards."
       submitLabel="Save"
       action={action}
     >
       {(state) => (
         <div className="space-y-4">
           <Field label="Day and time" error={state.fieldErrors?.at}>
-            {(p) => (
-              <Input {...p} name="at" type="datetime-local" defaultValue={state.values?.at ?? at} required />
-            )}
+            {(p) => <DateTimeInput {...p} name="at" defaultValue={state.values?.at ?? at} required />}
           </Field>
           <Field label="Note or outcome" optional error={state.fieldErrors?.note}>
             {(p) => (
@@ -322,8 +378,9 @@ export function OfferDialog({
   return (
     <FormDialog
       trigger="Make an offer"
+      triggerVariant="primary"
       title="Offer a place"
-      description="The offer keeps today's admission fees; they are charged when the child is enrolled."
+      description="Today's fees are fixed in the offer and charged on enrolment."
       submitLabel="Make the offer"
       action={action}
     >
@@ -350,12 +407,7 @@ export function OfferDialog({
                 </Select>
               )}
             </Field>
-            <Field
-              label="Class"
-              optional
-              description="It can still be chosen when enrolling."
-              error={errors.classId}
-            >
+            <Field label="Class" optional description="Can be changed when enrolling." error={errors.classId}>
               {(p) => (
                 <Select {...p} name="classId" defaultValue={state.values?.classId ?? ""}>
                   <option value="">Decide later</option>
@@ -368,7 +420,7 @@ export function OfferDialog({
               )}
             </Field>
             <Field label="Reply by" optional error={errors.respondBy}>
-              {(p) => <Input {...p} name="respondBy" type="date" defaultValue={state.values?.respondBy} />}
+              {(p) => <DateInput {...p} name="respondBy" defaultValue={state.values?.respondBy} />}
             </Field>
             <div className="rounded-md bg-subtle px-3 py-2 text-sm text-ink-2">
               {fees.length ? (
@@ -376,7 +428,7 @@ export function OfferDialog({
                   Admission fees on enrolment: <span className="text-ink">{fees.join(" · ")}</span>
                 </>
               ) : (
-                "No admission fees are set. The Accountant or Proprietor sets them under Admissions, Settings."
+                "No admission fees. The Accountant or Proprietor sets them in Admissions, Settings."
               )}
             </div>
           </div>
@@ -401,8 +453,8 @@ export function EnrolDialog({
     <FormDialog
       trigger="Enrol"
       triggerVariant="primary"
-      title="The family accepted: enrol the child"
-      description="Creates the student with the next admission number, links the parent, places the child in the class for the starting term and charges the offer's admission fees. This cannot be undone here."
+      title="Enrol the child"
+      description="Creates the student with the next admission number, links the parent, places them in class and charges the offer's admission fees. This cannot be undone here."
       submitLabel="Enrol"
       action={action}
     >
@@ -423,7 +475,7 @@ export function EnrolDialog({
             )}
           </Field>
           <p className="text-sm text-ink-2">
-            {fees.length ? `Charged on enrolment: ${fees.join(" · ")}.` : "No admission fees in this offer."}
+            {fees.length ? `Charged on enrolment: ${fees.join(" · ")}.` : "No admission fees."}
           </p>
         </div>
       )}
@@ -491,7 +543,7 @@ export function AdmissionFeesForm({
           Add a fee
         </Button>
         <Button type="submit" size="sm" variant="secondary" pending={pending}>
-          Save admission fees
+          Save fees
         </Button>
       </div>
     </form>

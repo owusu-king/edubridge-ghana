@@ -58,7 +58,7 @@ export function SignInDialog({
             <Field label="Visiting" error={e.hostMembershipId}>
               {(p) => (
                 <Select {...p} name="hostMembershipId" defaultValue={v.hostMembershipId ?? ""}>
-                  <option value="">Nobody in particular, or written below</option>
+                  <option value="">No one, or written below</option>
                   {hosts.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.name}

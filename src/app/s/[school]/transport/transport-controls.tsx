@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { TimeInput } from "@/components/ui/date-field";
 import { besideField, Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { RIDE_DIRECTIONS, RIDE_DIRECTION_LABELS } from "@/lib/transport";
@@ -31,11 +32,10 @@ export function VehicleDialog({
 }) {
   return (
     <FormDialog
-      trigger={vehicle ? "Edit" : "Add a vehicle"}
-      triggerVariant={vehicle ? "secondary" : "primary"}
-      triggerSize={vehicle ? "sm" : "md"}
-      triggerLabel={vehicle ? `Edit ${vehicle.name}` : undefined}
+      trigger="Add vehicle"
+      triggerVariant="primary"
       title={vehicle ? `Edit ${vehicle.name}` : "Add a vehicle"}
+      description="Drivers and attendants need no EduBridge account."
       submitLabel="Save"
       size="lg"
       action={action}
@@ -139,10 +139,10 @@ export function RouteDialog({
 }) {
   return (
     <FormDialog
-      trigger={route ? "Edit route" : "Add a route"}
+      trigger={route ? "Edit route" : "Add route"}
       triggerVariant={route ? "secondary" : "primary"}
       title={route ? "Edit route" : "Add a route"}
-      description={route ? undefined : "Add its stops next, in the order the bus passes them."}
+      description={route ? undefined : "Then add stops in the order the bus passes them."}
       submitLabel="Save"
       action={action}
     >
@@ -192,10 +192,8 @@ export function StopDialog({
 }) {
   return (
     <FormDialog
-      trigger={stop ? "Edit" : "Add a stop"}
-      triggerVariant={stop ? "secondary" : "primary"}
-      triggerSize={stop ? "sm" : "md"}
-      triggerLabel={stop ? `Edit ${stop.name}` : undefined}
+      trigger="Add stop"
+      triggerVariant="primary"
       title={stop ? `Edit ${stop.name}` : "Add a stop"}
       submitLabel="Save"
       action={action}
@@ -219,20 +217,18 @@ export function StopDialog({
             </Field>
             <Field label="Morning time" optional error={e.morningTime}>
               {(p) => (
-                <Input
+                <TimeInput
                   {...p}
                   name="morningTime"
-                  type="time"
                   defaultValue={v.morningTime ?? stop?.morningTime ?? ""}
                 />
               )}
             </Field>
             <Field label="Afternoon time" optional error={e.afternoonTime}>
               {(p) => (
-                <Input
+                <TimeInput
                   {...p}
                   name="afternoonTime"
-                  type="time"
                   defaultValue={v.afternoonTime ?? stop?.afternoonTime ?? ""}
                 />
               )}
@@ -279,7 +275,7 @@ export function FaresForm({
       <FormError state={state} />
       <Field
         label={`Fare per term (${currency})`}
-        description="Charged to each student on this route when the term is billed. Blank: no fare."
+        description="Charged at term billing. Blank: no fare."
         error={e.fare}
         className="max-w-xs"
       >
@@ -290,7 +286,7 @@ export function FaresForm({
       {stops.length > 0 && (
         <fieldset className="space-y-3">
           <legend className="mb-1 text-sm font-medium text-ink">
-            Stops with a different fare (blank: the route&apos;s)
+            Different fares by stop (blank: the route&apos;s)
           </legend>
           <div className="grid gap-4 sm:grid-cols-2">
             {stops.map((s) => (
@@ -329,10 +325,10 @@ export function AssignDialog({
   const routes = [...new Set(stops.map((s) => s.route))];
   return (
     <FormDialog
-      trigger="Put a student on a route"
+      trigger="Add rider"
       triggerVariant="primary"
-      title="Put a student on a route"
-      description="For this term. A student already on a route is moved, and the term's billing uses the new fare."
+      title="Add a rider"
+      description="For this term. A student already on a route is moved and billed the new fare."
       submitLabel="Save"
       action={action}
     >
@@ -415,11 +411,11 @@ export function FeeItemForm({
       <Field
         label="Transport fee item"
         error={state.fieldErrors?.feeItemId}
-        className="min-w-0 grow basis-64 sm:max-w-sm"
+        className="min-w-0 grow basis-40 sm:max-w-sm"
       >
         {(p) => (
           <Select {...p} name="feeItemId" defaultValue={current ?? ""}>
-            <option value="">None: transport is not billed from routes</option>
+            <option value="">None: not billed</option>
             {items.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
@@ -452,10 +448,9 @@ export function FinishTimesForm({
     <form action={formAction} className="flex flex-wrap items-start gap-3" noValidate>
       <Field label="Mornings by" description="Blank: never told." error={e.morningFinishBy} className="w-40">
         {(p) => (
-          <Input
+          <TimeInput
             {...p}
             name="morningFinishBy"
-            type="time"
             defaultValue={state.values?.morningFinishBy ?? morning ?? ""}
           />
         )}
@@ -467,10 +462,9 @@ export function FinishTimesForm({
         className="w-40"
       >
         {(p) => (
-          <Input
+          <TimeInput
             {...p}
             name="afternoonFinishBy"
-            type="time"
             defaultValue={state.values?.afternoonFinishBy ?? afternoon ?? ""}
           />
         )}

@@ -32,11 +32,9 @@ export function ProfileForm({ name }: { name: string }) {
           />
         )}
       </Field>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Save profile
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save profile
+      </Button>
     </form>
   );
 }
@@ -68,11 +66,9 @@ export function PasswordForm({ minLength, email }: { minLength: number; email: s
           />
         )}
       </Field>
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary" pending={pending}>
-          Change password
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Change password
+      </Button>
     </form>
   );
 }
@@ -82,7 +78,7 @@ export function SignOutOthersForm() {
     <FormDialog
       trigger="Sign out of other devices"
       title="Sign out of other devices?"
-      description="Every other browser signed in to your account is signed out. This one stays signed in."
+      description="This device stays signed in."
       submitLabel="Sign out"
       danger
       action={signOutOthersAction}

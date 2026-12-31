@@ -44,7 +44,7 @@ export function FinanceExtras({
       {pendingDiscounts > 0 && (
         <p className="text-sm text-ink-2">
           {pendingDiscounts} {pendingDiscounts === 1 ? "discount is" : "discounts are"} waiting for the
-          Proprietor&apos;s approval (not billed until approved).
+          Proprietor; not billed until approved.
         </p>
       )}
       {options.length > 0 && (

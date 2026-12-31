@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, mailboxCount, SCHOOL, signIn, waitForMessage } from "./helpers";
+import {
+  ACCOUNTANT_AUTH,
+  chooseFrom,
+  mailboxCount,
+  openStudentTab,
+  SCHOOL,
+  signIn,
+  waitForMessage,
+} from "./helpers";
 
 /**
  * The R1 completion features, end to end in a production build: finance controls and reports, statements
@@ -16,13 +24,18 @@ test.describe("the accountant", () => {
   test("reads reports by campus, and the daily reconciliation", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/fees/reports`);
     await expect(page.getByRole("heading", { name: /Owed today by class/ })).toBeVisible();
-    // The label holds its options too, so the select is found by its field name.
     const campus = page.locator('select[name="campus"]');
     await expect(campus).toBeVisible();
     await campus.selectOption({ label: "Sakumono" });
-    await page.getByRole("button", { name: "Show" }).click();
     await expect(page).toHaveURL(/campus=/);
     await expect(page.locator('select[name="campus"]')).toHaveValue(/[0-9a-f-]{36}/);
+    // One report at a time; the campus stays chosen from one to the next.
+    const reports = page.getByRole("navigation", { name: "Fee reports" });
+    await reports.getByRole("link", { name: "Collected" }).click();
+    await expect(page.getByRole("heading", { name: /Collected by class/ })).toBeVisible();
+    await expect(page.locator('select[name="campus"]')).toHaveValue(/[0-9a-f-]{36}/);
+    await reports.getByRole("link", { name: "Billed" }).click();
+    await expect(page.getByRole("heading", { name: "Billed by category" })).toBeVisible();
     // The CSV starts with exactly one byte-order mark (two left a stray character in Excel's first cell).
     const csv = Buffer.from(
       await (await page.request.get(`${SCHOOL.path}/fees/reports/export?by=class`)).body(),
@@ -33,13 +46,14 @@ test.describe("the accountant", () => {
     await page.goto(`${SCHOOL.path}/fees/mobile-money`);
     await page.getByRole("link", { name: "Daily reconciliation" }).click();
     await expect(page.getByRole("heading", { name: "Daily checks" })).toBeVisible();
-    await expect(page.getByText(/previous day.s Mobile Money prompts are checked again/)).toBeVisible();
+    await expect(page.getByText(/Checked daily after 02:00/)).toBeVisible();
   });
 
   test("downloads a statement for a period and sees where payment evidence goes", async ({ page }) => {
     await page.goto(`${SCHOOL.path}/students`);
     await page.getByRole("link", { name: "Kwame Mensah" }).click();
-    await page.getByText("Statement for a period").click();
+    await openStudentTab(page, "Fees");
+    await chooseFrom(page, "Statement", "Statement for a period");
     await expect(page.getByLabel("From")).toBeVisible();
     const statement = page.locator('form[method="get"]').filter({ has: page.getByLabel("From") });
     const href = await statement.getAttribute("action");
@@ -58,7 +72,7 @@ test.describe("the accountant", () => {
 test("the Proprietor sets the school's identity, starting template and teaching model", async ({ page }) => {
   await signIn(page, "owner@example.test", "/s/adenta-hall/settings");
   await page.goto("/s/adenta-hall/settings");
-  await expect(page.getByRole("heading", { name: "School identity" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Colour" })).toBeVisible();
   await expect(page.getByLabel("Hex code")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Admission numbers" })).toBeVisible();
 
@@ -79,6 +93,14 @@ test("the Proprietor sets the school's identity, starting template and teaching 
 test("the head teacher sees the starting template behind subjects and grades", async ({ page }) => {
   await signIn(page, "head@example.test", `${SCHOOL.path}/assessment/setup`);
   await page.goto(`${SCHOOL.path}/assessment/setup`);
+  // One part of the setup at a time.
+  const setup = page.getByRole("navigation", { name: "Assessment setup" });
+  await expect(page.getByRole("table", { name: "Subjects" })).toBeVisible();
+  await setup.getByRole("link", { name: "Marks" }).click();
+  await expect(page.getByRole("form", { name: "Assessment parts" })).toBeVisible();
+  await setup.getByRole("link", { name: "Grades" }).click();
+  await expect(page.getByRole("button", { name: "Save grades" }).first()).toBeVisible();
+  await setup.getByRole("link", { name: "Template and layout" }).click();
   await expect(page.getByRole("heading", { name: "Starting point" })).toBeVisible();
   await expect(page.getByRole("radio", { name: /Ghana \(GES\)/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /Kenya \(Competency-Based Education\)/ })).toBeVisible();

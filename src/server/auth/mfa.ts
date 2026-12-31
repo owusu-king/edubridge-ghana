@@ -112,11 +112,7 @@ export async function confirmEnrollment(database: Database, userId: string, code
   return database.transaction(async (tx) => {
     const accepted = await consumeCode(tx, userId, code, { allowRecovery: false, requireEnabled: false });
     if (!accepted)
-      throw new DomainError(
-        "mfa_code_invalid",
-        "That code is not valid. Check your app and try again.",
-        "code",
-      );
+      throw new DomainError("mfa_code_invalid", "Incorrect code. Check your app and try again.", "code");
     await tx.update(userMfa).set({ enabledAt: new Date() }).where(eq(userMfa.userId, userId));
     return replaceRecoveryCodes(tx, userId);
   });

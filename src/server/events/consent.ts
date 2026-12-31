@@ -324,7 +324,7 @@ export async function remindConsentForm(
     )
       throw new DomainError(
         "consent_reminded",
-        "Families were told about this form less than a day ago. Try again tomorrow.",
+        "Families were told less than a day ago. Try again tomorrow.",
       );
     const answered = (await latestAnswers(tx, ctx.tenant.id, [form.id])).get(form.id) ?? new Map();
     const waiting = new Set(

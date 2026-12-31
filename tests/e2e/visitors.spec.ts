@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL, signIn, openSidebar } from "./helpers";
+import { ACCOUNTANT_AUTH, sidebarLabels, SCHOOL, signIn, schoolToday } from "./helpers";
 
 // Runs in order: the office names a collector, then the teacher on gate duty refuses a stranger and releases
 // the child to that collector. Names carry a marker so repeated runs on the same day do not collide.
@@ -27,6 +27,7 @@ test("the office signs a visitor in and out", async ({ page }) => {
   await expect(onSite.getByText(visitor)).toBeVisible();
   await onSite.getByRole("button", { name: `Sign out ${visitor}` }).click();
   await expect(onSite.getByText(visitor)).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Visitors shown" }).getByRole("link", { name: "Log" }).click();
   const log = page.getByRole("table", { name: /Visitor log/ });
   const row = log.getByRole("row").filter({ hasText: visitor });
   await expect(row).toBeVisible();
@@ -37,17 +38,14 @@ test("the office names someone who may collect a child", async ({ page }) => {
   await signIn(page, "admin@example.test", `${SCHOOL.path}/pickup`);
   await page.goto(`${SCHOOL.path}/pickup`);
   await page.getByLabel("Class", { exact: true }).selectOption({ label: "Basic 4A" });
-  await page.getByRole("button", { name: "Show" }).click();
   await page.getByRole("table").getByRole("link", { name: "Esi Quaye" }).click();
   await expect(page.getByRole("heading", { name: "Esi Quaye" })).toBeVisible();
   await page.getByRole("button", { name: "Add a collector" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add someone who may collect this child" });
+  const dialog = page.getByRole("dialog", { name: "Add a collector" });
   await dialog.getByLabel("Full name").fill(collector);
-  await dialog.getByLabel("Who they are to the child").fill("Uncle");
+  await dialog.getByLabel("Relationship to child").fill("Uncle");
   // Today only.
-  await dialog
-    .getByLabel("Last day (optional)")
-    .fill((await dialog.getByLabel("Last day (optional)").getAttribute("min")) ?? "");
+  await dialog.getByLabel("Last day (optional)").fill(schoolToday());
   await dialog.getByRole("button", { name: "Add" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(collector)).toBeVisible();
@@ -61,8 +59,8 @@ test("the teacher on gate duty refuses a stranger, releases the child, and cance
   await page.goto(`${SCHOOL.path}/pickup`);
   await expect(page.getByRole("heading", { name: /^Basic 4A · / })).toBeVisible();
 
-  await page.getByRole("button", { name: "Record a refusal for Esi Quaye" }).click();
-  const refuse = page.getByRole("dialog", { name: "Record a refusal for Esi Quaye" });
+  await page.getByRole("button", { name: "Record refusal for Esi Quaye" }).click();
+  const refuse = page.getByRole("dialog", { name: "Refuse pickup of Esi Quaye" });
   await refuse.getByLabel("Their name").fill(stranger);
   await refuse.getByLabel("Who they said they are (optional)").fill("Neighbour");
   await refuse.getByRole("button", { name: "Record refusal" }).click();
@@ -80,9 +78,10 @@ test("the teacher on gate duty refuses a stranger, releases the child, and cance
   // Released by mistake: cancelled, and kept in her history.
   await row.getByRole("link", { name: "Esi Quaye" }).click();
   await page
-    .getByRole("button", { name: /^Cancel the record of/ })
+    .getByRole("button", { name: /^More actions for the record of/ })
     .first()
     .click();
+  await page.getByRole("menuitem", { name: "Cancel record", exact: true }).click();
   const cancel = page.getByRole("dialog", { name: "Cancel this record" });
   await cancel.getByLabel("Why").fill("Recorded for the wrong child.");
   await cancel.getByRole("button", { name: "Cancel record" }).click();
@@ -100,8 +99,7 @@ test.describe("the accountant", () => {
     }
     await expect(page.getByRole("link", { name: "Pickup" })).toHaveCount(0);
     await page.goto(SCHOOL.path);
-    const nav = await openSidebar(page);
-    for (const name of ["Gate", "Visitors", "Pickup"])
-      await expect(nav.getByRole("link", { name })).toHaveCount(0);
+    const sidebar = await sidebarLabels(page);
+    for (const name of ["Gate", "Visitors", "Pickup"]) expect(sidebar).not.toContain(name);
   });
 });

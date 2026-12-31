@@ -49,7 +49,7 @@ export function PayOnlineForm({
       <button
         type="submit"
         disabled={pending}
-        className={`${buttonClass} bg-accent text-white hover:bg-accent-hover`}
+        className={`${buttonClass} bg-action text-on-action hover:bg-action-hover`}
       >
         {pending ? "Sending…" : "Pay"}
       </button>
@@ -90,7 +90,7 @@ export function FamilyPayForm({
       <FormError state={state} />
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium text-ink">
-          Amount for each child ({currencySymbol(currency)})
+          Amount per child ({currencySymbol(currency)})
         </legend>
         {childrenOwing.map((child, i) => (
           <div key={child.studentId} className="flex items-center justify-between gap-3">
@@ -131,7 +131,7 @@ export function FamilyPayForm({
       <button
         type="submit"
         disabled={pending || total <= 0}
-        className={`${buttonClass} bg-accent text-white hover:bg-accent-hover`}
+        className={`${buttonClass} bg-action text-on-action hover:bg-action-hover`}
       >
         {pending ? "Sending…" : `Pay ${show(total)}`}
       </button>
@@ -172,10 +172,8 @@ export function AnnouncementSmsToggle({
   return (
     <form action={formAction} className="space-y-2">
       <p className="text-base text-ink-2">
-        {on
-          ? "Announcements also come to your phone by SMS."
-          : "Announcements do not come by SMS. You can read them here."}{" "}
-        Receipts, fee notices and absence alerts always come (by SMS, or on WhatsApp if you chose it).
+        {on ? "Announcements also come by SMS." : "Announcements are here only, not by SMS."} Receipts, fee
+        notices and absence alerts always come by SMS or WhatsApp.
       </p>
       <button
         type="submit"

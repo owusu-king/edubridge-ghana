@@ -124,8 +124,7 @@ export const SUGGESTED_PLANS: readonly SuggestedPlan[] = [
   },
   {
     name: "Standard",
-    description:
-      "Starter, plus admissions, visitors and pickup, school finances, the Command Center, forecasting and early warning.",
+    description: "Starter, plus admissions, visitors, finances, forecasting and early warning.",
     features: STANDARD,
     maxCampuses: 2,
     maxSmsPerMonth: 800,
@@ -133,8 +132,7 @@ export const SUGGESTED_PLANS: readonly SuggestedPlan[] = [
   },
   {
     name: "Premium",
-    description:
-      "Standard, plus staff and HR, payroll, WhatsApp, the assistant and AI drafting, and more campuses.",
+    description: "Standard, plus staff, payroll, WhatsApp, the assistant, AI drafting and more campuses.",
     features: PREMIUM,
     maxCampuses: 5,
     maxSmsPerMonth: 2000,

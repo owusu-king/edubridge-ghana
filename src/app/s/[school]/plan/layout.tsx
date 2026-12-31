@@ -7,12 +7,8 @@ import { PageHeader } from "@/components/ui/layout";
  */
 export default function PlanLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Plan"
-        description="Your EduBridge plan, what it includes, SMS use and invoices."
-        bordered={false}
-      />
+    <div className="space-y-6">
+      <PageHeader title="Plan" />
       {children}
     </div>
   );

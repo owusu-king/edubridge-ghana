@@ -36,19 +36,17 @@ export async function SchoolShell({
   const notice = ctx.support ? (
     <>
       <strong className="font-semibold">You are here as EduBridge support</strong> until{" "}
-      {until(ctx.support.expiresAt)}. Every page you open and every change you make is recorded and shown to
-      the Proprietor.
+      {until(ctx.support.expiresAt)}. Everything you open or change is recorded and shown to the Proprietor.
     </>
   ) : supportGrant ? (
     <>
       <strong className="font-semibold">EduBridge support can open this school</strong> until{" "}
-      {until(supportGrant.expiresAt)}. You can end it at any time under Settings, Support access.
+      {until(supportGrant.expiresAt)}. End it under Settings, Support access.
     </>
   ) : ctx.demoVisitor ? (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>
-        <strong className="font-semibold">You are looking round a demo school.</strong> Every name and figure
-        is made up, and changes are switched off.
+        <strong className="font-semibold">Demo school.</strong> All data is made up and changes are off.
       </span>
       <span className="flex items-center gap-4">
         <form action={leaveDemo.bind(null, true)}>
@@ -65,13 +63,13 @@ export async function SchoolShell({
     </span>
   ) : ctx.tenant.isDemo ? (
     <>
-      <strong className="font-semibold">Demo school.</strong> Every name, number and figure here is made up.
-      Messages are recorded but never sent, and families cannot sign in.
+      <strong className="font-semibold">Demo school.</strong> All data is made up. No messages are sent and
+      families cannot sign in.
     </>
   ) : seesBilling && ctx.billing.state === "limited" ? (
     <>
       <strong className="font-semibold">SMS to families are paused.</strong> An EduBridge invoice is overdue.
-      Everything else works as usual, and SMS resume as soon as it is paid.
+      SMS resume once it is paid.
     </>
   ) : seesBilling && ctx.billing.state === "grace" && ctx.billing.graceEndsOn ? (
     <>

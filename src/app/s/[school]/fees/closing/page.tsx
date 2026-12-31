@@ -6,7 +6,7 @@ import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getPeriodLock } from "@/server/fees/period-lock";
 import { addDays } from "@/lib/attendance";
-import { formatDateTime, todayIn } from "@/lib/format";
+import { formatCalendarDate, formatDateTime, todayIn } from "@/lib/format";
 import { requireTenant } from "@/web/auth";
 import { closePeriodAction, reopenPeriodAction } from "../finance-actions";
 
@@ -19,55 +19,60 @@ export default async function ClosingPage({ params }: { params: Promise<{ school
   // Checked here as well as in the layout: Next renders both at once, and a refused data read would be logged.
   if (!allowed(ctx, "fees.view")) notFound();
   const lock = await getPeriodLock(db(), ctx);
+  const canReopen = Boolean(allowed(ctx, "fees.reopen_periods") && lock.lockedThrough);
   const today = todayIn(ctx.tenant.timezone);
   const when = (d: Date) => formatDateTime(d, ctx.tenant.timezone);
   return (
-    <div className="space-y-12">
-      <Section
-        title="Closing the books"
-        description="Once a month or term is closed, no charge, discount, payment or adjustment can be dated on or before the closing date, from any screen. Corrections go into an open period: voids and reversals are dated the day they are made."
-      >
-        <p className="text-base text-ink">
-          {lock.lockedThrough ? (
-            <>
-              The books are closed up to <strong>{lock.lockedThrough}</strong>.
-            </>
-          ) : (
-            "No period is closed."
-          )}
-        </p>
-        {allowed(ctx, "fees.close_periods") && (
-          <DateForm
-            action={closePeriodAction.bind(null, ctx.tenant.slug)}
-            label="Close the books up to"
-            submitLabel="Close period"
-            defaultValue={addDays(today, -1)}
-          />
-        )}
-      </Section>
-      {allowed(ctx, "fees.reopen_periods") && lock.lockedThrough && (
+    <div className="space-y-6">
+      <div className={canReopen ? "grid items-start gap-6 lg:grid-cols-2" : undefined}>
         <Section
-          title="Reopen"
-          description="Only the Proprietor can reopen a closed period, with a reason. Leave the date empty to reopen everything."
+          title="Closing the books"
+          description="Nothing can be dated on or before the closing date. Corrections go into an open period."
         >
-          <DateForm
-            action={reopenPeriodAction.bind(null, ctx.tenant.slug)}
-            label="Keep closed up to (optional)"
-            submitLabel="Reopen"
-            withReason
-            optional
-          />
+          <p className="text-base text-ink">
+            {lock.lockedThrough ? (
+              <>
+                Closed up to <strong>{formatCalendarDate(lock.lockedThrough)}</strong>.
+              </>
+            ) : (
+              "No period is closed."
+            )}
+          </p>
+          {allowed(ctx, "fees.close_periods") && (
+            <DateForm
+              action={closePeriodAction.bind(null, ctx.tenant.slug)}
+              label="Close up to"
+              submitLabel="Close period"
+              defaultValue={addDays(today, -1)}
+            />
+          )}
         </Section>
-      )}
+        {canReopen && (
+          <Section
+            title="Reopen"
+            description="Only the Proprietor can reopen, with a reason. Leave empty to reopen everything."
+          >
+            <DateForm
+              action={reopenPeriodAction.bind(null, ctx.tenant.slug)}
+              label="Keep closed up to (optional)"
+              submitLabel="Reopen"
+              withReason
+              optional
+            />
+          </Section>
+        )}
+      </div>
       <Section title="History">
         {lock.history.length === 0 ? (
-          <p className="text-sm text-ink-3">The books have never been closed.</p>
+          <p className="text-sm text-ink-3">Never closed.</p>
         ) : (
           <ul className="divide-y divide-line border-y border-line text-sm">
             {lock.history.map((h, i) => (
               <li key={i} className="flex flex-wrap justify-between gap-3 py-2">
                 <span className="text-ink">
-                  {h.lockedThrough ? `Closed up to ${h.lockedThrough}` : "Reopened everything"}
+                  {h.lockedThrough
+                    ? `Closed up to ${formatCalendarDate(h.lockedThrough)}`
+                    : "Reopened everything"}
                   {h.reason ? `: ${h.reason}` : ""}
                 </span>
                 <span className="text-ink-3">

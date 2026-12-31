@@ -1,9 +1,8 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { PageHeader, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -39,74 +38,89 @@ export default async function StockItemPage({
   const move = recordMovementAction.bind(null, slug, item.id);
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link
-            href={schoolPath(slug, "inventory") as Route}
-            className="text-sm text-ink-3 hover:text-ink hover:underline"
-          >
-            Stock
-          </Link>
-          <h2 className="font-display text-xl font-medium tracking-tight text-ink">{item.name}</h2>
-          <p className="mt-1 text-base text-ink-2">
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "inventory"), label: "Stock" }}
+        title={item.name}
+        status={
+          item.status === "archived" ? (
+            <StatusText tone="neutral">Archived</StatusText>
+          ) : (
+            item.low && <StatusText tone="caution">Low: order more</StatusText>
+          )
+        }
+        description={
+          <>
             <span className="font-medium text-ink tabular-nums">
               {item.onHand} {item.unit}
             </span>{" "}
             on hand
             {item.reorderLevel !== null && ` · reorder at ${item.reorderLevel}`}
             {item.category && ` · ${item.category}`}
-          </p>
-          {item.low && <StatusText tone="caution">Low: order more</StatusText>}
-          {item.status === "archived" && <StatusText tone="neutral">Archived</StatusText>}
-        </div>
-        {allowed(ctx, "inventory.manage") && (
-          <div className="flex flex-wrap items-center gap-2">
-            {manage && (
-              <>
-                <MovementDialog
-                  action={move}
-                  kind="received"
-                  unit={item.unit}
-                  onHand={item.onHand}
-                  suppliers={suppliers}
-                  currency={currency}
-                />
-                <MovementDialog
-                  action={move}
-                  kind="issued"
-                  unit={item.unit}
-                  onHand={item.onHand}
-                  suppliers={[]}
-                  currency={currency}
-                />
-                <MovementDialog
-                  action={move}
-                  kind="counted"
-                  unit={item.unit}
-                  onHand={item.onHand}
-                  suppliers={[]}
-                  currency={currency}
-                />
-                <StockItemDialog action={saveStockItemAction.bind(null, slug, item.id)} item={item} />
-              </>
-            )}
-            <ActionButton
-              action={setStockItemArchivedAction.bind(null, slug, item.id, item.status === "active")}
-              label={item.status === "active" ? "Archive" : "Restore"}
-              variant={item.status === "active" ? "danger-outline" : "secondary"}
-              ariaLabel={`${item.status === "active" ? "Archive" : "Restore"} ${item.name}`}
-            />
-          </div>
-        )}
-      </div>
+          </>
+        }
+        actions={
+          allowed(ctx, "inventory.manage") && (
+            <>
+              {manage && (
+                <>
+                  <MovementDialog
+                    action={move}
+                    kind="received"
+                    unit={item.unit}
+                    onHand={item.onHand}
+                    suppliers={suppliers}
+                    currency={currency}
+                  />
+                  <MovementDialog
+                    action={move}
+                    kind="issued"
+                    unit={item.unit}
+                    onHand={item.onHand}
+                    suppliers={[]}
+                    currency={currency}
+                  />
+                </>
+              )}
+              <RowActionMenu
+                label={`More actions for ${item.name}`}
+                size="md"
+                items={[
+                  manage && {
+                    label: "Correct the count",
+                    dialog: (
+                      <MovementDialog
+                        action={move}
+                        kind="counted"
+                        unit={item.unit}
+                        onHand={item.onHand}
+                        suppliers={[]}
+                        currency={currency}
+                      />
+                    ),
+                  },
+                  manage && {
+                    label: "Edit item",
+                    dialog: (
+                      <StockItemDialog action={saveStockItemAction.bind(null, slug, item.id)} item={item} />
+                    ),
+                  },
+                  {
+                    label: item.status === "active" ? "Archive" : "Restore",
+                    danger: item.status === "active",
+                    action: setStockItemArchivedAction.bind(null, slug, item.id, item.status === "active"),
+                  },
+                ]}
+              />
+            </>
+          )
+        }
+      />
 
-      <Section
-        title="Movements"
-        description="Every change to stock, newest first. None can be edited or removed."
-      >
+      <Section title="Movements" description="Entries cannot be edited or removed.">
         {movements.length === 0 ? (
-          <p className="text-base text-ink-3">Nothing recorded yet. Receive what you have to start.</p>
+          <p className="text-base text-ink-3">Nothing yet. Receive stock to start.</p>
         ) : (
           <TableFrame>
             <Table>
@@ -114,21 +128,24 @@ export default async function StockItemPage({
               <THead>
                 <tr>
                   <TH>When</TH>
-                  <TH>Movement</TH>
+                  <TH className="hidden sm:table-cell">Movement</TH>
                   <TH className="text-right">Quantity</TH>
-                  <TH className="hidden md:table-cell">Details</TH>
+                  <TH className="hidden sm:table-cell">Details</TH>
                   <TH className="hidden lg:table-cell">By</TH>
                 </tr>
               </THead>
               <TBody>
                 {movements.map((m) => (
                   <TR key={m.id}>
-                    <TD className="whitespace-nowrap">{formatDateTime(m.recordedAt, tz)}</TD>
-                    <TD>{MOVEMENT_LABELS[m.kind]}</TD>
+                    <TD className="whitespace-nowrap">
+                      {formatDateTime(m.recordedAt, tz)}
+                      <span className="block text-sm text-ink-3 sm:hidden">{MOVEMENT_LABELS[m.kind]}</span>
+                    </TD>
+                    <TD className="hidden sm:table-cell">{MOVEMENT_LABELS[m.kind]}</TD>
                     <TD className="text-right tabular-nums">
                       {m.quantity > 0 ? `+${m.quantity}` : m.quantity}
                     </TD>
-                    <TD className="hidden md:table-cell">
+                    <TD className="hidden sm:table-cell">
                       {[
                         m.issuedTo && `to ${m.issuedTo}`,
                         m.supplier && `from ${m.supplier}`,

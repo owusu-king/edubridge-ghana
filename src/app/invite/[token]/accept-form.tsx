@@ -20,7 +20,7 @@ export function NewAccountForm({
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const errors = state.fieldErrors ?? {};
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form action={formAction} className="space-y-4" noValidate>
       <FormError state={state} />
       <Field label="Email">
         {(p) => <Input {...p} value={email} readOnly disabled autoComplete="username" />}
@@ -51,7 +51,7 @@ export function NewAccountForm({
         )}
       </Field>
       <Button type="submit" pending={pending} className="w-full">
-        Create account and join
+        Join
       </Button>
     </form>
   );
@@ -60,7 +60,7 @@ export function NewAccountForm({
 export function AcceptForm({ action }: { action: Action }) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-4">
       <FormError state={state} />
       <Button type="submit" pending={pending} className="w-full">
         Accept invitation

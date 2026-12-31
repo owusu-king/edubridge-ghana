@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { toast } from "@/components/ui/toast";
 import { CARD_BLOCK_REASONS, CARD_BLOCK_REASON_LABELS } from "@/lib/cards";
 import type { FormState } from "@/web/forms";
@@ -15,12 +16,12 @@ const LAYOUTS = [
   {
     value: "bank",
     label: "For a card printer or print shop",
-    description: "Bank-card size, a front and a back page for each card, with 3 mm of bleed.",
+    description: "Bank-card size, front and back, with 3 mm of bleed.",
   },
   {
     value: "a4",
     label: "On A4 paper at school",
-    description: "Five cards a sheet, printed on one side. Cut out, fold down the middle and laminate.",
+    description: "Five to a sheet, one side. Cut, fold and laminate.",
   },
 ] as const;
 
@@ -93,7 +94,7 @@ export function PrintCards({
         setError(
           response.status === 409 || response.status === 400
             ? await response.text()
-            : "The file could not be made. Reload the page and try again.",
+            : "File not made. Reload the page and try again.",
         );
         return;
       }
@@ -107,12 +108,12 @@ export function PrintCards({
       const bare = Number(response.headers.get("X-Cards-Without-Photo") ?? 0);
       toast(
         bare > 0
-          ? `The print file is in your downloads. ${bare} ${bare === 1 ? "card has" : "cards have"} an empty photo box.`
-          : "The print file is in your downloads.",
+          ? `Downloaded. ${bare} ${bare === 1 ? "card has" : "cards have"} no photo.`
+          : "Print file downloaded.",
       );
       router.refresh();
     } catch {
-      setError("EduBridge could not be reached. Check the connection and try again.");
+      setError("No connection. Try again.");
     } finally {
       setPending(false);
     }
@@ -162,13 +163,13 @@ export function PrintCards({
                 <Choice
                   name="which"
                   value="all"
-                  label={`Every card in the class (${counts.all})`}
+                  label={`Whole class (${counts.all})`}
                   defaultChecked={counts.fresh === 0}
                 />
               </fieldset>
             )}
             <fieldset className="space-y-2">
-              <legend className="mb-1 text-sm font-medium text-ink">How they will be printed</legend>
+              <legend className="mb-1 text-sm font-medium text-ink">Print on</legend>
               {LAYOUTS.map((l, i) => (
                 <Choice key={l.value} name="layout" {...l} defaultChecked={i === 0} />
               ))}
@@ -185,19 +186,23 @@ export function BlockCardDialog({
   action,
   student,
   canReplace,
+  onClose,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   student: string;
   /** False when the student is no longer at the school. */
   canReplace: boolean;
+  /** Opened from a menu rather than its own button. */
+  onClose?: () => void;
 }) {
   return (
     <FormDialog
-      trigger="Block"
+      trigger={onClose ? null : "Block"}
+      {...(onClose ? { open: true, onOpenChange: (open: boolean) => !open && onClose() } : {})}
       triggerSize="sm"
       triggerLabel={`Block ${student}'s card`}
       title={`Block ${student}'s card`}
-      description="The card stops working for good, even if it is found again. To charge for a new one, the Accountant adds a charge to the student's fee account."
+      description="The card stops working for good, even if found. To charge for a new one, the Accountant adds it to the student's fees."
       submitLabel="Block card"
       danger
       action={action}
@@ -232,5 +237,27 @@ export function BlockCardDialog({
         </>
       )}
     </FormDialog>
+  );
+}
+
+/** In a class's list, blocking sits behind the row's "⋯". */
+export function BlockCardMenu({
+  action,
+  student,
+}: {
+  action: (prev: FormState, formData: FormData) => Promise<FormState>;
+  student: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <RowMenu
+        label={`More actions for ${student}`}
+        items={[{ label: "Block card", danger: true, onSelect: () => setOpen(true) }]}
+      />
+      {open && (
+        <BlockCardDialog action={action} student={student} canReplace onClose={() => setOpen(false)} />
+      )}
+    </>
   );
 }

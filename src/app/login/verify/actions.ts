@@ -22,9 +22,9 @@ export async function verifyAction(_prev: VerifyState, formData: FormData): Prom
   if (!result.ok) {
     if (result.reason === "expired") {
       jar.delete({ name: MFA_COOKIE, path: "/login" });
-      return { expired: true, error: "This sign-in has expired or had too many attempts. Sign in again." };
+      return { expired: true, error: "This sign-in expired or had too many attempts. Sign in again." };
     }
-    return { error: "That code is not valid. Try the current code from your app, or a recovery code." };
+    return { error: "Incorrect code. Try the current code from your app, or a recovery code." };
   }
   jar.delete({ name: MFA_COOKIE, path: "/login" });
   await setSessionCookie(result.session.token);

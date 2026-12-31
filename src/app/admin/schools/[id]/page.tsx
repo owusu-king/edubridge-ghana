@@ -2,7 +2,10 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, StatusText } from "@/components/ui/badge";
-import { DescriptionList, PageHeader, Section } from "@/components/ui/layout";
+import { Facts, PageHeader, Section } from "@/components/ui/layout";
+import { buttonStyles } from "@/components/ui/button";
+import { RowActionMenu, RowButtons } from "@/components/ui/row-menu";
+import { Tabs } from "@/components/ui/tabs";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { db } from "@/server/db/client";
 import { getSchool } from "@/server/platform/service";
@@ -38,13 +41,14 @@ import {
 import {
   ApplyPresetForm,
   EntitlementsForm,
-  InvoiceActions,
   IssueInvoiceDialog,
+  RecordInvoicePaymentDialog,
   SmsTopUpDialog,
   SubscriptionForm,
+  VoidInvoiceDialog,
   type InvoiceSuggestion,
 } from "./billing-controls";
-import { ReissueInvitationForm, StatusControl } from "./school-controls";
+import { ReactivateSchoolDialog, ReissueInvitationForm, SuspendSchoolDialog } from "./school-controls";
 import { providerChoicesForAdmin } from "@/server/mobile-money/config";
 import { getSchoolModulesAdmin, type SchoolModulesAdmin } from "@/server/entitlements/admin";
 import {
@@ -77,8 +81,23 @@ const INVITE_TONE = {
   expired: "neutral",
 } as const;
 
-export default async function SchoolAdminPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+const VIEWS = [
+  { id: "overview", label: "Overview" },
+  { id: "plan", label: "Plan" },
+  { id: "modules", label: "Modules" },
+  { id: "billing", label: "Billing" },
+  { id: "usage", label: "Usage" },
+] as const;
+
+export default async function SchoolAdminPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  const view = VIEWS.find((v) => v.id === search.view)?.id ?? "overview";
   const user = await requirePlatformAdmin();
   const [school, billing, platform, presets] = await Promise.all([
     getSchool(db(), user.id, id),
@@ -87,14 +106,12 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
     listPresets(db(), user.id),
   ]);
   if (!school || !billing) notFound();
-  const [modules, quote] = await Promise.all([
-    getSchoolModulesAdmin(db(), user.id, school.id),
-    quoteForSchool(db(), { tenantId: school.id, userId: user.id }),
-  ]);
-  const support = await getSupportStatusForPlatform(db(), user.id, school.id);
-  const [aiLimits, aiConfig] = await Promise.all([
-    getSchoolAiLimits(db(), user.id, school.id),
-    readAiConfig(db()),
+  const [modules, quote, support, aiLimits, aiConfig] = await Promise.all([
+    view === "modules" || view === "billing" ? getSchoolModulesAdmin(db(), user.id, school.id) : null,
+    view === "billing" ? quoteForSchool(db(), { tenantId: school.id, userId: user.id }) : null,
+    view === "overview" ? getSupportStatusForPlatform(db(), user.id, school.id) : null,
+    view === "usage" ? getSchoolAiLimits(db(), user.id, school.id) : null,
+    view === "usage" ? readAiConfig(db()) : null,
   ]);
   const tz = school.timezone;
   const today = todayIn(tz);
@@ -116,7 +133,7 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
           ]
         : []),
       // SUB-09: priced add-ons the school has today.
-      ...addOnInvoiceLines(modules.grants, today, plan.activeStudents).map((l) => ({
+      ...addOnInvoiceLines(modules?.grants ?? [], today, plan.activeStudents).map((l) => ({
         description: l.description,
         quantity: String(l.quantity),
         unitPrice: minorToInput(l.unitPesewas, school.currencyCode),
@@ -154,61 +171,298 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
   };
   const lastOwnerInvite = school.invitations.find((i) => i.roles.includes("owner"));
 
+  const base = `/admin/schools/${school.id}`;
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Schools"
+        back={{ href: "/admin", label: "Schools" }}
         title={school.name}
-        description={
-          <span className="inline-flex items-center gap-3">
-            <span className="font-mono text-sm">/s/{school.slug}</span>
+        status={
+          <>
             {school.status === "active" ? (
               <StatusText tone="positive">Active</StatusText>
             ) : (
               <StatusText tone="caution">Suspended</StatusText>
             )}
             {school.isDemo && <Badge tone="caution">Demo, made-up data</Badge>}
-          </span>
+          </>
         }
+        description={<span className="font-mono">/s/{school.slug}</span>}
         actions={
-          <Link href={"/admin" as Route} className="text-sm font-medium text-accent hover:underline">
-            All schools
-          </Link>
+          school.status === "active" ? (
+            <RowActionMenu
+              size="md"
+              label={`More actions for ${school.name}`}
+              items={[
+                {
+                  label: "Suspend school",
+                  danger: true,
+                  dialog: (
+                    <SuspendSchoolDialog
+                      action={setSchoolStatusAction.bind(null, school.id, "suspended")}
+                      schoolName={school.name}
+                    />
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <ReactivateSchoolDialog
+              action={setSchoolStatusAction.bind(null, school.id, "active")}
+              schoolName={school.name}
+            />
+          )
         }
       />
+      <Tabs
+        label="School"
+        current={view}
+        tabs={VIEWS.map((v) => ({ ...v, href: v.id === "overview" ? base : `${base}?view=${v.id}` }))}
+      />
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-10">
-          <Section
-            title="Plan"
-            description={`${school.activeCampuses} active ${school.activeCampuses === 1 ? "campus" : "campuses"} in use.`}
-          >
-            {presets.some((p) => !p.archived) && (
-              <ApplyPresetForm
-                action={applyPresetAction.bind(null, school.id)}
-                presets={presets.filter((p) => !p.archived)}
-                current={plan.presetId}
+      {view === "overview" && (
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Section title="Details">
+              <Facts
+                items={[
+                  { term: "Plan", detail: plan.planName },
+                  {
+                    term: "Subscription",
+                    detail: (
+                      <SubscriptionBadge
+                        status={plan.status}
+                        trialEndsOn={plan.trialEndsOn}
+                        paidUntil={plan.paidUntil}
+                      />
+                    ),
+                  },
+                  { term: "Active students", detail: plan.activeStudents.toLocaleString("en-GH") },
+                  { term: "Campuses", detail: `${school.activeCampuses} of ${plan.maxCampuses}` },
+                  {
+                    term: "Country",
+                    detail: `${countryName(school.countryCode)}, ${school.currencyCode}, ${tz.replace("_", " ")}`,
+                  },
+                  { term: "Created", detail: formatDate(school.createdAt, tz) },
+                ]}
               />
-            )}
-            <EntitlementsForm
-              action={updateEntitlementsAction.bind(null, school.id)}
-              defaults={{
-                planName: plan.planName,
-                maxCampuses: plan.maxCampuses,
-                maxStudents: plan.maxStudents,
-                maxSmsPerMonth: plan.maxSmsPerMonth,
-                features: plan.features,
-              }}
+            </Section>
+            <Section
+              title="Support access"
+              description="Only while the Proprietor allows it. They see everything you open and change."
+            >
+              {support && school.status === "active" ? (
+                <div className="space-y-3">
+                  <StatusText tone="caution">
+                    Allowed until {formatDateTime(support.expiresAt, tz)}
+                  </StatusText>
+                  <p className="text-sm text-ink-3">
+                    By {support.grantedBy}
+                    {support.note ? `: “${support.note}”` : "."}
+                  </p>
+                  <Link href={`/s/${school.slug}` as Route} className={buttonStyles("secondary")}>
+                    Open the school as support
+                  </Link>
+                </div>
+              ) : (
+                <p className="text-sm text-ink-2">
+                  Not allowed. The Proprietor can allow it in Settings, Support access.
+                </p>
+              )}
+            </Section>
+          </div>
+          <Section title="Proprietor access" description="A new link revokes any pending one for that email.">
+            <ReissueInvitationForm
+              action={reissueInvitationAction.bind(null, school.id)}
+              defaultEmail={lastOwnerInvite?.email ?? ""}
             />
           </Section>
+          <Section title="Invitations" description="The 20 most recent.">
+            {school.invitations.length === 0 ? (
+              <p className="text-base text-ink-3">No invitations yet.</p>
+            ) : (
+              <TableFrame>
+                <Table>
+                  <THead>
+                    <tr>
+                      <TH>Email</TH>
+                      <TH className="hidden sm:table-cell">Role</TH>
+                      <TH>State</TH>
+                      <TH className="hidden md:table-cell" numeric>
+                        Issued
+                      </TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {school.invitations.map((invite) => (
+                      <TR key={invite.id}>
+                        <TD className="text-ink">{invite.email}</TD>
+                        <TD className="hidden capitalize sm:table-cell">{invite.roles.join(", ")}</TD>
+                        <TD>
+                          <Badge tone={INVITE_TONE[invite.state]}>
+                            {invite.state[0]!.toUpperCase() + invite.state.slice(1)}
+                          </Badge>
+                        </TD>
+                        <TD className="hidden md:table-cell" numeric>
+                          {formatDate(invite.createdAt, tz)}
+                        </TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              </TableFrame>
+            )}
+          </Section>
+        </>
+      )}
 
-          <SchoolModulesSection
-            schoolId={school.id}
-            currency={school.currencyCode}
-            billingPeriod={plan.billingPeriod}
-            modules={modules}
-            timeZone={tz}
+      {view === "plan" && (
+        <Section
+          title="Plan"
+          description={`${school.activeCampuses} active ${school.activeCampuses === 1 ? "campus" : "campuses"}.`}
+        >
+          {presets.some((p) => !p.archived) && (
+            <ApplyPresetForm
+              action={applyPresetAction.bind(null, school.id)}
+              presets={presets.filter((p) => !p.archived)}
+              current={plan.presetId}
+            />
+          )}
+          <EntitlementsForm
+            action={updateEntitlementsAction.bind(null, school.id)}
+            defaults={{
+              planName: plan.planName,
+              maxCampuses: plan.maxCampuses,
+              maxStudents: plan.maxStudents,
+              maxSmsPerMonth: plan.maxSmsPerMonth,
+              features: plan.features,
+            }}
           />
+        </Section>
+      )}
+
+      {view === "modules" && modules && (
+        <SchoolModulesSection
+          schoolId={school.id}
+          currency={school.currencyCode}
+          billingPeriod={plan.billingPeriod}
+          modules={modules}
+          timeZone={tz}
+        />
+      )}
+
+      {view === "billing" && quote && (
+        <>
+          <Section
+            title="Next invoice"
+            description="Issued automatically on census day. Issue it now to send it sooner, or if automatic invoices are off."
+            aside={
+              (quote.status === "ready" || quote.status === "waiting") && (
+                <ActionButton
+                  action={issueAutomaticInvoiceNowAction.bind(null, school.id)}
+                  label="Issue it now"
+                />
+              )
+            }
+          >
+            <NextInvoice quote={quote} audience="staff" />
+          </Section>
+
+          <Section
+            title="Invoices"
+            description="The school sees these under Plan."
+            aside={
+              <IssueInvoiceDialog
+                currency={school.currencyCode}
+                action={issueInvoiceAction.bind(null, school.id)}
+                suggestion={suggestion}
+              />
+            }
+          >
+            {billing.invoices.length === 0 ? (
+              <p className="text-base text-ink-3">No invoices yet.</p>
+            ) : (
+              <TableFrame>
+                <Table>
+                  <caption className="sr-only">Invoices to {school.name}</caption>
+                  <THead>
+                    <tr>
+                      <TH>Invoice</TH>
+                      <TH className="hidden md:table-cell">Period</TH>
+                      <TH className="text-right">Amount</TH>
+                      <TH className="hidden sm:table-cell">Status</TH>
+                      <TH>
+                        <span className="sr-only">Actions</span>
+                      </TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {billing.invoices.map((invoice) => (
+                      <TR key={invoice.id}>
+                        <TD>
+                          <span className="font-mono text-sm text-ink">{invoice.invoiceNumber}</span>
+                          <span className="block text-sm text-ink-3">
+                            Due {formatCalendarDate(invoice.dueOn)}
+                            {invoice.paymentReference ? ` · ${invoice.paymentReference}` : ""}
+                            {invoice.voidReason ? ` · ${invoice.voidReason}` : ""}
+                          </span>
+                          <span className="block sm:hidden">
+                            <InvoiceState invoice={invoice} />
+                          </span>
+                        </TD>
+                        <TD className="hidden md:table-cell">
+                          {formatCalendarDate(invoice.periodStartsOn)} –{" "}
+                          {formatCalendarDate(invoice.periodEndsOn)}
+                        </TD>
+                        <TD className="text-right tabular-nums">
+                          {formatMoney(invoice.totalPesewas, invoice.currencyCode)}
+                        </TD>
+                        <TD className="hidden sm:table-cell">
+                          <InvoiceState invoice={invoice} />
+                        </TD>
+                        <TD className="w-px py-1.5">
+                          <RowButtons>
+                            {(invoice.state === "open" || invoice.state === "overdue") && (
+                              <RecordInvoicePaymentDialog
+                                invoiceNumber={invoice.invoiceNumber}
+                                today={today}
+                                action={markInvoicePaidAction.bind(null, school.id, invoice.id)}
+                              />
+                            )}
+                            <a
+                              href={`/admin/schools/${school.id}/invoices/${invoice.id}`}
+                              className={buttonStyles("ghost", "sm")}
+                              aria-label={`Download ${invoice.invoiceNumber} as PDF`}
+                            >
+                              PDF
+                            </a>
+                            {(invoice.state === "open" || invoice.state === "overdue") && (
+                              <RowActionMenu
+                                label={`More actions for ${invoice.invoiceNumber}`}
+                                items={[
+                                  {
+                                    label: "Void",
+                                    danger: true,
+                                    dialog: (
+                                      <VoidInvoiceDialog
+                                        invoiceNumber={invoice.invoiceNumber}
+                                        action={voidInvoiceAction.bind(null, school.id, invoice.id)}
+                                      />
+                                    ),
+                                  },
+                                ]}
+                              />
+                            )}
+                          </RowButtons>
+                        </TD>
+                      </TR>
+                    ))}
+                  </TBody>
+                </Table>
+              </TableFrame>
+            )}
+          </Section>
 
           <Section
             title="Subscription"
@@ -248,25 +502,14 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
               providerOptions={providerChoicesForAdmin(plan.mobileMoneyProvider)}
             />
           </Section>
+        </>
+      )}
 
+      {view === "usage" && aiConfig && aiLimits && (
+        <>
           <Section
-            title="Next invoice"
-            description="Worked out as it will be issued automatically. Issue it now to send it before the census day, or while automatic invoices are off."
-            aside={
-              (quote.status === "ready" || quote.status === "waiting") && (
-                <ActionButton
-                  action={issueAutomaticInvoiceNowAction.bind(null, school.id)}
-                  label="Issue it now"
-                />
-              )
-            }
-          >
-            <NextInvoice quote={quote} audience="staff" />
-          </Section>
-
-          <Section
-            title="SMS charged to the school"
-            description={`The last six months, in the school's time zone.${
+            title="Charged SMS"
+            description={`Last six months.${
               plan.maxSmsPerMonth !== null
                 ? ` This month: ${plan.smsThisMonth} of ${plan.maxSmsPerMonth + plan.smsTopUpThisMonth} sent${plan.smsTopUpThisMonth ? ` (${plan.smsTopUpThisMonth} added)` : ""}.`
                 : ""
@@ -281,10 +524,7 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
             <UsageTable usage={billing.usage} />
           </Section>
 
-          <Section
-            title="AI allowance"
-            description="The school's own AI limits, for example to match the plan it pays for. Empty fields keep the platform default (Integrations, AI limits)."
-          >
+          <Section title="AI allowance" description="Empty: the platform limit.">
             <SchoolAiLimitsForm
               action={setSchoolAiLimitsAction.bind(null, school.id)}
               values={aiLimits}
@@ -295,178 +535,8 @@ export default async function SchoolAdminPage({ params }: { params: Promise<{ id
               }}
             />
           </Section>
-
-          <Section
-            title="Invoices"
-            description="EduBridge's invoices to this school. The school sees them under Plan."
-            aside={
-              <IssueInvoiceDialog
-                currency={school.currencyCode}
-                action={issueInvoiceAction.bind(null, school.id)}
-                suggestion={suggestion}
-              />
-            }
-          >
-            {billing.invoices.length === 0 ? (
-              <p className="text-base text-ink-3">No invoices yet.</p>
-            ) : (
-              <TableFrame>
-                <Table>
-                  <caption className="sr-only">Invoices to {school.name}</caption>
-                  <THead>
-                    <tr>
-                      <TH>Invoice</TH>
-                      <TH className="hidden md:table-cell">Period</TH>
-                      <TH className="text-right">Amount</TH>
-                      <TH>Status</TH>
-                      <TH>
-                        <span className="sr-only">Actions</span>
-                      </TH>
-                    </tr>
-                  </THead>
-                  <TBody>
-                    {billing.invoices.map((invoice) => (
-                      <TR key={invoice.id}>
-                        <TD>
-                          <span className="font-mono text-sm text-ink">{invoice.invoiceNumber}</span>
-                          <span className="block text-sm text-ink-3">
-                            Due {formatCalendarDate(invoice.dueOn)}
-                            {invoice.paymentReference ? ` · ${invoice.paymentReference}` : ""}
-                            {invoice.voidReason ? ` · ${invoice.voidReason}` : ""}
-                          </span>
-                        </TD>
-                        <TD className="hidden md:table-cell">
-                          {formatCalendarDate(invoice.periodStartsOn)} –{" "}
-                          {formatCalendarDate(invoice.periodEndsOn)}
-                        </TD>
-                        <TD className="text-right tabular-nums">
-                          {formatMoney(invoice.totalPesewas, invoice.currencyCode)}
-                        </TD>
-                        <TD>
-                          <InvoiceState invoice={invoice} />
-                        </TD>
-                        <TD>
-                          <a
-                            href={`/admin/schools/${school.id}/invoices/${invoice.id}`}
-                            className="mr-3 text-sm font-medium text-accent hover:underline"
-                            aria-label={`Download ${invoice.invoiceNumber} as PDF`}
-                          >
-                            PDF
-                          </a>
-                          {(invoice.state === "open" || invoice.state === "overdue") && (
-                            <InvoiceActions
-                              invoiceNumber={invoice.invoiceNumber}
-                              today={today}
-                              markPaid={markInvoicePaidAction.bind(null, school.id, invoice.id)}
-                              markVoid={voidInvoiceAction.bind(null, school.id, invoice.id)}
-                            />
-                          )}
-                        </TD>
-                      </TR>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableFrame>
-            )}
-          </Section>
-
-          <Section
-            title="Proprietor access"
-            description="Creating a new link revokes any pending link for that email."
-          >
-            <ReissueInvitationForm
-              action={reissueInvitationAction.bind(null, school.id)}
-              defaultEmail={lastOwnerInvite?.email ?? ""}
-            />
-          </Section>
-
-          <Section title="Invitations" description="The 20 most recent.">
-            {school.invitations.length === 0 ? (
-              <p className="text-base text-ink-3">No invitations yet.</p>
-            ) : (
-              <TableFrame>
-                <Table>
-                  <THead>
-                    <tr>
-                      <TH>Email</TH>
-                      <TH className="hidden sm:table-cell">Role</TH>
-                      <TH>State</TH>
-                      <TH className="hidden md:table-cell" numeric>
-                        Issued
-                      </TH>
-                    </tr>
-                  </THead>
-                  <TBody>
-                    {school.invitations.map((invite) => (
-                      <TR key={invite.id}>
-                        <TD className="text-ink">{invite.email}</TD>
-                        <TD className="hidden capitalize sm:table-cell">{invite.roles.join(", ")}</TD>
-                        <TD>
-                          <Badge tone={INVITE_TONE[invite.state]}>
-                            {invite.state[0]!.toUpperCase() + invite.state.slice(1)}
-                          </Badge>
-                        </TD>
-                        <TD className="hidden md:table-cell" numeric>
-                          {formatDate(invite.createdAt, tz)}
-                        </TD>
-                      </TR>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableFrame>
-            )}
-          </Section>
-        </div>
-
-        <div className="space-y-10">
-          <Section title="Details">
-            <DescriptionList
-              stacked
-              items={[
-                { term: "Country", detail: countryName(school.countryCode) },
-                { term: "Currency", detail: school.currencyCode },
-                { term: "Time zone", detail: tz.replace("_", " ") },
-                { term: "Created", detail: formatDate(school.createdAt, tz) },
-              ]}
-            />
-          </Section>
-          <Section
-            title="Support access"
-            description="Only while the Proprietor allows it, for the time they chose. Everything you open and change is shown to them."
-          >
-            {support && school.status === "active" ? (
-              <div className="space-y-3">
-                <StatusText tone="caution">Allowed until {formatDateTime(support.expiresAt, tz)}</StatusText>
-                <p className="text-sm text-ink-3">
-                  By {support.grantedBy}
-                  {support.note ? `: “${support.note}”` : "."}
-                </p>
-                <Link
-                  href={`/s/${school.slug}` as Route}
-                  className="inline-flex h-10 items-center rounded-md border border-line-strong px-3 text-sm font-medium text-ink hover:bg-subtle"
-                >
-                  Open the school as support
-                </Link>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-2">
-                Not allowed. The Proprietor can allow it under Settings, Support access.
-              </p>
-            )}
-          </Section>
-          <Section title="Access">
-            <StatusControl
-              action={setSchoolStatusAction.bind(
-                null,
-                school.id,
-                school.status === "active" ? "suspended" : "active",
-              )}
-              status={school.status}
-              schoolName={school.name}
-            />
-          </Section>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -498,7 +568,7 @@ function SchoolModulesSection({
   return (
     <Section
       title="Modules"
-      description="What the school can use today, from its plan, add-ons, trials and promotions, release and dependencies. Ending a module never deletes the school's records."
+      description="Ending a module never deletes records."
       aside={
         <GrantModuleDialog
           action={grantModuleAction.bind(null, schoolId)}
@@ -516,8 +586,8 @@ function SchoolModulesSection({
             <tr>
               <TH>Module</TH>
               <TH>Now</TH>
-              <TH>From</TH>
-              <TH>Release</TH>
+              <TH className="hidden sm:table-cell">From</TH>
+              <TH className="hidden md:table-cell">Release</TH>
             </tr>
           </THead>
           <TBody>
@@ -541,7 +611,7 @@ function SchoolModulesSection({
                     </StatusText>
                     {state?.unreleased && <span className="block text-sm text-ink-3">Not released yet</span>}
                   </TD>
-                  <TD>
+                  <TD className="hidden sm:table-cell">
                     {state?.source ? ENTITLEMENT_SOURCE_LABELS[state.source] : "Not included"}
                     {state?.endsOn && (
                       <span className="block text-sm text-ink-3">
@@ -550,7 +620,7 @@ function SchoolModulesSection({
                       </span>
                     )}
                   </TD>
-                  <TD>
+                  <TD className="hidden md:table-cell">
                     <span className="block text-sm text-ink-2">{MODULE_STAGE_LABELS[def.stage]}</span>
                     {RELEASABLE.has(def.stage) && (
                       <ReleaseAccessButton
@@ -602,20 +672,32 @@ function SchoolModulesSection({
                         ? "No charge"
                         : `${formatMoney(g.pricePesewas, g.currencyCode ?? currency)}${g.priceUnit === "per_student" ? " per student" : ""}`}
                     </TD>
-                    <TD className="text-right">
-                      <span className="inline-flex flex-wrap justify-end gap-2">
-                        {g.endsOn === null && (
-                          <ScheduleEndDialog
-                            action={scheduleModuleEndAction.bind(null, schoolId, g.id)}
-                            moduleName={MODULES[g.module].name}
-                            today={modules.today}
-                          />
-                        )}
-                        <EndModuleDialog
-                          action={endModuleAction.bind(null, schoolId, g.id)}
-                          moduleName={MODULES[g.module].name}
-                        />
-                      </span>
+                    <TD className="w-px py-1.5 text-right">
+                      <RowActionMenu
+                        label={`More actions for ${MODULES[g.module].name}`}
+                        items={[
+                          g.endsOn === null && {
+                            label: "Set end date",
+                            dialog: (
+                              <ScheduleEndDialog
+                                action={scheduleModuleEndAction.bind(null, schoolId, g.id)}
+                                moduleName={MODULES[g.module].name}
+                                today={modules.today}
+                              />
+                            ),
+                          },
+                          {
+                            label: "End now",
+                            danger: true,
+                            dialog: (
+                              <EndModuleDialog
+                                action={endModuleAction.bind(null, schoolId, g.id)}
+                                moduleName={MODULES[g.module].name}
+                              />
+                            ),
+                          },
+                        ]}
+                      />
                     </TD>
                   </TR>
                 ))}
@@ -628,7 +710,7 @@ function SchoolModulesSection({
       {past.length > 0 && (
         <details className="mt-6">
           <summary className="cursor-pointer text-sm font-medium text-accent">
-            Earlier add-ons, trials and promotions ({past.length})
+            Earlier ({past.length})
           </summary>
           <ul className="mt-3 space-y-2 text-sm text-ink-2">
             {past.map((g) => (

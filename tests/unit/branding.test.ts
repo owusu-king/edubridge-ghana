@@ -32,20 +32,27 @@ describe("school accent colour", () => {
       "--color-accent": "#24467a",
       "--color-accent-hover": "#1d3862",
       "--color-accent-soft": "#e9edf2",
+      "--color-action": "#24467a",
+      "--color-action-hover": "#1d3862",
     });
   });
 
   it("keeps the dark-theme accent readable for the darkest accepted colour", () => {
     const dark = darkAccentVariables("#000000");
-    expect(contrastRatio(dark["--color-accent"]!, "#18181b")).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(dark["--color-accent"]!, "#111113")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark["--color-accent"]!, "#1f1f1f")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark["--color-accent"]!, "#292929")).toBeGreaterThanOrEqual(4.5);
+    // Its button stands out from the page, and its white words stay readable.
+    expect(contrastRatio(dark["--color-action"]!, "#1f1f1f")).toBeGreaterThanOrEqual(2);
+    expect(contrastRatio(dark["--color-action"]!, "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("writes a style sheet only for a plain hex colour", () => {
     expect(accentStyleSheet("#24467A")).toBe(
       ":root{--color-accent:light-dark(#24467a,#a7b5ca);" +
         "--color-accent-hover:light-dark(#1d3862,#bdc8d7);" +
-        "--color-accent-soft:light-dark(#e9edf2,#1a202c)}",
+        "--color-accent-soft:light-dark(#e9edf2,#202936);" +
+        "--color-action:light-dark(#24467a,#2f4f81);" +
+        "--color-action-hover:light-dark(#1d3862,#405d8b)}",
     );
     expect(accentStyleSheet(null)).toBe("");
     expect(accentStyleSheet("#000}body{display:none")).toBe("");

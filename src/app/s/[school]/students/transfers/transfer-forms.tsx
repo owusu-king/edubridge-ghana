@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { DateInput } from "@/components/ui/date-field";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import type { FormState } from "@/web/forms";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -14,10 +17,10 @@ interface Option {
 export function RequestTransferDialog({ action, schools }: { action: Action; schools: Option[] }) {
   return (
     <FormDialog
-      trigger="Request a child's records"
+      trigger="Request records"
       triggerVariant="primary"
       title="Request a child's records"
-      description="For a child joining from another school on EduBridge. The family confirms in the parent view, using the number the other school has for them; then that school decides. You are not told whether the child was found until then."
+      description="The family confirms in the parent view, using the phone number the other school has; then that school decides. You learn whether the child was found only then."
       submitLabel="Send request"
       action={action}
     >
@@ -26,7 +29,7 @@ export function RequestTransferDialog({ action, schools }: { action: Action; sch
         const v = state.values;
         return (
           <div className="space-y-5">
-            <Field label="School the child is leaving" error={e.fromSchoolId}>
+            <Field label="Current school" error={e.fromSchoolId}>
               {(p) => (
                 <Select {...p} name="fromSchoolId" defaultValue={v?.fromSchoolId ?? ""} required>
                   <option value="" disabled>
@@ -50,7 +53,7 @@ export function RequestTransferDialog({ action, schools }: { action: Action; sch
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Date of birth" optional error={e.dateOfBirth}>
-                {(p) => <Input {...p} name="dateOfBirth" type="date" defaultValue={v?.dateOfBirth} />}
+                {(p) => <DateInput birthday {...p} name="dateOfBirth" defaultValue={v?.dateOfBirth} />}
               </Field>
               <Field label="Guardian's mobile number" error={e.guardianPhone}>
                 {(p) => (
@@ -86,50 +89,19 @@ export function ApproveTransferDialog({
       triggerSize="sm"
       triggerLabel={`Approve the transfer of ${child}`}
       title={`Approve the transfer of ${child}?`}
-      description="A signed learner record (classes, published report cards, attendance and guardians) is sent to the new school, and the student is marked as transferred here. Their records stay at your school."
+      description="The new school receives a signed record: classes, published report cards, attendance and guardians. The student is marked as transferred here and your records stay."
       submitLabel="Approve and send record"
       action={action}
     >
       {() =>
         balance ? (
           <p className="text-base text-ink-2">
-            The family owes <strong>{balance}</strong>. Approving does not change the balance; it stays on the
-            student&apos;s account.
+            The family owes <strong>{balance}</strong>. It stays on the student&apos;s account.
           </p>
         ) : (
           <p className="text-base text-ink-2">The family owes nothing.</p>
         )
       }
-    </FormDialog>
-  );
-}
-
-export function DeclineTransferDialog({ action, child }: { action: Action; child: string }) {
-  return (
-    <FormDialog
-      trigger="Decline"
-      triggerSize="sm"
-      triggerLabel={`Decline the transfer of ${child}`}
-      title={`Decline the transfer of ${child}?`}
-      description="The new school sees your reason."
-      submitLabel="Decline"
-      danger
-      action={action}
-    >
-      {(state) => (
-        <Field label="Reason" error={state.fieldErrors?.reason}>
-          {(p) => (
-            <Textarea
-              {...p}
-              name="reason"
-              rows={3}
-              maxLength={300}
-              defaultValue={state.values?.reason}
-              required
-            />
-          )}
-        </Field>
-      )}
     </FormDialog>
   );
 }
@@ -146,11 +118,10 @@ export function AcceptTransferDialog({
   return (
     <FormDialog
       trigger="Enrol"
-      triggerVariant="primary"
       triggerSize="sm"
       triggerLabel={`Enrol ${child}`}
       title={`Enrol ${child}`}
-      description="The record's signature is checked first. The child is added with their guardians, their learner identity and the record from their previous school."
+      description="EduBridge checks the signature, then adds the child with their guardians, learner ID and past record."
       submitLabel="Enrol"
       action={action}
     >
@@ -172,19 +143,62 @@ export function AcceptTransferDialog({
   );
 }
 
-export function CancelTransferDialog({ action, child }: { action: Action; child: string }) {
+/** Declining a transfer out, or withdrawing a request in: behind the row's "⋯". */
+export function EndTransferMenu({
+  kind,
+  action,
+  child,
+}: {
+  kind: "decline" | "withdraw";
+  action: Action;
+  child: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const declining = kind === "decline";
   return (
-    <FormDialog
-      trigger="Withdraw"
-      triggerSize="sm"
-      triggerLabel={`Withdraw the request for ${child}`}
-      title={`Withdraw the request for ${child}?`}
-      submitLabel="Withdraw request"
-      danger
-      action={action}
-    >
-      {() => <p className="text-base text-ink-2">The other school and the family will no longer see it.</p>}
-    </FormDialog>
+    <>
+      <RowMenu
+        label={`More actions for ${child}`}
+        items={[
+          {
+            label: declining ? "Decline" : "Withdraw request",
+            danger: true,
+            onSelect: () => setOpen(true),
+          },
+        ]}
+      />
+      <FormDialog
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        title={declining ? `Decline the transfer of ${child}?` : `Withdraw the request for ${child}?`}
+        description={
+          declining
+            ? "The new school sees your reason."
+            : "The other school and the family will no longer see it."
+        }
+        submitLabel={declining ? "Decline" : "Withdraw request"}
+        danger
+        action={action}
+      >
+        {(state) =>
+          declining && (
+            <Field label="Reason" error={state.fieldErrors?.reason}>
+              {(p) => (
+                <Textarea
+                  {...p}
+                  name="reason"
+                  rows={3}
+                  maxLength={300}
+                  defaultValue={state.values?.reason}
+                  required
+                />
+              )}
+            </Field>
+          )
+        }
+      </FormDialog>
+    </>
   );
 }
 
@@ -192,9 +206,9 @@ export function CancelTransferDialog({ action, child }: { action: Action; child:
 export function ImportRecordDialog({ action, classes }: { action: Action; classes: Option[] }) {
   return (
     <FormDialog
-      trigger="Import a record file"
+      trigger="Import record"
       title="Import a learner record"
-      description="A record downloaded from another school. Records signed by EduBridge are checked and marked verified; files without a signature are kept as unverified; changed files are refused. A new student is created from it."
+      description="Creates a new student from another school's record. Signed records are verified, unsigned ones kept as unverified, and changed files refused."
       submitLabel="Import"
       action={action}
     >

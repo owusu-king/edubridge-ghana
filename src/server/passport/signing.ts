@@ -90,7 +90,7 @@ export async function activeSigningKey(
   if (production())
     throw new DomainError(
       "signing_not_configured",
-      "Learner records cannot be issued yet: EduBridge's signing key is not set up.",
+      "Learner records are unavailable: EduBridge's signing key is not set up.",
     );
   return { keyId: DEV_KEY_ID, privateKey: devPrivateKey() };
 }

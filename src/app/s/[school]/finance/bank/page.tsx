@@ -2,11 +2,11 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
-import { Section } from "@/components/ui/layout";
-import { RowActions, Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { ActionButton, ExplainLineDialog, StatementUploadForm } from "@/components/finance/finance-forms";
+import { FilterDate, FilterForm, FilterSelect } from "@/components/ui/filters";
+import { PageBar, Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
+import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { ActionButton, ImportStatementDialog, OpenLineActions } from "@/components/finance/finance-forms";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { getReconciliation } from "@/server/finance/bank";
@@ -32,6 +32,22 @@ const monthName = (ym: string) =>
     timeZone: "UTC",
   });
 
+type Line = Awaited<ReturnType<typeof getReconciliation>>["lines"][number];
+
+/** What a line is matched to, what it could be, or that nothing matches. */
+function MatchedTo({ line: l }: { line: Line }) {
+  return l.match ? (
+    <StatusText tone="positive">
+      {l.match.kind === "other" ? `Explained: ${l.match.label}` : l.match.label}
+      {l.match.automatic ? " (automatic)" : ""}
+    </StatusText>
+  ) : l.candidates.length > 0 ? (
+    <span className="text-sm text-ink-2">Could be: {l.candidates.map((c) => c.label).join("; ")}</span>
+  ) : (
+    <StatusText tone="caution">Nothing in EduBridge matches</StatusText>
+  );
+}
+
 /**
  * One bank account's statement for a month, line by line against what EduBridge recorded: deposits of cash and
  * cheques, families' bank payments and expenses. Open items on both sides are what someone must look into.
@@ -53,7 +69,7 @@ export default async function BankStatementsPage({
   if (banks.length === 0)
     return (
       <p className="text-base text-ink-2">
-        Add the school&apos;s bank account under{" "}
+        Add a bank account under{" "}
         <Link href={schoolPath(slug, "finance/accounts") as Route} className="text-accent hover:underline">
           Accounts
         </Link>{" "}
@@ -74,43 +90,45 @@ export default async function BankStatementsPage({
   );
 
   return (
-    <div className="space-y-12">
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <Field label="Account">
-          {(p) => (
-            <Select {...p} name="account" defaultValue={account.id}>
-              {banks.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                  {b.status === "closed" ? " (closed)" : ""}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Month">{(p) => <Input {...p} type="month" name="month" defaultValue={month} />}</Field>
-        <Button type="submit" variant="secondary">
-          Show
-        </Button>
-      </form>
-
-      {canManage && (
-        <Section
-          title="Import a statement"
-          description={`For ${account.name}. Columns read: a date, a description, a reference, and an amount (or debit and credit).`}
-        >
-          <StatementUploadForm action={importStatementAction.bind(null, slug, account.id)} />
-        </Section>
-      )}
+    <div className="space-y-6">
+      <PageBar
+        actions={
+          canManage && (
+            <ImportStatementDialog
+              // A new account starts a new dialog, never the last account's result.
+              key={account.id}
+              account={account.name}
+              action={importStatementAction.bind(null, slug, account.id)}
+            />
+          )
+        }
+      >
+        <FilterForm action={schoolPath(slug, "finance/bank")} label="Choose account and month">
+          <FilterSelect
+            name="account"
+            label="Account"
+            value={account.id}
+            className="max-sm:basis-full sm:min-w-52"
+          >
+            {banks.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+                {b.status === "closed" ? " (closed)" : ""}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterDate name="month" label="Month" month value={month} />
+        </FilterForm>
+      </PageBar>
 
       <Section
         title={`${monthName(month)}: ${account.name}`}
         description={
           rec.lines.length === 0
-            ? "No statement lines for this month yet."
+            ? "No lines this month."
             : `${show(rec.summary.inPesewas)} in, ${show(rec.summary.outPesewas)} out. ${
                 rec.summary.unmatchedLines === 0
-                  ? "Every line is matched or explained."
+                  ? "Every line is matched."
                   : `${rec.summary.unmatchedLines} line${rec.summary.unmatchedLines === 1 ? "" : "s"} for ${show(rec.summary.unmatchedPesewas)} still to match.`
               }`
         }
@@ -125,10 +143,12 @@ export default async function BankStatementsPage({
             <Table>
               <THead>
                 <tr>
-                  <TH>Date</TH>
+                  <TH className="hidden sm:table-cell">Date</TH>
                   <TH>Line</TH>
-                  <TH numeric>Amount</TH>
-                  <TH>Matched to</TH>
+                  <TH numeric className="hidden sm:table-cell">
+                    Amount
+                  </TH>
+                  <TH className="hidden sm:table-cell">Matched to</TH>
                   <TH>
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -137,53 +157,47 @@ export default async function BankStatementsPage({
               <TBody>
                 {rec.lines.map((l) => (
                   <TR key={l.id}>
-                    <TD>{formatCalendarDate(l.lineOn)}</TD>
+                    <TD className="hidden whitespace-nowrap sm:table-cell">{formatCalendarDate(l.lineOn)}</TD>
                     <TD>
                       {l.description}
                       {l.reference && <span className="block text-sm text-ink-3">{l.reference}</span>}
+                      <span className="block text-sm text-ink-3 sm:hidden">
+                        {formatCalendarDate(l.lineOn)}
+                      </span>
+                      <div className="font-medium tabular-nums sm:hidden">{amountCell(l.amountPesewas)}</div>
+                      <div className="mt-1 sm:hidden">
+                        <MatchedTo line={l} />
+                      </div>
                     </TD>
-                    <TD numeric>{amountCell(l.amountPesewas)}</TD>
-                    <TD>
-                      {l.match ? (
-                        <StatusText tone="positive">
-                          {l.match.kind === "other" ? `Explained: ${l.match.label}` : l.match.label}
-                          {l.match.automatic ? " (automatic)" : ""}
-                        </StatusText>
-                      ) : l.candidates.length > 0 ? (
-                        <span className="text-sm text-ink-2">
-                          Could be: {l.candidates.map((c) => c.label).join("; ")}
-                        </span>
-                      ) : (
-                        <StatusText tone="caution">Nothing in EduBridge matches</StatusText>
-                      )}
+                    <TD numeric className="hidden sm:table-cell">
+                      {amountCell(l.amountPesewas)}
                     </TD>
-                    <TD>
-                      {canManage && (
-                        <RowActions>
-                          {l.match ? (
-                            <ActionButton
-                              action={unmatchLineAction.bind(null, slug, l.id)}
-                              label="Unmatch"
-                              variant="danger-outline"
-                              ariaLabel={`Unmatch the line of ${formatCalendarDate(l.lineOn)}`}
-                            />
-                          ) : (
-                            <>
-                              {l.candidates.map((c) => (
-                                <ActionButton
-                                  key={`${c.kind}:${c.id}`}
-                                  action={matchLineAction.bind(null, slug, l.id, c.kind, c.id)}
-                                  label={`Match ${c.label.split(" (")[0]}`}
-                                />
-                              ))}
-                              <ExplainLineDialog
-                                action={explainLineAction.bind(null, slug, l.id)}
-                                label={`Explain the line of ${formatCalendarDate(l.lineOn)}`}
-                              />
-                            </>
-                          )}
-                        </RowActions>
-                      )}
+                    <TD className="hidden sm:table-cell">
+                      <MatchedTo line={l} />
+                    </TD>
+                    <TD className="text-right">
+                      {canManage &&
+                        (l.match ? (
+                          <RowActionMenu
+                            label={`More actions for the line of ${formatCalendarDate(l.lineOn)}`}
+                            items={[
+                              {
+                                label: "Unmatch",
+                                danger: true,
+                                action: unmatchLineAction.bind(null, slug, l.id),
+                              },
+                            ]}
+                          />
+                        ) : (
+                          <OpenLineActions
+                            line={`the line of ${formatCalendarDate(l.lineOn)}`}
+                            candidates={l.candidates.map((c) => ({
+                              label: c.label.split(" (")[0]!,
+                              match: matchLineAction.bind(null, slug, l.id, c.kind, c.id),
+                            }))}
+                            explain={explainLineAction.bind(null, slug, l.id)}
+                          />
+                        ))}
                     </TD>
                   </TR>
                 ))}
@@ -193,10 +207,10 @@ export default async function BankStatementsPage({
         )}
       </Section>
 
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Section
-          title="Deposits not on a statement"
-          description="Recorded in EduBridge up to this month, not found on any imported statement line."
+          title="Deposits missing from statements"
+          description="Recorded up to this month, on no imported statement."
         >
           {rec.depositsNotOnStatement.length === 0 ? (
             <p className="text-base text-ink-2">None.</p>
@@ -214,8 +228,8 @@ export default async function BankStatementsPage({
           )}
         </Section>
         <Section
-          title="Expenses not on a statement"
-          description="Paid from this account up to this month, not found on any imported statement line."
+          title="Expenses missing from statements"
+          description="Paid from this account up to this month, on no imported statement."
         >
           {rec.expensesNotOnStatement.length === 0 ? (
             <p className="text-base text-ink-2">None.</p>

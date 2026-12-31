@@ -1,0 +1,28 @@
+# Free demo of EduBridge on Render, for showing schools the made-up demo school. Steps: setup/free-demo.md.
+# Not for real schools: no worker, no backups, and it sleeps when nobody is visiting. For production, follow
+# setup/deployment.md instead.
+services:
+  - type: web
+    name: edubridge-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    # Nothing is published by a push: deploy by hand from the Render dashboard.
+    autoDeployTrigger: "off"
+    envVars:
+      # Asked for once, when the Blueprint is created.
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      # Made by Render: 32 random bytes, base64.
+      - key: MFA_ENCRYPTION_KEY
+        generateValue: true
+      # Lets the demo school show test-mode Mobile Money (no money moves); no other school may use it.
+      - key: MOBILE_MONEY_MOCK_SECRET
+        generateValue: true
+      - key: MOBILE_MONEY_PROVIDER
+        value: none
+      - key: DEMO_SCHOOL_SLUG
+        value: demo-academy

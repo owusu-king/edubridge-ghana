@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarRange } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar, PageHeader, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getMovePreview, type MoveTerm } from "@/server/academics/term-move";
 import { allowed } from "@/server/authz/permissions";
@@ -20,7 +20,7 @@ import { requireTenant } from "@/web/auth";
 import { makeTermCurrentAction, moveStudentsAction, undoMoveAction } from "../actions";
 import { MoveForm, type DestinationOption } from "./move-form";
 
-export const metadata: Metadata = { title: "Move students to another term" };
+export const metadata: Metadata = { title: "Move students" };
 
 const label = (t: MoveTerm) => `${t.name}, ${t.yearName}`;
 
@@ -36,28 +36,18 @@ export default async function MoveStudentsPage({
   if (!allowed(ctx, "academics.manage")) notFound();
   const slug = ctx.tenant.slug;
   const header = (
-    <div className="space-y-4">
-      <Link
-        href={schoolPath(slug, "classes")}
-        className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Classes
-      </Link>
-      <PageHeader
-        title="Move students to another term"
-        description="At the start of a term, put every student into their class for it in one step: the same classes within a year, or up a level into a new year. You see where everyone goes before anything changes, and can undo it until fees, registers or marks are recorded for the new term."
-      />
-    </div>
+    <PageHeader
+      title="Move students"
+      back={{ href: schoolPath(slug, "classes"), label: "Classes" }}
+      description="You can undo a move until fees, registers or marks are recorded."
+      help="Moves every class to a new term, or up a level for a new year. Check where each class goes first."
+    />
   );
   if (ctx.campusIds !== null)
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         {header}
-        <Alert tone="info">
-          Moving students affects the whole school, and your access is limited to some campuses. Ask a
-          colleague with access to every campus.
-        </Alert>
+        <Alert tone="info">Moving students needs access to every campus. Ask a colleague who has it.</Alert>
       </div>
     );
 
@@ -78,50 +68,41 @@ export default async function MoveStudentsPage({
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {header}
 
       {preview.terms.length > 1 && from && (
-        <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Choose terms">
-          <div className="space-y-1.5">
-            <label htmlFor="move-from" className="block text-sm font-medium text-ink">
-              From
-            </label>
-            <Select id="move-from" name="from" defaultValue={from.id} className="min-w-52">
+        <PageBar>
+          <FilterForm action={schoolPath(slug, "classes/move")} label="Choose terms">
+            <FilterSelect name="from" label="From" value={from.id} className="max-sm:basis-full sm:min-w-52">
               {preview.terms.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {label(t)}
+                  From {label(t)}
                   {t.isCurrent ? " (current)" : ""}
                 </option>
               ))}
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="move-to" className="block text-sm font-medium text-ink">
-              To
-            </label>
-            <Select id="move-to" name="to" defaultValue={to?.id} className="min-w-52">
-              {preview.terms
-                .filter((t) => t.startsOn > from.startsOn)
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {label(t)}
-                    {t.isCurrent ? " (current)" : ""}
-                  </option>
-                ))}
-            </Select>
-          </div>
-          <button type="submit" className={buttonStyles("secondary")}>
-            Show
-          </button>
-        </form>
+            </FilterSelect>
+            {to && (
+              <FilterSelect name="to" label="To" value={to.id} className="max-sm:basis-full sm:min-w-52">
+                {preview.terms
+                  .filter((t) => t.startsOn > from.startsOn)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      To {label(t)}
+                      {t.isCurrent ? " (current)" : ""}
+                    </option>
+                  ))}
+              </FilterSelect>
+            )}
+          </FilterForm>
+        </PageBar>
       )}
 
       {!from || !to ? (
         <EmptyState
           icon={<CalendarRange />}
-          title="No later term to move into"
-          description="Add the next academic year and its terms first. Then come back to move students into them."
+          title="No later term"
+          description="Add the next academic year and its terms first."
           action={
             <Link href={schoolPath(slug, "settings/calendar")} className={buttonStyles("primary")}>
               Open the calendar
@@ -131,23 +112,23 @@ export default async function MoveStudentsPage({
       ) : preview.classes.length === 0 ? (
         <EmptyState
           icon={<CalendarRange />}
-          title={`Nobody is in a class for ${label(from)}`}
-          description="Choose a term whose classes have students in them."
+          title={`No students in ${label(from)}`}
+          description="Choose a term with students."
         />
       ) : (
         <Section
           title={`${label(from)} to ${label(to)}`}
           description={
             preview.newYear
-              ? "A new academic year: each class goes up to the next level's matching class, and the last level graduates. Change any destination below."
-              : "The same academic year: each class carries over as it is. Change any destination below."
+              ? "New year: classes go up a level and the last level graduates."
+              : "Same year: classes stay as they are."
           }
           aside={
             !to.isCurrent && (
               <FormDialog
                 trigger={`Make ${to.name} current`}
-                title={`Make ${label(to)} the current term?`}
-                description="Fees, registers and the Command Center default to the current term."
+                title={`Make ${label(to)} current?`}
+                description="Fees, registers and Home open on the current term."
                 submitLabel="Make current"
                 action={makeTermCurrentAction.bind(null, slug, to.id)}
               />
@@ -157,7 +138,7 @@ export default async function MoveStudentsPage({
           {preview.alreadyPlaced > 0 && (
             <Alert tone="info">
               {preview.alreadyPlaced} {preview.alreadyPlaced === 1 ? "student is" : "students are"} already in
-              a class for {label(to)} and will be left as they are.
+              a {label(to)} class and will not move.
             </Alert>
           )}
           <MoveForm
@@ -180,10 +161,7 @@ export default async function MoveStudentsPage({
       )}
 
       {preview.moves.length > 0 && (
-        <Section
-          title="Recent moves"
-          description="A move can be undone until anything is recorded for its students in the new term."
-        >
+        <Section title="Recent moves">
           <TableFrame>
             <Table>
               <caption className="sr-only">Recent moves</caption>
@@ -222,7 +200,7 @@ export default async function MoveStudentsPage({
                           triggerVariant="ghost"
                           triggerLabel={`Undo the move from ${m.from} to ${m.to}`}
                           title="Undo this move?"
-                          description={`Removes the ${m.placed} class placements it made in ${m.to}${m.graduated ? ` and makes the ${m.graduated} students it graduated active again` : ""}.`}
+                          description={`Removes ${m.placed} class placements in ${m.to}${m.graduated ? ` and makes ${m.graduated} graduates active again` : ""}.`}
                           submitLabel="Undo move"
                           danger
                           action={undoMoveAction.bind(null, slug, m.id)}

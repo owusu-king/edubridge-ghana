@@ -78,7 +78,7 @@ export function setupState(c: SetupCounts): Record<SetupStep, StepState> {
     calendar: c.currentTerm
       ? { status: "done", detail: `Current term: ${c.currentTerm}.` }
       : c.years > 0
-        ? { status: "started", detail: "An academic year is set up, but no term is marked as current." }
+        ? { status: "started", detail: "A year is set up, but no current term." }
         : { status: "todo", detail: "No academic year yet." },
     classes:
       c.classes > 0
@@ -87,15 +87,15 @@ export function setupState(c: SetupCounts): Record<SetupStep, StepState> {
             detail: `${plural(c.classes, "class", "classes")} across ${plural(c.levels, "level")}.`,
           }
         : c.levels > 0
-          ? { status: "started", detail: `${plural(c.levels, "level")} set up, but no classes yet.` }
+          ? { status: "started", detail: `${plural(c.levels, "level")}, no classes yet.` }
           : { status: "todo", detail: "No levels or classes yet." },
     teachers:
       c.classes > 0 && c.classesWithTeacher === c.classes
-        ? { status: "done", detail: "Every class has a class teacher." }
+        ? { status: "done", detail: "Every class has one." }
         : c.classes > 0 && (c.classesWithTeacher > 0 || c.staff > 0)
           ? {
               status: "started",
-              detail: `${of(c.classesWithTeacher, c.classes, "classes")} have a class teacher.`,
+              detail: `${of(c.classesWithTeacher, c.classes, "classes")}.`,
             }
           : c.staff > 0
             ? { status: "started", detail: `${plural(c.staff, "staff member")} added. Classes come next.` }
@@ -107,49 +107,47 @@ export function setupState(c: SetupCounts): Record<SetupStep, StepState> {
           ? {
               status: "started",
               detail: c.currentTerm
-                ? `${plural(c.activeStudents - placed, "student")} not yet in a class this term.`
-                : `${plural(c.activeStudents, "student")} added. Set the current term to place them in classes.`,
+                ? `${plural(c.activeStudents - placed, "student")} not in a class.`
+                : `${plural(c.activeStudents, "student")} added. Set the current term to place them.`,
             }
           : { status: "todo", detail: "No students yet." },
     guardians:
       placed > 0 && c.placedWithPhone === placed
-        ? { status: "done", detail: "Every student has a guardian's phone number." }
+        ? { status: "done", detail: "Every student has one." }
         : c.placedWithPhone > 0
           ? {
               status: "started",
-              detail: `${of(c.placedWithPhone, placed, "students")} have a guardian's phone number.`,
+              detail: `${of(c.placedWithPhone, placed, "students")}.`,
             }
           : { status: "todo", detail: placed > 0 ? "No guardian phone numbers yet." : "Add students first." },
     fees:
       c.feeLines > 0 && placed > 0 && c.billedStudents >= placed
-        ? { status: "done", detail: "Fees are set and every student has been billed this term." }
+        ? { status: "done", detail: "Every student is billed." }
         : c.feeLines > 0
           ? {
               status: "started",
               detail:
                 placed > 0
-                  ? `Fees are set. ${of(c.billedStudents, placed, "students")} billed this term.`
-                  : "Fees are set. Billing comes once students are in classes.",
+                  ? `Fees set. ${of(c.billedStudents, placed, "students")} billed.`
+                  : "Fees set. Bill once students are in classes.",
             }
           : c.feeItems > 0
-            ? { status: "started", detail: "Fee items added, but no fees set for this term." }
+            ? { status: "started", detail: "Items added, but no fees set this term." }
             : { status: "todo", detail: "No fee items yet." },
     balances:
       c.openingBalances > 0
         ? {
             status: "done",
-            detail: `${plural(c.openingBalances, "student")} with a balance brought in from your old records.`,
+            detail: `${plural(c.openingBalances, "student")} with an opening balance.`,
           }
         : {
             status: "todo",
             detail:
-              placed > 0
-                ? "No balances brought in yet. Skip this if no family owed anything or paid ahead."
-                : "Import your students first.",
+              placed > 0 ? "None yet. Skip if no family owed or paid ahead." : "Import your students first.",
           },
     assessment:
       c.levelsInUse > 0 && c.levelsInUseWithSubjects === c.levelsInUse
-        ? { status: "done", detail: "Every level with classes has its subjects." }
+        ? { status: "done", detail: "Every level has its subjects." }
         : c.levelsInUseWithSubjects > 0
           ? {
               status: "started",

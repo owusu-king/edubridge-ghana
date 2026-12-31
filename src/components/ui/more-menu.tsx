@@ -12,7 +12,8 @@ export function MoreMenu({
   items,
   label = "More",
 }: {
-  items: { label: string; href: string }[];
+  /** `download`: a file to save rather than a page to open. */
+  items: { label: string; href: string; download?: boolean }[];
   label?: string;
 }) {
   const focus = useFocusReturn();
@@ -32,7 +33,11 @@ export function MoreMenu({
         >
           {items.map((item) => (
             <DropdownMenu.Item key={item.href} asChild className={menuItem}>
-              <Link href={item.href as Route}>{item.label}</Link>
+              {item.download ? (
+                <a href={item.href}>{item.label}</a>
+              ) : (
+                <Link href={item.href as Route}>{item.label}</Link>
+              )}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

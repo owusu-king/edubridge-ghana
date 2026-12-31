@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DescriptionList, Section } from "@/components/ui/layout";
+import { Facts, SettingRow, SettingRows } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { SUPPORTED_TIMEZONES } from "@/server/tenancy/service";
 import { countryName } from "@/lib/format";
@@ -29,108 +29,87 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
   if (!allowed(ctx, "school.settings.manage")) notFound();
   const preferences = await getSchoolPreferences(db(), ctx);
 
+  const { slug } = ctx.tenant;
+
   return (
-    <div className="space-y-12">
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <Section title="School profile" description="Changes are recorded in the audit log.">
-          <ProfileForm
-            action={saveSchoolProfile.bind(null, ctx.tenant.slug)}
-            defaults={{ name: ctx.tenant.name, timezone: ctx.tenant.timezone }}
-            timezones={SUPPORTED_TIMEZONES}
-          />
-        </Section>
-        <Section title="Fixed at setup" description="Set when the school was created.">
-          <DescriptionList
-            stacked
-            items={[
-              {
-                term: "Address",
-                detail: <span className="font-mono text-sm">{schoolPath(ctx.tenant.slug)}</span>,
-              },
-              { term: "Country", detail: countryName(ctx.tenant.countryCode) },
-              { term: "Currency", detail: ctx.tenant.currencyCode },
-            ]}
-          />
-        </Section>
-      </div>
-      <Section
-        title="Contact details for families"
-        description="Shown in the parent view, so families can call, message or email the school."
-      >
-        <div className="max-w-2xl">
-          <SchoolContactsForm
-            action={saveSchoolContactsAction.bind(null, ctx.tenant.slug)}
-            defaults={{
-              contactPhone: preferences.contactPhone ? formatPhone(preferences.contactPhone) : "",
-              contactWhatsapp: preferences.contactWhatsapp ? formatPhone(preferences.contactWhatsapp) : "",
-              contactEmail: preferences.contactEmail ?? "",
-              officeHours: preferences.officeHours ?? "",
-            }}
-          />
-        </div>
-      </Section>
-      <Section
-        title="Command Center figures"
-        description="How two figures on the Command Center are worked out for your school."
-      >
-        <div className="max-w-2xl">
-          <OverviewPreferencesForm
-            action={saveOverviewPreferencesAction.bind(null, ctx.tenant.slug)}
-            defaults={preferences}
-          />
-        </div>
-      </Section>
-      {allowed(ctx, "school.settings.manage") && (
-        <Section
-          title="School identity"
-          description="Your logo and colour appear in EduBridge, the parent view, receipts and statements. The colour must keep white text readable."
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            {preferences.logoFileId ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the school's own logo
-              <img
-                src={`/logo/${ctx.tenant.slug}?v=${preferences.logoFileId}`}
-                alt="School logo"
-                className="size-24 rounded-lg border border-line bg-surface object-contain p-1"
-              />
-            ) : (
-              <div className="flex size-24 items-center justify-center rounded-lg border border-dashed border-line-strong text-sm text-ink-3">
-                No logo
-              </div>
-            )}
-            <div className="space-y-2">
-              <UploadForm
-                action={uploadLogoAction.bind(null, ctx.tenant.slug)}
-                label={
-                  preferences.logoFileId ? "Replace the logo" : "Add a logo (PNG, JPEG or WebP, up to 300 KB)"
-                }
-                accept="image/png,image/jpeg,image/webp"
-                submitLabel="Upload"
-              />
-              {preferences.logoFileId && (
-                <ActionButton
-                  action={removeLogoAction.bind(null, ctx.tenant.slug)}
-                  variant="danger-outline"
-                  label="Remove logo"
-                />
-              )}
+    <SettingRows>
+      <SettingRow title="School profile">
+        <ProfileForm
+          action={saveSchoolProfile.bind(null, slug)}
+          defaults={{ name: ctx.tenant.name, timezone: ctx.tenant.timezone }}
+          timezones={SUPPORTED_TIMEZONES}
+        />
+      </SettingRow>
+      <SettingRow title="Fixed at setup">
+        <Facts
+          items={[
+            { term: "Address", detail: <span className="font-mono">{schoolPath(slug)}</span> },
+            { term: "Country", detail: countryName(ctx.tenant.countryCode) },
+            { term: "Currency", detail: ctx.tenant.currencyCode },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow title="Contact details" description="Shown to families in the parent view.">
+        <SchoolContactsForm
+          action={saveSchoolContactsAction.bind(null, slug)}
+          defaults={{
+            contactPhone: preferences.contactPhone ? formatPhone(preferences.contactPhone) : "",
+            contactWhatsapp: preferences.contactWhatsapp ? formatPhone(preferences.contactWhatsapp) : "",
+            contactEmail: preferences.contactEmail ?? "",
+            officeHours: preferences.officeHours ?? "",
+          }}
+        />
+      </SettingRow>
+      <SettingRow title="Logo" description="In EduBridge, the parent view, receipts and statements.">
+        <div className="flex flex-wrap items-start gap-5">
+          {preferences.logoFileId ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the school's own logo
+            <img
+              src={`/logo/${slug}?v=${preferences.logoFileId}`}
+              alt="School logo"
+              className="size-20 rounded-lg border border-line bg-surface object-contain p-1"
+            />
+          ) : (
+            <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-line-strong text-sm text-ink-3">
+              No logo
             </div>
+          )}
+          <div className="min-w-0 grow basis-64 space-y-2">
+            <UploadForm
+              action={uploadLogoAction.bind(null, slug)}
+              label={preferences.logoFileId ? "Replace the logo" : "Add a logo (PNG, JPEG or WebP, 300 KB)"}
+              accept="image/png,image/jpeg,image/webp"
+              submitLabel="Upload"
+            />
+            {preferences.logoFileId && (
+              <ActionButton
+                action={removeLogoAction.bind(null, slug)}
+                variant="danger-outline"
+                label="Remove logo"
+              />
+            )}
           </div>
-          <BrandColorForm
-            action={saveBrandColorAction.bind(null, ctx.tenant.slug)}
-            color={preferences.brandColor}
-          />
-        </Section>
-      )}
-      {allowed(ctx, "school.settings.manage") && (
-        <Section title="Admission numbers" description="How new students' admission numbers are written.">
-          <AdmissionFormatForm
-            action={saveAdmissionFormatAction.bind(null, ctx.tenant.slug)}
-            prefix={preferences.admissionPrefix ?? ""}
-            digits={preferences.admissionDigits}
-          />
-        </Section>
-      )}
-    </div>
+        </div>
+      </SettingRow>
+      <SettingRow title="Colour">
+        <BrandColorForm action={saveBrandColorAction.bind(null, slug)} color={preferences.brandColor} />
+      </SettingRow>
+      <SettingRow title="Admission numbers" description="For new students.">
+        <AdmissionFormatForm
+          action={saveAdmissionFormatAction.bind(null, slug)}
+          prefix={preferences.admissionPrefix ?? ""}
+          digits={preferences.admissionDigits}
+        />
+      </SettingRow>
+      <SettingRow
+        title="Home figures"
+        description="How the collection rate and attendance follow-up are worked out."
+      >
+        <OverviewPreferencesForm
+          action={saveOverviewPreferencesAction.bind(null, slug)}
+          defaults={preferences}
+        />
+      </SettingRow>
+    </SettingRows>
   );
 }

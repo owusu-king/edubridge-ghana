@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Boxes } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -27,22 +27,21 @@ export default async function StockPage({ params }: { params: Promise<{ school: 
   const low = items.filter((i) => i.low).length;
 
   return (
-    <Section
-      title="Stock"
-      description={
-        items.length
-          ? low
-            ? `${low} ${low === 1 ? "item is" : "items are"} at or below the reorder level.`
-            : "Nothing is low."
-          : undefined
-      }
-      aside={manage ? <StockItemDialog action={saveStockItemAction.bind(null, slug, null)} /> : undefined}
-    >
+    <div className="space-y-6">
+      {(items.length > 0 || manage) && (
+        <PageBar actions={manage && <StockItemDialog action={saveStockItemAction.bind(null, slug, null)} />}>
+          {items.length > 0 && (
+            <p className="text-sm text-ink-3">
+              {items.length} {items.length === 1 ? "item" : "items"}, {low ? `${low} low` : "none low"}
+            </p>
+          )}
+        </PageBar>
+      )}
       {items.length === 0 ? (
         <EmptyState
           icon={<Boxes />}
           title="No stock items yet"
-          description="Add the things the school keeps, such as paper, chalk and cleaning supplies, then receive what you have."
+          description="Add items such as paper, chalk and cleaning supplies, then receive stock."
         />
       ) : (
         <TableFrame>
@@ -89,6 +88,6 @@ export default async function StockPage({ params }: { params: Promise<{ school: 
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

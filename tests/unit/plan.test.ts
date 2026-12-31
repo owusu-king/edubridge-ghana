@@ -19,10 +19,10 @@ describe("plan features", () => {
   it("refuse with a permission error for the role, and a clear message for the plan", () => {
     expect(() => assertAllowed({ roles: ["teacher"], features: [] }, "fees.remind")).toThrow(ForbiddenError);
     expect(() => assertAllowed(noAttendance, "attendance.take")).toThrow(
-      "Attendance is not included in this school's plan. Ask EduBridge to add it.",
+      "Attendance is not in this school's plan. Ask EduBridge to add it.",
     );
     expect(() => assertFeature({ roles: ["bursar"], features: [] }, "mobile_money")).toThrow(
-      "Mobile Money is not included",
+      "Mobile Money is not in this",
     );
   });
 });

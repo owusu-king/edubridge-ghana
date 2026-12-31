@@ -405,7 +405,7 @@ export function allowed(access: Access, permission: Permission): boolean {
 export function notIncluded(feature: Feature): DomainError {
   return new DomainError(
     "feature_not_included",
-    `${FEATURE_LABELS[feature].name} is not included in this school's plan. Ask EduBridge to add it.`,
+    `${FEATURE_LABELS[feature].name} is not in this school's plan. Ask EduBridge to add it.`,
   );
 }
 
@@ -417,7 +417,7 @@ export function assertAllowed(access: Access, permission: Permission): void {
     if (access.modules?.[feature]?.state === "read_only")
       throw new DomainError(
         "module_read_only",
-        `${FEATURE_LABELS[feature].name} has ended for this school: its records can be viewed and exported, not changed.`,
+        `${FEATURE_LABELS[feature].name} has ended for this school: view and export only.`,
       );
     throw notIncluded(feature);
   }

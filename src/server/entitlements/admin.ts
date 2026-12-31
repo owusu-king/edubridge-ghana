@@ -158,7 +158,7 @@ export async function grantModuleInTx(
   if (overlaps)
     throw new DomainError(
       "module_grant_overlap",
-      `The school already has ${MODULES[input.module].name} for some of these dates. End that first.`,
+      `${MODULES[input.module].name} already covers some of these dates. End that first.`,
       "module",
     );
   const priced = input.pricePesewas !== null;

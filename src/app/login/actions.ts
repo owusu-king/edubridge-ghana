@@ -31,8 +31,8 @@ export async function signInAction(_prev: SignInFormState, formData: FormData): 
       email,
       error:
         result.reason === "throttled"
-          ? "Too many unsuccessful attempts. Wait 15 minutes, then try again."
-          : "The sign-in details are incorrect.",
+          ? "Too many attempts. Wait 15 minutes, then try again."
+          : "Incorrect sign-in details.",
     };
   }
   const next = safeRedirectPath(formData.get("next"), "/");

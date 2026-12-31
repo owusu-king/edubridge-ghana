@@ -84,7 +84,7 @@ export function EnableMfa() {
       <form action={startSetup} className="space-y-4">
         <FormError state={setup} />
         <Button type="submit" pending={starting}>
-          Set up two-step verification
+          Set up
         </Button>
       </form>
     );
@@ -93,9 +93,9 @@ export function EnableMfa() {
   return (
     <div className="space-y-6">
       <ol className="list-decimal space-y-2 pl-5 text-base text-ink-2">
-        <li>Open an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.</li>
+        <li>Open an authenticator app, such as Google or Microsoft Authenticator.</li>
         <li>Scan this QR code, or enter the setup key.</li>
-        <li>Enter the 6-digit code the app shows.</li>
+        <li>Enter the app&apos;s 6-digit code.</li>
       </ol>
       {/* The QR code on the left; beside it the setup key at the top and the code field level with its foot. */}
       <div className="flex flex-col gap-6 sm:flex-row sm:items-stretch">
@@ -151,7 +151,7 @@ export function ManageMfa({ remaining }: { remaining: number }) {
   return (
     <div className="space-y-4">
       <p className="text-base text-ink-2">
-        {remaining} of 10 recovery codes left.{remaining <= 3 && " Create new codes soon."}
+        {remaining} of 10 recovery codes left.{remaining <= 3 && " Create new ones soon."}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => setDialog("codes")}>
@@ -176,7 +176,7 @@ export function ManageMfa({ remaining }: { remaining: number }) {
           open
           onOpenChange={(o) => !o && setDialog(null)}
           title="Turn off two-step verification?"
-          description="Your account will be protected by your password only."
+          description="Only your password will protect your account."
         >
           <DisableForm onDone={() => setDialog(null)} />
         </Dialog>
@@ -229,7 +229,7 @@ function DisableForm({ onDone }: { onDone: () => void }) {
           <Input {...p} name="password" type="password" required autoComplete="current-password" autoFocus />
         )}
       </Field>
-      <Field label="Code from your app, or a recovery code" error={state.fieldErrors?.code}>
+      <Field label="App code or recovery code" error={state.fieldErrors?.code}>
         {(p) => <Input {...p} name="code" required autoComplete="one-time-code" maxLength={16} />}
       </Field>
       <div className="flex justify-end gap-2">

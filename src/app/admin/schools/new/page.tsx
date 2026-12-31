@@ -16,11 +16,11 @@ export default async function NewSchoolPage() {
   const user = await requirePlatformAdmin();
   const presets = (await listPresets(db(), user.id)).filter((p) => !p.archived);
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Schools"
+        back={{ href: "/admin", label: "Schools" }}
         title="New school"
-        description="Creates the school, its plan, a Main campus and a proprietor invitation."
+        description="Includes a Main campus and a proprietor invitation."
       />
       <CreateSchoolForm
         countries={SUPPORTED_COUNTRIES.map((code) => ({

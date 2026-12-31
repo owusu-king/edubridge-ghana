@@ -12,8 +12,10 @@ import {
   CalendarClock,
   ChartLine,
   ClipboardList,
+  Coins,
+  ContactRound,
   DoorOpen,
-  Gauge,
+  House,
   LifeBuoy,
   MapPin,
   GraduationCap,
@@ -24,23 +26,26 @@ import {
   Layers,
   Megaphone,
   MessageSquareText,
+  NotebookPen,
   Plane,
   Receipt,
   School,
   ScrollText,
   ShieldCheck,
   Settings,
+  SlidersHorizontal,
   UserCheck,
   UserPlus,
   Users,
   Wallet,
+  Warehouse,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { allowed, type Access, type Permission, type Role } from "@/server/authz/permissions";
 import type { Feature } from "@/lib/plan";
 import { schoolPath } from "@/lib/routes";
-import type { SectionGroup } from "@/components/ui/sub-nav";
+import type { SectionPage } from "@/components/ui/sub-nav";
 
 export interface SchoolOption {
   slug: string;
@@ -75,61 +80,34 @@ export interface NavLink {
 
 export type NavSection = "Academics" | "Finance" | "People" | "Operations" | "Administration";
 
-type SettingsPage = { label: string; segment: string; permissions: Permission[] };
-
 /**
- * Settings, grouped into a few tabs by what is being set (2026-12-02), each page shown only to roles that may use
- * it. Campuses, Plan and Audit log have their own pages under Administration. Addresses never change.
+ * Settings, each page shown only to roles that may use it. Those marked `main` are tabs; the rest are under More
+ * (2026-12-29). Campuses, Plan and Audit log have their own pages under Administration. Addresses never change.
  */
-const SETTINGS_GROUPS: readonly { label: string; pages: SettingsPage[] }[] = [
-  {
-    label: "School",
-    pages: [
-      { label: "Profile", segment: "settings", permissions: ["school.settings.manage"] },
-      { label: "Calendar", segment: "settings/calendar", permissions: ["academics.manage"] },
-    ],
-  },
-  {
-    label: "Preferences",
-    pages: [
-      { label: "Attendance", segment: "settings/attendance", permissions: ["attendance.manage"] },
-      { label: "Messages", segment: "settings/messages", permissions: ["fees.manage"] },
-      { label: "Assistant", segment: "settings/assistant", permissions: ["assistant.manage"] },
-    ],
-  },
-  {
-    label: "Security and privacy",
-    pages: [
-      { label: "Security", segment: "settings/security", permissions: ["security.manage"] },
-      { label: "Safeguarding", segment: "settings/safeguarding", permissions: ["safeguarding.appoint"] },
-      { label: "Support access", segment: "settings/support", permissions: ["support.manage"] },
-    ],
-  },
-  {
-    label: "Data export",
-    pages: [
-      { label: "Data export", segment: "settings/export", permissions: ["data.export", "fees.export"] },
-    ],
-  },
+const SETTINGS_PAGES: readonly {
+  label: string;
+  segment: string;
+  permissions: Permission[];
+  main?: boolean;
+}[] = [
+  { label: "Profile", segment: "settings", permissions: ["school.settings.manage"], main: true },
+  { label: "Calendar", segment: "settings/calendar", permissions: ["academics.manage"], main: true },
+  { label: "Attendance", segment: "settings/attendance", permissions: ["attendance.manage"], main: true },
+  { label: "Messages", segment: "settings/messages", permissions: ["fees.manage"], main: true },
+  { label: "Security", segment: "settings/security", permissions: ["security.manage"], main: true },
+  { label: "Assistant", segment: "settings/assistant", permissions: ["assistant.manage"] },
+  { label: "Safeguarding", segment: "settings/safeguarding", permissions: ["safeguarding.appoint"] },
+  { label: "Support access", segment: "settings/support", permissions: ["support.manage"] },
+  { label: "Data export", segment: "settings/export", permissions: ["data.export", "fees.export"] },
 ];
 
-/**
- * Settings' tabs (`SectionNav`) for this person: groups with none of their pages are left out, and a group with one
- * page they may open is named after that page (a head teacher sees "Calendar", not "School").
- */
-export function settingsGroups(slug: string, access: Access): SectionGroup[] {
-  return SETTINGS_GROUPS.flatMap((group) => {
-    const views = group.pages
-      .filter((page) => page.permissions.some((p) => allowed(access, p)))
-      .map((page) => ({ label: page.label, href: schoolPath(slug, page.segment) }));
-    if (views.length === 0) return [];
-    return [{ label: views.length === 1 ? views[0]!.label : group.label, views }];
-  });
-}
-
 /** Every Settings page this person may open, in order. The first is where the sidebar's Settings link goes. */
-export function settingsTabs(slug: string, access: Access): { label: string; href: Route }[] {
-  return settingsGroups(slug, access).flatMap((g) => g.views);
+export function settingsPages(slug: string, access: Access): SectionPage[] {
+  return SETTINGS_PAGES.filter((page) => page.permissions.some((p) => allowed(access, p))).map((page) => ({
+    label: page.label,
+    href: schoolPath(slug, page.segment),
+    main: page.main,
+  }));
 }
 
 /** One page of a link that groups several (Gate: Visitors and Pickup). */
@@ -158,7 +136,7 @@ const SCHOOL_NAV: readonly {
    */
   views?: readonly NavView[];
 }[] = [
-  { label: "Command Center", segment: "", icon: Gauge, permission: "school.view" },
+  { label: "Home", segment: "", icon: House, permission: "school.view" },
   { label: "Insights", segment: "insights", icon: ChartLine, permission: "insights.view" },
   { label: "Assistant", segment: "assistant", icon: MessageSquareText, permission: "assistant.use" },
   {
@@ -361,12 +339,12 @@ export function navLinks(area: ShellArea): NavLink[] {
       section: item.section,
     });
   }
-  const [firstTab] = settingsTabs(slug, area);
-  // Highlight Settings for every settings tab, whichever one it opens on.
-  if (firstTab)
+  const [firstPage] = settingsPages(slug, area);
+  // Highlight Settings for every settings page, whichever one it opens on.
+  if (firstPage)
     links.push({
       label: "Settings",
-      href: firstTab.href,
+      href: firstPage.href,
       icon: Settings,
       activePrefixes: [schoolPath(slug, "settings")],
       section: "Administration",
@@ -394,84 +372,67 @@ export function currentLink(links: NavLink[], pathname: string): NavLink | undef
   return links.filter((l) => linkMatches(l, pathname)).sort((a, b) => depth(b) - depth(a))[0];
 }
 
-/** The sections each role works in most; they start open. */
-const ROLE_FOCUS: Record<Role, readonly NavSection[]> = {
-  owner: ["Finance"],
-  headteacher: ["Academics"],
-  admin: ["Academics", "Administration"],
-  bursar: ["Finance"],
-  cashier: ["Finance"],
-  teacher: ["Academics"],
-  parent: [],
-  student: [],
-  librarian: ["Operations"],
-  storekeeper: ["Operations"],
-  transport_officer: ["Operations"],
-  front_desk: ["Operations"],
-  nurse: ["Operations"],
-  admissions_officer: ["Academics"],
+/** The icon of each section's row in the full menu. */
+export const SECTION_ICONS: Record<NavSection, LucideIcon> = {
+  Academics: NotebookPen,
+  Finance: Coins,
+  People: ContactRound,
+  Operations: Warehouse,
+  Administration: SlidersHorizontal,
 };
 
-/** Up to this many links, the whole list fits a laptop screen and every section starts open. */
-const FITS_WITHOUT_FOLDING = 12;
-
-/**
- * Sections that start open before the person chooses (2026-12-01): every one when their list is short; otherwise only
- * their roles' own sections, so the list fits a 1,366 x 768 laptop (about 650 pixels of browser). The rest start
- * closed, one click (or quick find) away, and stay as the person leaves them.
- */
-export function defaultOpenSections(roles: readonly Role[], links: NavLink[]): Set<NavSection> {
-  const sections = new Set(links.flatMap((l) => (l.section ? [l.section] : [])));
-  if (links.length <= FITS_WITHOUT_FOLDING) return sections;
-  const focus = new Set<NavSection>(roles.flatMap((r) => ROLE_FOCUS[r] ?? []));
-  return new Set([...sections].filter((s) => focus.has(s)));
+/** Consecutive links that share a section, in order; links without a section lead. */
+export interface NavGroup {
+  section?: NavSection;
+  links: NavLink[];
 }
 
-/** Fees' tabs and views (`SectionNav`), shared by the Fees layout and quick find. Addresses never change. */
-export function feesGroups(slug: string, access: Access): SectionGroup[] {
+export function navGroups(links: NavLink[]): NavGroup[] {
+  const groups: NavGroup[] = [];
+  for (const link of links) {
+    const last = groups[groups.length - 1];
+    if (last && last.section === link.section) last.links.push(link);
+    else groups.push({ section: link.section, links: [link] });
+  }
+  return groups;
+}
+
+/** Up to this many links, the whole list fits a laptop screen and is shown at once, under its section names. */
+const FITS_AT_ONCE = 12;
+
+/**
+ * The sections shown one at a time, each behind its own row (2026-12-29). None when the whole list fits at once; and a
+ * section with a single page is not one of them, because its page stands in the full menu itself.
+ */
+export function openingSections(links: NavLink[]): Set<NavSection> {
+  if (links.length <= FITS_AT_ONCE) return new Set();
+  return new Set(navGroups(links).flatMap((g) => (g.section && g.links.length > 1 ? [g.section] : [])));
+}
+
+/**
+ * Fees' pages, shared by the Fees layout and quick find. Those used every day are `main` and stand as tabs; the rest
+ * are under More (2026-12-29, the founder's choice). Addresses never change.
+ */
+export function feesPages(slug: string, access: Access): SectionPage[] {
   const path = (rest: string) => schoolPath(slug, rest);
   return [
     {
       label: "Payments",
-      views: [
-        {
-          label: "All payments",
-          href: path("fees/payments"),
-          also: [path("fees/receipts"), path("fees/offline-payments")],
-        },
-        { label: "Mobile Money", href: path("fees/mobile-money"), also: [path("fees/mobile-money")] },
-      ],
+      href: path("fees/payments"),
+      also: [path("fees/receipts"), path("fees/offline-payments")],
+      main: true,
     },
-    {
-      label: "Balances",
-      views: [
-        { label: "Accounts", href: path("fees/accounts"), also: [path("fees/opening-balances")] },
-        { label: "Owing", href: path("fees/owing") },
-        { label: "Families", href: path("fees/families") },
-      ],
-    },
-    {
-      label: "Fee structure",
-      views: [
-        { label: "Fees by level", href: path("fees") },
-        { label: "Fee items", href: path("fees/items") },
-      ],
-    },
-    {
-      label: "Reports",
-      views: [
-        { label: "Fee reports", href: path("fees/reports") },
-        ...(allowed(access, "forecasting.view") ? [{ label: "Forecast", href: path("fees/forecast") }] : []),
-      ],
-    },
-    {
-      label: "Controls",
-      views: [
-        { label: "Refunds and approvals", href: path("fees/approvals") },
-        ...(allowed(access, "finance_checks.review") ? [{ label: "Checks", href: path("fees/checks") }] : []),
-        { label: "Closing", href: path("fees/closing") },
-      ],
-    },
+    { label: "Owing", href: path("fees/owing"), main: true },
+    { label: "Families", href: path("fees/families"), main: true },
+    { label: "Fees by level", href: path("fees"), main: true },
+    { label: "Reports", href: path("fees/reports"), main: true },
+    { label: "Mobile Money", href: path("fees/mobile-money"), also: [path("fees/mobile-money")] },
+    { label: "Accounts", href: path("fees/accounts"), also: [path("fees/opening-balances")] },
+    { label: "Fee items", href: path("fees/items") },
+    ...(allowed(access, "forecasting.view") ? [{ label: "Forecast", href: path("fees/forecast") }] : []),
+    { label: "Refunds and approvals", href: path("fees/approvals") },
+    ...(allowed(access, "finance_checks.review") ? [{ label: "Checks", href: path("fees/checks") }] : []),
+    { label: "Closing", href: path("fees/closing") },
   ];
 }
 
@@ -479,7 +440,8 @@ export function feesGroups(slug: string, access: Access): SectionGroup[] {
 export interface QuickPage {
   label: string;
   href: Route;
-  /** Where it sits, shown beside it ("Fees", "Settings", "Academics"). */
+  icon: LucideIcon;
+  /** Where it sits, shown under it ("Fees", "Settings", "Academics"). */
   context?: string;
   /** Other words people use for it. */
   keywords?: string;
@@ -487,7 +449,7 @@ export interface QuickPage {
 
 /** Other words for pages, by the last part of their address. */
 const KEYWORDS: Record<string, string> = {
-  "": "home overview dashboard summary",
+  "": "command center overview dashboard summary",
   insights: "analysis trends results",
   assistant: "ai ask question",
   announcements: "news notices notice sms broadcast message",
@@ -510,7 +472,7 @@ const KEYWORDS: Record<string, string> = {
   "fees/owing": "debtors arrears defaulters outstanding owed reminders",
   "fees/families": "siblings guardians parents discounts",
   "fees/items": "charges fee items",
-  "fees/reports": "billed collected aged debt",
+  "fees/reports": "fee reports billed collected aged debt",
   "fees/forecast": "projection prediction",
   "fees/approvals": "refunds discounts approve",
   "fees/checks": "fraud audit duplicates",
@@ -546,41 +508,45 @@ const KEYWORDS: Record<string, string> = {
  */
 export function quickFindPages(area: ShellArea): QuickPage[] {
   if (area.kind === "platform")
-    return navLinks(area).map((l) => ({ label: l.label, href: l.href, context: "Platform" }));
+    return navLinks(area).map((l) => ({ label: l.label, href: l.href, icon: l.icon, context: "Platform" }));
   const slug = area.school.slug;
   const base = schoolPath(slug);
   const keywordsFor = (href: string) => KEYWORDS[href.slice(base.length).replace(/^\//, "")];
   const pages: QuickPage[] = [];
-  const add = (label: string, href: Route, context?: string) =>
-    pages.push({ label, href, context, keywords: keywordsFor(href) });
+  const add = (label: string, href: Route, icon: LucideIcon, context?: string) =>
+    pages.push({ label, href, icon, context, keywords: keywordsFor(href) });
 
   for (const item of SCHOOL_NAV) {
     if (item.views) {
       for (const v of item.views)
         if (allowed(area, v.permission))
-          add(v.label, schoolPath(slug, v.segment), item.section ?? item.label);
+          add(v.label, schoolPath(slug, v.segment), item.icon, item.section ?? item.label);
       continue;
     }
     if (!allowed(area, item.permission) || (item.hideWith && allowed(area, item.hideWith))) continue;
     if (item.segment === "fees") {
-      for (const group of feesGroups(slug, area))
-        for (const view of group.views) add(view.label, view.href, `Fees · ${group.label}`);
+      for (const page of feesPages(slug, area)) add(page.label, page.href, item.icon, "Fees");
       if (allowed(area, "payments.record"))
-        add("Take payments offline", schoolPath(slug, "fees/offline-payments"), "Fees · Payments");
+        add("Take payments offline", schoolPath(slug, "fees/offline-payments"), item.icon, "Fees");
       continue;
     }
-    add(item.label, schoolPath(slug, item.segment), item.section);
+    add(item.label, schoolPath(slug, item.segment), item.icon, item.section);
   }
-  if (allowed(area, "cards.manage")) add("ID cards", schoolPath(slug, "students/cards"), "Students");
-  if (allowed(area, "events.view")) add("Past events", schoolPath(slug, "events/past"), "Events");
-  if (allowed(area, "consent.view")) add("Consent forms", schoolPath(slug, "events/forms"), "Events");
-  for (const group of settingsGroups(slug, area))
-    for (const view of group.views)
-      add(
-        view.label === "Profile" ? "School profile" : view.label,
-        view.href,
-        group.views.length > 1 ? `Settings · ${group.label}` : "Settings",
-      );
+  if (allowed(area, "students.manage"))
+    pages.push({
+      label: "Add student",
+      href: `${schoolPath(slug, "students")}?add=1` as Route,
+      icon: UserPlus,
+      context: "Students",
+      keywords: "new register enrol admit pupil",
+    });
+  if (allowed(area, "cards.manage")) add("ID cards", schoolPath(slug, "students/cards"), IdCard, "Students");
+  if (allowed(area, "events.view"))
+    add("Past events", schoolPath(slug, "events/past"), CalendarDays, "Events");
+  if (allowed(area, "consent.view"))
+    add("Consent forms", schoolPath(slug, "events/forms"), CalendarDays, "Events");
+  for (const page of settingsPages(slug, area))
+    add(page.label === "Profile" ? "School profile" : page.label, page.href, Settings, "Settings");
   return pages;
 }
 

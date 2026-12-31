@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
-import { ActionButton } from "@/components/ui/action-forms";
 import { Section } from "@/components/ui/layout";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -69,20 +69,27 @@ export default async function StaffPayPage({
     });
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Link
-            href={schoolPath(slug, "payroll/people")}
-            className="text-sm font-medium text-accent hover:underline"
-          >
-            All salaries
-          </Link>
-          <h2 className="mt-2 text-xl font-semibold text-ink">{pay.name}</h2>
-          <p className="text-base text-ink-3">{pay.staffNumber}</p>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap gap-2">
+    <div className="space-y-6">
+      <div>
+        <Link
+          href={schoolPath(slug, "payroll/people")}
+          className="text-sm font-medium text-accent hover:underline"
+        >
+          All salaries
+        </Link>
+        <h2 className="mt-2 text-xl font-semibold text-ink">{pay.name}</h2>
+        {pay.staffNumber && <p className="text-sm text-ink-3">{pay.staffNumber}</p>}
+      </div>
+
+      <Section
+        title="Salary"
+        description={
+          pay.approvedThrough
+            ? `Approved up to ${monthLabel(pay.approvedThrough)}; a new salary starts after.`
+            : "Applies from the month chosen."
+        }
+        aside={
+          canManage && (
             <SetSalaryDialog
               action={setSalaryAction.bind(
                 null,
@@ -95,25 +102,11 @@ export default async function StaffPayPage({
               basic={current ? minorToInput(current.basicMinor, currency) : ""}
               currencySymbol={currencySymbol(currency)}
             />
-            <AdjustmentDialog
-              action={addAdjustmentAction.bind(null, slug, staffId)}
-              month={next}
-              currencySymbol={currencySymbol(currency)}
-            />
-          </div>
-        )}
-      </div>
-
-      <Section
-        title="Salary"
-        description={
-          pay.approvedThrough
-            ? `Payroll is approved up to ${monthLabel(pay.approvedThrough)}: a new salary starts after it.`
-            : "A new salary applies from the month chosen."
+          )
         }
       >
         {pay.salaries.length === 0 ? (
-          <p className="text-base text-ink-3">No salary yet, so this person is left off payroll.</p>
+          <p className="text-base text-ink-3">No salary yet: not on payroll.</p>
         ) : (
           <ol className="divide-y divide-line border-y border-line">
             {pay.salaries.map((s, i) => (
@@ -144,7 +137,16 @@ export default async function StaffPayPage({
 
       <Section
         title="Adjustments"
-        description="One-off amounts, paid once in the first approved month that includes them."
+        description="Paid once, in the first approved month that includes them."
+        aside={
+          canManage && (
+            <AdjustmentDialog
+              action={addAdjustmentAction.bind(null, slug, staffId)}
+              month={next}
+              currencySymbol={currencySymbol(currency)}
+            />
+          )
+        }
       >
         {pay.adjustments.length === 0 ? (
           <p className="text-base text-ink-3">None.</p>
@@ -181,11 +183,15 @@ export default async function StaffPayPage({
                     </TD>
                     <TD className="text-right">
                       {a.state === "waiting" && canManage && (
-                        <ActionButton
-                          action={cancelAdjustmentAction.bind(null, slug, a.id)}
-                          label="Cancel"
-                          variant="danger-outline"
-                          ariaLabel={`Cancel ${a.description}`}
+                        <RowActionMenu
+                          label={`More actions for ${a.description}`}
+                          items={[
+                            {
+                              label: "Cancel adjustment",
+                              danger: true,
+                              action: cancelAdjustmentAction.bind(null, slug, a.id),
+                            },
+                          ]}
                         />
                       )}
                     </TD>

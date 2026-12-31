@@ -20,15 +20,12 @@ export default async function StaffLayout({
   const slug = ctx.tenant.slug;
   const readOnly = ctx.modules.staff_hr?.state === "read_only";
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Staff"
-        description="Everyone who works at the school, with or without an EduBridge account: records, employment, leave and attendance."
-      />
+    <div className="space-y-6">
+      <PageHeader title="Staff" />
       {readOnly && (
         <Alert tone="info">
-          Staff and HR has ended for this school. Records can be viewed and documents downloaded, but nothing
-          can be changed. Ask EduBridge to add it again to carry on.
+          Staff and HR has ended for this school. You can view and download, but not change. Ask EduBridge to
+          add it again.
         </Alert>
       )}
       <div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ActionButton } from "@/components/ui/action-forms";
+import { RowActionMenu } from "@/components/ui/row-menu";
 import { Section } from "@/components/ui/layout";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -23,11 +23,11 @@ export default async function SafeguardingSettingsPage({ params }: { params: Pro
   return (
     <Section
       title="Safeguarding leads"
-      description="Only these people see safeguarding cases: nobody else at the school, including you unless you appoint yourself, and never EduBridge. Ending an appointment takes their access away at once; cases stay."
+      description="Only leads see cases: no other staff, not you unless you are one, and never EduBridge. Ending an appointment removes access at once; cases stay."
     >
       {leads.length === 0 ? (
         <p className="text-base text-ink-3">
-          No leads yet. Staff can still report concerns; appoint at least one lead to handle them.
+          No leads yet. Staff can report concerns; appoint a lead to handle them.
         </p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
@@ -39,11 +39,11 @@ export default async function SafeguardingSettingsPage({ params }: { params: Pro
                   {l.email} · lead since {formatCalendarDate(l.since.toISOString().slice(0, 10))}
                 </span>
               </span>
-              <ActionButton
-                action={endLeadAction.bind(null, slug, l.id)}
-                label="End"
-                variant="danger-outline"
-                ariaLabel={`End ${l.name} as a lead`}
+              <RowActionMenu
+                label={`More actions for ${l.name}`}
+                items={[
+                  { label: "End as a lead", danger: true, action: endLeadAction.bind(null, slug, l.id) },
+                ]}
               />
             </li>
           ))}

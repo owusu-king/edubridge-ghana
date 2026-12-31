@@ -25,23 +25,16 @@ export function TimetableGrid({
 }) {
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface shadow-raised sm:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface sm:block">
         <table className="w-full table-fixed border-collapse text-left text-base">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-line bg-canvas/60">
+          <thead className="border-b border-line">
             <tr>
-              <th
-                scope="col"
-                className="h-9 w-36 px-4 text-xs font-medium tracking-wide text-ink-3 uppercase"
-              >
+              <th scope="col" className="h-9 w-36 px-4 pl-5 text-sm font-medium text-ink-3">
                 Period
               </th>
               {SCHOOL_WEEKDAYS.map((d) => (
-                <th
-                  key={d}
-                  scope="col"
-                  className="h-9 px-3 text-xs font-medium tracking-wide text-ink-3 uppercase"
-                >
+                <th key={d} scope="col" className="h-9 px-3 text-sm font-medium text-ink-3">
                   {WEEKDAY_NAMES[d]}
                 </th>
               ))}
@@ -49,8 +42,8 @@ export function TimetableGrid({
           </thead>
           <tbody className="divide-y divide-line">
             {periods.map((p) => (
-              <tr key={p.id} className={p.kind === "break" ? "bg-canvas/50" : undefined}>
-                <th scope="row" className="px-4 py-2.5 align-top font-normal">
+              <tr key={p.id} className={p.kind === "break" ? "bg-subtle/35" : undefined}>
+                <th scope="row" className="px-4 py-2.5 pl-5 align-top font-normal">
                   <span className="block font-medium text-ink">{p.name}</span>
                   <span className="text-sm text-ink-3 tabular-nums">
                     {p.startsAt}–{p.endsAt}

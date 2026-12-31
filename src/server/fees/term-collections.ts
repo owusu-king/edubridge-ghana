@@ -7,7 +7,7 @@ import type { TenantContext } from "../tenancy/service";
 /**
  * Which payments count towards a term (founder's decision, 2026-12-28): those dated within it, and those made between
  * terms, which count towards the next one, because families who pay in the holidays are usually paying ahead. So a
- * payment is in at most one term, and every figure of what a term collected (Command Center, Insights, board summary,
+ * payment is in at most one term, and every figure of what a term collected (Home, Insights, board summary,
  * forecast) uses this rule. Reports for chosen dates (Payments, Fee reports) are by date and do not change.
  */
 

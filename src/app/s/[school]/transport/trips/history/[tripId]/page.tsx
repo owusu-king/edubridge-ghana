@@ -1,11 +1,9 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-forms";
 import { Alert } from "@/components/ui/alert";
 import { StatusText } from "@/components/ui/badge";
-import { Section } from "@/components/ui/layout";
+import { PageHeader, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -62,15 +60,10 @@ export default async function TripRecordPage({
   );
 
   return (
-    <div className="space-y-8">
-      <Link
-        href={schoolPath(slug, "transport/trips") as Route}
-        className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Trips
-      </Link>
-      <Section
+    <div className="space-y-6">
+      <PageHeader
+        level={2}
+        back={{ href: schoolPath(slug, "transport/trips"), label: "Trips" }}
         title={`${trip.route} · ${TRIP_DIRECTION_LABELS[trip.direction]}`}
         description={[
           formatCalendarDate(trip.onDate),
@@ -79,109 +72,106 @@ export default async function TripRecordPage({
         ]
           .filter(Boolean)
           .join(" · ")}
-        aside={
-          manage && !trip.finishedAt && kept.length > 0 && aboard.length === 0 ? (
+        actions={
+          manage &&
+          !trip.finishedAt &&
+          kept.length > 0 &&
+          aboard.length === 0 && (
             <ActionButton
               action={confirmFinishedAction.bind(null, slug, trip.id)}
               label="Confirm the bus was empty"
               variant="primary"
+              size="md"
             />
-          ) : undefined
+          )
         }
-      >
-        {trip.finishedAt ? (
-          <p className="text-base text-ink">
-            Finished at {formatTime(trip.finishedAt, tz)} by {trip.finishedBy}, who confirmed the bus was
-            empty.
-          </p>
-        ) : (
-          kept.length > 0 && <p className="text-base text-ink">Not confirmed as finished.</p>
-        )}
-        {aboard.length > 0 && (
-          <Alert tone="critical">
-            Still marked on the bus: {aboard.map((m) => m.name).join(", ")}. Check with the staff or the
-            driver where {aboard.length === 1 ? "this child is" : "these children are"}
-            {manage ? ", then record when they got off, or cancel a mark made by mistake." : "."}
-          </Alert>
-        )}
-        {blocked.length > 0 && (
-          <Alert tone="critical">
-            A blocked card was used for {blocked.map((m) => m.name).join(", ")}. The{" "}
-            {blocked.length === 1 ? "mark was" : "marks were"} kept in case the child was on the bus. Check
-            with the staff who had the card
-            {manage ? ", and cancel the mark if it was not the child." : "."}
-          </Alert>
-        )}
-        {kept.length > 0 && (
-          <TableFrame>
-            <Table>
-              <caption className="sr-only">Children on this trip</caption>
-              <THead>
-                <tr>
-                  <TH>Child</TH>
-                  <TH className="hidden sm:table-cell">Got on</TH>
-                  <TH className="hidden sm:table-cell">Got off</TH>
-                  <TH className="hidden md:table-cell">Marked by</TH>
-                  {manage && (
-                    <TH>
-                      <span className="sr-only">Actions</span>
-                    </TH>
-                  )}
-                </tr>
-              </THead>
-              <TBody>
-                {kept.map((m) => (
-                  <TR key={m.id}>
-                    <TD>
-                      <span className="font-medium text-ink">{m.name}</span>
-                      <span className="block text-sm text-ink-3">{note(m)}</span>
-                      <span className="mt-1 block text-sm text-ink-2 sm:hidden">
-                        On {formatTime(m.boardedAt, tz)}
-                        {m.boardedMethod !== "name" && ` (${MARK_METHOD_LABELS[m.boardedMethod]})`},{" "}
-                        {m.leftAt ? (
-                          `off ${formatTime(m.leftAt, tz)}${m.leftMethod !== "name" ? ` (${MARK_METHOD_LABELS[m.leftMethod!]})` : ""}`
-                        ) : (
-                          <span className="text-critical">still on</span>
-                        )}
-                      </span>
-                    </TD>
-                    <TD className="hidden sm:table-cell">{at(m.boardedAt, m.receivedAt, m.boardedMethod)}</TD>
-                    <TD className="hidden sm:table-cell">
+      />
+      {trip.finishedAt ? (
+        <p className="text-base text-ink">
+          Finished at {formatTime(trip.finishedAt, tz)} by {trip.finishedBy}, who confirmed the bus was empty.
+        </p>
+      ) : (
+        kept.length > 0 && <p className="text-base text-ink">Not confirmed as finished.</p>
+      )}
+      {aboard.length > 0 && (
+        <Alert tone="critical">
+          Still marked on the bus: {aboard.map((m) => m.name).join(", ")}. Ask the staff or driver where{" "}
+          {aboard.length === 1 ? "this child is" : "these children are"}
+          {manage ? ", then record when they got off, or cancel a mark made by mistake." : "."}
+        </Alert>
+      )}
+      {blocked.length > 0 && (
+        <Alert tone="critical">
+          A blocked card was used for {blocked.map((m) => m.name).join(", ")}. Ask the staff who had the card
+          {manage ? ", and cancel the mark if it was not the child." : "."}
+        </Alert>
+      )}
+      {kept.length > 0 && (
+        <TableFrame>
+          <Table>
+            <caption className="sr-only">Children on this trip</caption>
+            <THead>
+              <tr>
+                <TH>Child</TH>
+                <TH className="hidden sm:table-cell">Got on</TH>
+                <TH className="hidden sm:table-cell">Got off</TH>
+                <TH className="hidden md:table-cell">Marked by</TH>
+                {manage && (
+                  <TH>
+                    <span className="sr-only">Actions</span>
+                  </TH>
+                )}
+              </tr>
+            </THead>
+            <TBody>
+              {kept.map((m) => (
+                <TR key={m.id}>
+                  <TD>
+                    <span className="font-medium text-ink">{m.name}</span>
+                    <span className="block text-sm text-ink-3">{note(m)}</span>
+                    <span className="mt-1 block text-sm text-ink-2 sm:hidden">
+                      On {formatTime(m.boardedAt, tz)}
+                      {m.boardedMethod !== "name" && ` (${MARK_METHOD_LABELS[m.boardedMethod]})`},{" "}
                       {m.leftAt ? (
-                        at(m.leftAt, m.leftReceivedAt!, m.leftMethod!)
+                        `off ${formatTime(m.leftAt, tz)}${m.leftMethod !== "name" ? ` (${MARK_METHOD_LABELS[m.leftMethod!]})` : ""}`
                       ) : (
-                        <StatusText tone="critical">Still on</StatusText>
+                        <span className="text-critical">still on</span>
                       )}
-                    </TD>
-                    <TD className="hidden md:table-cell">
-                      {[...new Set([m.boardedBy, m.leftBy].filter(Boolean))].join(", ")}
-                    </TD>
-                    {manage && (
-                      <TD className="text-right">
-                        <MarkActions
-                          name={m.name}
-                          matched={!!m.studentId}
-                          off={!!m.leftAt}
-                          students={students}
-                          cancel={cancelMarkAction.bind(null, slug, trip.id, m.id)}
-                          left={recordLeftAction.bind(null, slug, trip.id, m.id)}
-                          match={matchRiderAction.bind(null, slug, trip.id, m.id)}
-                        />
-                      </TD>
+                    </span>
+                  </TD>
+                  <TD className="hidden sm:table-cell">{at(m.boardedAt, m.receivedAt, m.boardedMethod)}</TD>
+                  <TD className="hidden sm:table-cell">
+                    {m.leftAt ? (
+                      at(m.leftAt, m.leftReceivedAt!, m.leftMethod!)
+                    ) : (
+                      <StatusText tone="critical">Still on</StatusText>
                     )}
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </TableFrame>
-        )}
-      </Section>
+                  </TD>
+                  <TD className="hidden md:table-cell">
+                    {[...new Set([m.boardedBy, m.leftBy].filter(Boolean))].join(", ")}
+                  </TD>
+                  {manage && (
+                    <TD className="text-right">
+                      <MarkActions
+                        name={m.name}
+                        matched={!!m.studentId}
+                        off={!!m.leftAt}
+                        students={students}
+                        cancel={cancelMarkAction.bind(null, slug, trip.id, m.id)}
+                        left={recordLeftAction.bind(null, slug, trip.id, m.id)}
+                        match={matchRiderAction.bind(null, slug, trip.id, m.id)}
+                      />
+                    </TD>
+                  )}
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </TableFrame>
+      )}
 
       {cancelled.length > 0 && (
-        <Section
-          title="Cancelled marks"
-          description="Kept as they were made, with who cancelled them and why."
-        >
+        <Section title="Cancelled marks">
           <ul className="divide-y divide-line border-y border-line">
             {cancelled.map((m) => (
               <li key={m.id} className="py-3 text-base text-ink">
@@ -202,10 +192,10 @@ export default async function TripRecordPage({
 }
 
 function note(m: TripRecordMark) {
-  if (!m.studentId) return "Name typed on the bus, not matched to a student yet";
+  if (!m.studentId) return "Typed name, not matched yet";
   return [
     m.className,
-    m.leftSchool && "No longer at the school",
+    m.leftSchool && "Left the school",
     m.extra && "Not usually on this trip",
     m.typedName && `typed as “${m.typedName}”`,
   ]

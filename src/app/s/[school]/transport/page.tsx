@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bus } from "lucide-react";
 import { StatusText } from "@/components/ui/badge";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
@@ -31,22 +31,21 @@ export default async function TransportRoutesPage({ params }: { params: Promise<
   const active = vehicles.filter((v) => v.status === "active");
 
   return (
-    <Section
-      title="Routes"
-      description={
-        settings.feeItemId
-          ? "Fares are charged when the term is billed, under Fees."
-          : "Fares are not billed yet: choose the transport fee item under Settings."
-      }
-      aside={
-        manage ? <RouteDialog action={saveRouteAction.bind(null, slug, null)} vehicles={active} /> : undefined
-      }
-    >
+    <div className="space-y-6">
+      <PageBar
+        actions={manage && <RouteDialog action={saveRouteAction.bind(null, slug, null)} vehicles={active} />}
+      >
+        <p className="text-sm text-ink-3">
+          {settings.feeItemId
+            ? "Fares are charged at term billing."
+            : "Fares are not billed yet: choose the fee item in Settings."}
+        </p>
+      </PageBar>
       {routes.length === 0 ? (
         <EmptyState
           icon={<Bus />}
           title="No routes yet"
-          description="Add a route, then its stops in order. Students are put on a stop under Students."
+          description="Add a route and its stops, then add students."
         />
       ) : (
         <TableFrame>
@@ -95,6 +94,6 @@ export default async function TransportRoutesPage({ params }: { params: Promise<
           </Table>
         </TableFrame>
       )}
-    </Section>
+    </div>
   );
 }

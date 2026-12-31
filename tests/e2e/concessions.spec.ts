@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { ACCOUNTANT_AUTH, SCHOOL } from "./helpers";
+import { ACCOUNTANT_AUTH, SCHOOL, chooseRowAction, openStudentTab } from "./helpers";
 
 /** Bills whatever is outstanding (other tests may have billed it already). */
 async function billOutstanding(page: Page) {
@@ -19,6 +19,7 @@ async function billOutstanding(page: Page) {
 async function openEfua(page: Page) {
   await page.goto(`${SCHOOL.path}/students?q=Efua%20Ofori`);
   await page.getByRole("link", { name: "Efua Ofori" }).click();
+  await openStudentTab(page, "Fees");
 }
 
 test.describe("as the accountant", () => {
@@ -29,11 +30,10 @@ test.describe("as the accountant", () => {
     // Seeded: Grace Mensah is guardian of Kwame Mensah and Efua Ofori (who has a pending sibling discount).
     // Families are paged, so find this one by searching for a child.
     await page.goto(`${SCHOOL.path}/fees/families`);
-    await page.getByRole("button", { name: "Find families" }).click();
-    await page.getByLabel("Search by guardian, phone, child or admission number").fill("Kwame Mensah");
-    await page.keyboard.press("Enter");
+    await page.getByLabel("Guardian, phone, child or admission number").fill("Kwame Mensah");
     await expect(page).toHaveURL(/fees\/families\?q=Kwame/);
-    const family = page.getByRole("table", { name: "Children of Grace Mensah" });
+    const family = page.getByRole("table", { name: "Siblings, by family" });
+    await expect(family.getByRole("rowheader", { name: /Grace Mensah/ })).toBeVisible();
     await expect(family.getByRole("row", { name: /Kwame Mensah/ })).toBeVisible();
     await expect(family.getByRole("row", { name: /Efua Ofori.*Sibling discount/ })).toBeVisible();
 
@@ -42,10 +42,10 @@ test.describe("as the accountant", () => {
     const owed = page.getByText(/^GH₵[\d,]+\.\d{2} owed$/);
     const before = await owed.innerText();
 
-    await page.getByRole("button", { name: "Add scholarship or discount" }).click();
+    await chooseRowAction(page, "Efua Ofori's account", "Add scholarship or discount");
     const dialog = page.getByRole("dialog", { name: "Add a scholarship or discount" });
     await dialog.getByLabel("Name").fill(label);
-    await dialog.getByLabel("A fixed amount each term").check();
+    await dialog.getByLabel("Fixed amount").check();
     await dialog.getByLabel("Amount (GH₵)").fill("25");
     await dialog.getByLabel("Applies to").selectOption({ label: "Tuition" });
     await dialog.getByRole("button", { name: "Add" }).click();

@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f6f3",
-    theme_color: "#f7f6f3",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     categories: ["education", "productivity", "business"],
     // Opening EduBridge again brings its window forward instead of starting another one.
     launch_handler: { client_mode: ["focus-existing", "auto"] },

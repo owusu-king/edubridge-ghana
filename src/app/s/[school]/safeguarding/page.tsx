@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { StatusText } from "@/components/ui/badge";
 import { PageHeader, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { cn } from "@/lib/cn";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listCases, listLeads, listMyReports, listReportableStudents } from "@/server/safeguarding/service";
@@ -19,36 +21,53 @@ export const metadata: Metadata = { title: "Safeguarding" };
 const TONE = { open: "critical", monitoring: "caution", closed: "neutral" } as const;
 
 /** Reporting a concern (every member of staff), and the cases (the school's safeguarding leads only). */
-export default async function SafeguardingPage({ params }: { params: Promise<{ school: string }> }) {
-  const { school } = await params;
+export default async function SafeguardingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [{ school }, search] = await Promise.all([params, searchParams]);
   const { ctx } = await requireTenant(school);
   if (!allowed(ctx, "safeguarding.report")) notFound();
   const lead = allowed(ctx, "safeguarding.manage");
   const slug = ctx.tenant.slug;
   const tz = ctx.tenant.timezone;
+  // Leads open on the cases; everyone else only reports.
+  const view = lead && search.view !== "report" ? "cases" : "report";
   const [students, leads, mine, cases] = await Promise.all([
-    listReportableStudents(db(), ctx),
+    view === "report" ? listReportableStudents(db(), ctx) : [],
     listLeads(db(), ctx),
-    listMyReports(db(), ctx),
-    lead ? listCases(db(), ctx) : null,
+    view === "report" ? listMyReports(db(), ctx) : [],
+    view === "cases" ? listCases(db(), ctx) : null,
   ]);
+  const base = schoolPath(slug, "safeguarding");
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <PageHeader
         title="Safeguarding"
         description={
           leads.length
-            ? `If you are worried about a child, report it here. Only the school's safeguarding ${leads.length === 1 ? "lead" : "leads"}, ${leads.map((l) => l.name).join(" and ")}, will see it. If a child is in immediate danger, act first and tell a lead at once.`
-            : "If you are worried about a child, report it here. The school has not appointed a safeguarding lead yet: tell the Proprietor as well."
+            ? `Seen only by ${leads.map((l) => l.name).join(" and ")}. If a child is in immediate danger, act first, then tell a lead at once.`
+            : "No safeguarding lead is appointed yet: tell the Proprietor as well."
         }
       />
 
+      {lead && (
+        <Tabs
+          label="Safeguarding"
+          current={view}
+          tabs={[
+            { id: "cases", label: "Cases", href: base },
+            { id: "report", label: "Report a concern", href: `${base}?view=report` },
+          ]}
+        />
+      )}
+
       {cases && (
-        <Section
-          title="Cases"
-          description="Seen only by the school's safeguarding leads. Every opening is recorded."
-        >
+        <Section title="Cases" description="Every opening is recorded.">
           {cases.length === 0 ? (
             <p className="text-base text-ink-3">No cases.</p>
           ) : (
@@ -68,7 +87,7 @@ export default async function SafeguardingPage({ params }: { params: Promise<{ s
                     <TR key={c.id}>
                       <TD>
                         <Link
-                          href={`${schoolPath(slug, "safeguarding")}/${c.id}` as Route}
+                          href={`${base}/${c.id}` as Route}
                           className="font-medium text-ink hover:underline"
                         >
                           {c.reference} · {c.student}
@@ -98,24 +117,33 @@ export default async function SafeguardingPage({ params }: { params: Promise<{ s
         </Section>
       )}
 
-      <Section title="Report a concern">
-        <ReportForm action={reportConcernAction.bind(null, slug)} students={students} today={todayIn(tz)} />
-      </Section>
-
-      {mine.length > 0 && (
-        <Section
-          title="Your reports"
-          description="Received by the safeguarding leads. They follow up; details stay with them."
+      {view === "report" && (
+        <div
+          className={cn(
+            "grid items-start gap-6",
+            mine.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+          )}
         >
-          <ul className="divide-y divide-line border-y border-line">
-            {mine.map((r) => (
-              <li key={r.reference} className="py-2.5 text-base text-ink">
-                {r.reference} · {r.student}
-                <span className="block text-sm text-ink-3">Sent {formatDateTime(r.reportedAt, tz)}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
+          <Section title="Report a concern">
+            <ReportForm
+              action={reportConcernAction.bind(null, slug)}
+              students={students}
+              today={todayIn(tz)}
+            />
+          </Section>
+          {mine.length > 0 && (
+            <Section title="Your reports" description="The leads follow up; details stay with them.">
+              <ul className="divide-y divide-line border-y border-line">
+                {mine.map((r) => (
+                  <li key={r.reference} className="py-2.5 text-base text-ink">
+                    {r.reference} · {r.student}
+                    <span className="block text-sm text-ink-3">Sent {formatDateTime(r.reportedAt, tz)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
       )}
     </div>
   );

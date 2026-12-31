@@ -20,10 +20,10 @@ import {
  */
 
 export const HERO = {
-  audience: "For school owners in Ghana and Beyond.",
+  audience: "For school owners in Ghana and beyond.",
   title: "The complete operating system for schools.",
   tagline: "Built for Africa. Ready for the world.",
-  lead: "Fees and finances, academics, staff, parents and daily operations in one connected platform, giving you one reliable picture of your school and early warning of what needs your attention.",
+  lead: "Fees, academics, staff, parents and daily operations in one place, with early warning of what needs you.",
   pilot: "Your first term is free.",
 };
 
@@ -31,28 +31,24 @@ export const HERO = {
 export const PROBLEMS: { problem: string; answer: string }[] = [
   {
     problem: "Is the school financially healthy?",
-    answer:
-      "Collections, balances owed and spending for the term on one screen, with a forecast of what is still likely to come in.",
+    answer: "Collections, balances and spending on one screen, with a forecast.",
   },
   {
     problem: "Which students are slipping?",
-    answer:
-      "Attendance and marks are checked against rules you set, and the students who need attention are listed with the evidence.",
+    answer: "Students who need attention, listed with the evidence.",
   },
   {
     problem: "Where is that record?",
-    answer:
-      "Registers, marks, fees, staff files and messages live in one place instead of exercise books, spreadsheets and phones.",
+    answer: "Registers, marks, fees, staff files and messages in one place.",
   },
   {
     problem: "Is anyone taking money?",
     answer:
-      "Receipts cannot be altered, Mobile Money is confirmed with the network, and unusual activity is pointed out to you.",
+      "Receipts cannot be altered, Mobile Money is confirmed with the network, and unusual activity is flagged.",
   },
   {
-    problem: "Can I see without standing over everyone?",
-    answer:
-      "Every person works within their role, every sensitive action is recorded, and the picture updates as they work.",
+    problem: "Can I see it all without standing over staff?",
+    answer: "Everyone works within their role, and sensitive actions are recorded.",
   },
 ];
 
@@ -60,19 +56,19 @@ export const PILLARS: { icon: LucideIcon; title: string; body: string; href: str
   {
     icon: Radar,
     title: "Student intelligence",
-    body: "Early warning on attendance and marks, with support plans.",
+    body: "Attendance and marks alerts, with support plans.",
     href: "#intelligence",
   },
   {
     icon: BarChart3,
     title: "Management insight",
-    body: "Trends, forecasts and board summaries from your own records.",
+    body: "Trends, forecasts and board summaries.",
     href: "#insight",
   },
   {
     icon: Landmark,
     title: "Finance and accountability",
-    body: "Fees, Mobile Money, expenses and the bank, with controls.",
+    body: "Fees, Mobile Money, expenses and banking.",
     href: "#finance",
   },
   {
@@ -90,87 +86,87 @@ export const PILLARS: { icon: LucideIcon; title: string; body: string; href: str
   {
     icon: HeartHandshake,
     title: "Families",
-    body: "A parent view, SMS and WhatsApp, payments from a phone.",
+    body: "A parent view, SMS, WhatsApp and phone payments.",
     href: "#operations",
   },
 ];
 
 export const INTELLIGENCE = {
   eyebrow: "Student intelligence",
-  title: "Know which students need attention while there is still time to help.",
-  lead: "Most systems record what happened. EduBridge reads the records your teachers already keep and tells you who may be falling behind, and why.",
+  title: "Know who needs help while there is still time.",
+  lead: "EduBridge reads the records your teachers already keep and shows who may be falling behind, and why.",
   points: [
-    "Rules your school sets: attendance below a level, absences in a row, a falling report-card average, subjects below the pass mark.",
-    "Each student listed with the evidence behind it, never a score or a ranking. A teacher reviews it and decides what it means.",
-    "Support plans with actions and review dates, so a concern becomes a follow-up rather than a note.",
-    "Seen only by the staff who should see it. EduBridge support never sees these indicators.",
+    "Your own rules: low attendance, absences in a row, falling averages, failed subjects.",
+    "Evidence, never a score or ranking. A teacher decides what it means.",
+    "Support plans with actions and review dates.",
+    "Seen only by the right staff, never by EduBridge support.",
   ],
 };
 
 export const INSIGHT = {
   eyebrow: "Management insight",
-  title: "Decide from information, not from guesswork.",
-  lead: "The Command Center and Insights turn the day's registers, marks and payments into the picture an owner and a board need, without anyone assembling a report by hand.",
+  title: "Decide from information, not guesswork.",
+  lead: "The day's registers, marks and payments become the picture an owner and a board need.",
   points: [
-    "Fee collection, balances owed by how long, attendance and report-card progress for the term, school-wide or by campus.",
-    "Trends across terms and by level, so you see whether results and attendance are improving.",
-    "A collections forecast built from your own past terms: what is likely to come in, and the range.",
-    "A board summary ready to print, and an assistant that answers questions from your records, within each person's access.",
+    "Fees, balances, attendance and report cards, by school or campus.",
+    "Trends across terms and levels.",
+    "A collections forecast from your own past terms.",
+    "A board summary ready to print, and an assistant that answers from your records.",
   ],
 };
 
 export const FINANCE = {
   eyebrow: "Finance and accountability",
-  title: "See every cedi, from the parent's phone to the bank.",
-  lead: "Fees rarely go missing in one large theft; they slip away through small gaps. EduBridge closes those gaps in the system itself.",
+  title: "See every cedi, from phone to bank.",
+  lead: "Fees slip away through small gaps. EduBridge closes them.",
   points: [
     {
       title: "Receipts that cannot be altered",
-      body: "A recorded payment is never edited or deleted. Mistakes are reversed, and both stay on record with who did it and why.",
+      body: "Payments are never edited or deleted. Mistakes are reversed, and both stay on record.",
     },
     {
-      title: "Mobile Money the network confirms",
-      body: "A payment counts only once the network confirms it, for the exact amount, and records are compared with the provider every day.",
+      title: "Mobile Money, confirmed",
+      body: "A payment counts only once the network confirms the exact amount, and is checked again daily.",
     },
     {
       title: "Cash followed to the bank",
-      body: "Cash and cheques stay listed against whoever took them until they are deposited and matched to the bank statement.",
+      body: "Cash and cheques stay against whoever took them until banked and matched.",
     },
     {
       title: "Spending with approval",
-      body: "Expenses above the amount you set wait for the Proprietor; income against spending is shown month by month.",
+      body: "Expenses above your limit wait for the Proprietor.",
     },
     {
       title: "Warnings of unusual activity",
-      body: "Many voids by one person, a reference used twice, receipts entered late at night, cash not banked after three days.",
+      body: "Many voids, reused references, late-night receipts, cash not banked after three days.",
     },
     {
-      title: "One prompt for the whole family",
-      body: "A parent with several children approves one Mobile Money prompt, and each child gets their own receipt.",
+      title: "One prompt for the family",
+      body: "One approval pays for several children, with a receipt for each.",
     },
   ],
 };
 
 export const ACADEMICS = {
   eyebrow: "Academics",
-  title: "The whole academic year, from application to report card.",
-  lead: "Admissions, classes, timetables, registers, assessments and report cards share one record of each student, so nothing is typed twice.",
+  title: "The whole year, from application to report card.",
+  lead: "One record of each student, so nothing is typed twice.",
   points: [
-    "Online applications with admission fees, then enrolment into classes and streams.",
-    "Subjects, timetables and registers that teachers can take on a phone, even with no connection.",
-    "Assessments with the weights you choose, positions and remarks, and report cards printed or sent to parents.",
-    "The GES way of grading, BECE-style aggregates for JHS, WASSCE grades and electives chosen per student for SHS.",
+    "Online applications and fees, then enrolment into classes.",
+    "Timetables, and registers on a phone, even offline.",
+    "Assessments with your weights, and report cards printed or sent to parents.",
+    "GES grading, BECE-style aggregates for JHS, WASSCE grades and electives for SHS.",
   ],
   passport: {
     title: "Student Passport",
-    body: "When a child moves to another school on EduBridge, their record goes with them, with the family's consent. Each record is signed by EduBridge, and anyone can check that it is genuine and unchanged.",
+    body: "When a child moves to another EduBridge school, their record goes too, with the family's consent. It is signed, so anyone can check it is genuine.",
   },
 };
 
 export const OPERATIONS = {
   eyebrow: "Operations",
-  title: "Everything else that keeps a school running.",
-  lead: "Add what your school needs, when it needs it. Every part works on the same records as the rest.",
+  title: "Everything else that runs a school.",
+  lead: "Add what you need, when you need it.",
   groups: [
     {
       title: "People",
@@ -178,16 +174,16 @@ export const OPERATIONS = {
         "Staff records and documents",
         "Staff attendance and leave",
         "Payroll and payslips",
-        "Roles for every member of staff",
+        "Roles for all staff",
       ],
     },
     {
       title: "Families",
       items: [
-        "A parent view, signed in with a phone code",
-        "Announcements by SMS and WhatsApp",
+        "Parent view with phone sign-in",
+        "SMS and WhatsApp announcements",
         "Events and consent forms",
-        "Fee reminders with a link to the balance",
+        "Fee reminders with a balance link",
       ],
     },
     {
@@ -205,7 +201,7 @@ export const OPERATIONS = {
         "Stores, assets and repairs",
         "Purchase requests",
         "Safeguarding cases",
-        "Several campuses in one school",
+        "Several campuses, one school",
       ],
     },
   ],
@@ -213,40 +209,40 @@ export const OPERATIONS = {
 
 export const TRUST = {
   eyebrow: "Trust",
-  title: "Built to be trusted with a school's most sensitive records.",
-  lead: "Children's records, families' money and staff files deserve more than a password. Here is what EduBridge does, in plain terms.",
+  title: "Built for a school's most sensitive records.",
+  lead: "What EduBridge does, in plain terms.",
   points: [
     {
-      title: "Each school's records are its own",
-      body: "Schools are kept apart by the database itself, not only by the application, and an automated check fails any change that would weaken it.",
+      title: "Your records are your own",
+      body: "Schools are kept apart by the database itself, and an automated check guards it.",
     },
     {
-      title: "Everyone sees what their role needs",
-      body: "Proprietor, head, accountant, teacher, cashier and more: each role reaches only its own work, and the server checks it on every request.",
+      title: "Everyone sees only their work",
+      body: "Each role reaches only its own area, checked by the server on every request.",
     },
     {
       title: "A record of who did what",
-      body: "Payments, voids, fee changes, marks and access are written to a log that cannot be edited.",
+      body: "Payments, voids, fee changes, marks and access go to a log no one can edit.",
     },
     {
       title: "Secure sign-in",
-      body: "Two-step verification, required by default for the Proprietor and the Accountant. Parents sign in with a code sent to their phone.",
+      body: "Two-step verification, on by default for the Proprietor and Accountant. Parents sign in with a phone code.",
     },
     {
-      title: "Support only with your permission",
-      body: "EduBridge staff can open your school only while you allow it, and every page they open is shown to you.",
+      title: "Support only with permission",
+      body: "EduBridge staff can open your school only while you allow it, and you see every page they open.",
     },
     {
       title: "Your data stays yours",
-      body: "The Proprietor can download the school's records as spreadsheets at any time.",
+      body: "The Proprietor can download the school's records at any time.",
     },
   ],
 };
 
 export const WORLD = {
   eyebrow: "Built for Africa. Ready for the world.",
-  title: "One platform, set up for where your school is.",
-  lead: "A school's country, currency, calendar and grading are settings, not assumptions in the code. Ghana is where EduBridge begins.",
+  title: "Set up for where your school is.",
+  lead: "Country, currency, calendar and grading are settings. EduBridge begins in Ghana.",
   countries: [
     "Ghana",
     "Nigeria",
@@ -263,19 +259,19 @@ export const WORLD = {
   facts: [
     {
       title: "Curricula",
-      body: "Templates for Ghana (GES), Kenya (CBE), Nigeria (UBE), francophone systems and British-style years.",
+      body: "Templates for Ghana (GES), Kenya (CBE), Nigeria (UBE), francophone and British-style years.",
     },
     {
       title: "Money",
-      body: "Each school bills in its own currency. Mobile Money collection runs in Ghana today.",
+      body: "Bill in your own currency. Mobile Money runs in Ghana today.",
     },
     {
       title: "Calendars",
-      body: "Terms, holidays and school days set per school, with each country's public holidays suggested.",
+      body: "Your own terms and school days, with public holidays suggested.",
     },
     {
       title: "Grading",
-      body: "Grading scales and assessment weights the school chooses, including BECE and WASSCE in Ghana.",
+      body: "Your own scales and weights, including BECE and WASSCE.",
     },
   ],
 };
@@ -283,37 +279,37 @@ export const WORLD = {
 export const PRICING = {
   eyebrow: "Pricing",
   title: "Start with a free term.",
-  body: "Priced per term by the size of your school. Your first term is free, so your staff can use EduBridge through a full term before you decide.",
+  body: "Priced per term by school size. Your first term is free.",
 };
 
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "Do we need to install anything?",
-    a: "No. EduBridge runs in the browser on phones, tablets and computers. It can also be installed like an app, on a phone's home screen or on a computer, where it opens in its own window.",
+    a: "No. It runs in the browser on phones, tablets and computers, and can be installed like an app.",
   },
   {
     q: "Does it work without internet?",
-    a: "Teachers can take registers with no connection; they are sent when the network is back. The rest of EduBridge needs a connection.",
+    a: "Registers do, and are sent when the network returns. The rest needs a connection.",
   },
   {
-    q: "Can we bring our records from the system we use now?",
-    a: "Yes. A setup guide takes you through it: your student list with classes and guardians, imported from a spreadsheet, then each family's balance from before.",
+    q: "Can we bring our existing records?",
+    a: "Yes. A guide helps you import students, classes, guardians and balances from a spreadsheet.",
   },
   {
     q: "How do parents pay?",
-    a: "By Mobile Money from a prompt on their phone, or in cash, by cheque or at the bank, with a numbered receipt for every payment.",
+    a: "By Mobile Money, cash, cheque or bank, with a numbered receipt for every payment.",
   },
   {
-    q: "Who can see our school's information?",
-    a: "Only your staff, each within their role, and EduBridge support only while you allow it. Every sensitive action is recorded.",
+    q: "Who can see our information?",
+    a: "Only your staff, within their roles, and EduBridge support only while you allow it.",
   },
   {
     q: "Can we use our own grading and fees?",
-    a: "Yes. Grading scales, assessment weights, fee items and amounts are set by each school, from suggested templates.",
+    a: "Yes. You set scales, weights, fee items and amounts.",
   },
 ];
 
 export const VISIT = {
   title: "Book a demo",
-  body: "Tell us about your school and we will arrange a time to show you EduBridge with your own questions in mind, at your school or on a call.",
+  body: "We will show you EduBridge at your school or on a call.",
 };

@@ -12,6 +12,9 @@ export const PLATFORM_AUTH = "playwright/.auth/platform.json";
 export const ACCOUNTANT_AUTH = "playwright/.auth/accountant.json";
 export const SCHOOL = { path: "/s/kpone-ridge", name: "Kpone Ridge International School" };
 
+/** Today at the seeded schools (Accra keeps UTC). */
+export const schoolToday = () => new Date().toISOString().slice(0, 10);
+
 /** Signs in with the seeded password, and a two-step code when the account has a TOTP secret. */
 export async function signIn(page: Page, email: string, next?: string, totpSecret?: string) {
   await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
@@ -56,7 +59,7 @@ export async function completeTwoStep(page: Page, secret: string) {
 
 /** Sets up two-step verification on /account/security; returns the secret for later codes. */
 export async function enrollTwoStep(page: Page): Promise<{ secret: string; recoveryCodes: string[] }> {
-  await page.getByRole("button", { name: "Set up two-step verification" }).click();
+  await page.getByRole("button", { name: "Set up", exact: true }).click();
   const secret = (await page.getByTestId("mfa-secret").innerText()).replace(/\s+/g, "");
   await page.getByLabel("Code from your app").fill(await totp(secret));
   await page.getByRole("button", { name: "Turn on" }).click();
@@ -121,31 +124,80 @@ export function linkPath(text: string): string {
 }
 
 /**
- * The school's sidebar with every folded section opened (2026-12-01: sections start open or closed by role), so a
- * test sees every link the person has, and a link that is not there is really not there.
+ * The sidebar shows one section at a time (2026-12-29): its full menu holds a button for each section, whose pages
+ * take the menu's place. Visits the full menu and then every section, until `visit` says it has what it needs.
  */
-export async function openSidebar(page: Page): Promise<Locator> {
+async function walkSidebar(page: Page, visit: (nav: Locator) => Promise<boolean>): Promise<void> {
   const nav = page.getByRole("navigation", { name: "School" });
   await nav.waitFor();
-  const folded = nav.locator('button[aria-expanded="false"]');
-  while ((await folded.count()) > 0) await folded.first().click();
-  return nav;
+  const back = nav.getByRole("button", { name: /back to the full menu$/ });
+  if (await back.isVisible()) await back.click();
+  await expect(back).toHaveCount(0);
+  if (await visit(nav)) return;
+  const sections = await nav.getByRole("button").allTextContents();
+  for (const section of sections) {
+    await nav.getByRole("button", { name: section, exact: true }).click();
+    await expect(back).toBeVisible();
+    if (await visit(nav)) return;
+    await back.click();
+    await expect(back).toHaveCount(0);
+  }
 }
 
-/** Opens a Fees page from its tab's menu (2026-12-01: a tab's pages show when the pointer rests on it). */
-export async function openFeesView(page: Page, tab: string, view: string): Promise<void> {
+/** The name of every link the person has in the sidebar, in every section. */
+export async function sidebarLabels(page: Page): Promise<string[]> {
+  const labels: string[] = [];
+  await walkSidebar(page, async (nav) => {
+    labels.push(...(await nav.getByRole("link").allTextContents()));
+    return false;
+  });
+  // A sidebar with nothing in it would make every "is not there" check pass.
+  expect(labels).toContain("Home");
+  return labels;
+}
+
+/** One sidebar link, with its section open. */
+export async function sidebarLink(page: Page, label: string): Promise<Locator> {
+  let found: Locator | undefined;
+  await walkSidebar(page, async (nav) => {
+    const link = nav.getByRole("link", { name: label, exact: true });
+    if ((await link.count()) === 0) return false;
+    found = link;
+    return true;
+  });
+  if (!found) throw new Error(`"${label}" is not in the sidebar.`);
+  return found;
+}
+
+/** Opens a Fees page: its tab, or its place under More (2026-12-29). */
+export async function openFeesPage(page: Page, name: string): Promise<void> {
   const nav = page.getByRole("navigation", { name: "Fees" });
-  // Hover again if the first one landed while the page was still settling.
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await nav.getByRole("link", { name: new RegExp(`^${tab}`) }).hover();
-    await expect(page.getByRole("menuitem", { name: view, exact: true })).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await page.getByRole("menuitem", { name: view, exact: true }).click();
+  await nav.waitFor();
+  const tab = nav.getByRole("link", { name, exact: true });
+  if ((await tab.count()) > 0) return tab.click();
+  await nav.getByRole("button").click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
 }
 
 /** Chooses an item from a row's "⋯" menu (2026-12-01: a row shows its main action, the rest are in this menu). */
 export async function chooseRowAction(page: Page, of: string, item: string): Promise<void> {
-  await page.getByRole("button", { name: `More actions for ${of}` }).click();
+  // A menu still fading out would close the next one with it.
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.getByRole("button", { name: `More actions for ${of}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/** Opens a part of a student's page (2026-12-28: Fees, Messages and Records are tabs beside the overview). */
+export async function openStudentTab(page: Page, tab: "Fees" | "Messages" | "Records"): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Student", exact: true })
+    .getByRole("link", { name: tab, exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`view=${tab.toLowerCase()}`));
+}
+
+/** Chooses an item from a named menu button ("More", "Reports", "Statement", "Remind"). */
+export async function chooseFrom(page: Page, menu: string, item: string): Promise<void> {
+  await page.getByRole("button", { name: menu, exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }

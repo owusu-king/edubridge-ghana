@@ -250,8 +250,7 @@ async function checkRows(tx: Transaction, ctx: TenantContext, parsed: ParsedFile
 
     const sexText = get("sex");
     const sex = sexText ? parseSex(sexText) : null;
-    if (sexText && !sex)
-      problem("Sex", `“${sexText}” is not a sex we recognise. Use F or M, or leave it empty.`);
+    if (sexText && !sex) problem("Sex", `“${sexText}” is not recognised. Use F or M, or leave it empty.`);
 
     const dobText = get("dateOfBirth");
     const dateOfBirth = dobText ? parseDate(dobText) : null;
@@ -297,7 +296,7 @@ async function checkRows(tx: Transaction, ctx: TenantContext, parsed: ParsedFile
     else if (firstName && lastName && !phone && !email && !staffNumber && existingNames.has(person))
       problem(
         "Name",
-        `Someone called ${firstName} ${lastName} is already on your staff list. If this is a different person, add their phone number or staff number to the row.`,
+        `${firstName} ${lastName} is already on your staff list. If this is someone else, add their phone or staff number.`,
       );
 
     const typeText = get("employmentType");
@@ -308,7 +307,7 @@ async function checkRows(tx: Transaction, ctx: TenantContext, parsed: ParsedFile
     if (!employmentType)
       problem(
         "Employment type",
-        `“${typeText}” is not a type we recognise. Use permanent, contract, part-time, national service, volunteer or casual.`,
+        `“${typeText}” is not recognised. Use permanent, contract, part-time, national service, volunteer or casual.`,
       );
 
     const startText = get("startedOn");

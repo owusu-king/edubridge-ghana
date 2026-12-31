@@ -41,7 +41,7 @@ export function ReportCardView({ card }: { card: ReportCardSnapshot }) {
       "Position in class",
       card.overall.position !== null ? `${ordinal(card.overall.position)} of ${card.classSize}` : "—",
     ]);
-  const th = "h-9 px-3 text-xs font-medium tracking-wide text-ink-3 uppercase";
+  const th = "h-9 px-3 text-sm font-medium text-ink-3";
 
   return (
     <div className="space-y-6">
@@ -54,12 +54,12 @@ export function ReportCardView({ card }: { card: ReportCardSnapshot }) {
         ))}
       </dl>
 
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-raised">
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
         <table className="w-full border-collapse text-left text-base">
           <caption className="sr-only">
             {info.title}, {card.term.name} {card.term.yearName}
           </caption>
-          <thead className="border-b border-line bg-canvas/60">
+          <thead className="border-b border-line">
             <tr>
               <th scope="col" className={cn(th, "px-4 pl-5")}>
                 Subject

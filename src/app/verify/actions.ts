@@ -20,7 +20,7 @@ export async function verifyRecordAction(_prev: VerifyState, formData: FormData)
   const pasted = String(formData.get("text") ?? "");
   const text = file instanceof File && file.size > 0 ? (file.size > MAX ? "" : await file.text()) : pasted;
   if (!text.trim())
-    return { status: "invalid", message: "Choose a record file (at most 2 MB) or paste its contents." };
+    return { status: "invalid", message: "Choose a record file (up to 2 MB) or paste its contents." };
   let pkg: unknown;
   try {
     pkg = JSON.parse(text);

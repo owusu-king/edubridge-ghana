@@ -2,7 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CalendarOff } from "lucide-react";
 import type { ReactNode } from "react";
-import { ScoreRing } from "@/components/charts/rings";
+import { ScoreRing, type RingTone } from "@/components/charts/rings";
 import { DonutBreakdown, type DonutSegment } from "@/components/charts/rings-interactive";
 import { cn } from "@/lib/cn";
 
@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 
 function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("grid overflow-hidden rounded-lg border border-line bg-surface", className)}>
+    <div className={cn("panel grid overflow-hidden rounded-lg border border-line bg-surface", className)}>
       {children}
     </div>
   );
@@ -64,6 +64,57 @@ function Count({ label, value, note, href }: FigureProps) {
   );
 }
 
+/** One of Home's opening figures: a ring when it is a share, the figure, and one line about it. */
+export interface HeadlineItem {
+  label: string;
+  value: string;
+  note: string;
+  href: string;
+  ring?: { label: string; value: number | null; display: string; tone: RingTone };
+}
+
+/**
+ * The figures Home opens with, side by side. The whole cell opens the tab the figure comes from. The
+ * hairlines are the panel showing between its cells, so they are right however the cells wrap.
+ */
+export function Headline({ items }: { items: HeadlineItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div
+      className={cn(
+        "panel grid gap-px overflow-hidden rounded-lg border border-line bg-line",
+        items.length === 2 && "sm:grid-cols-2",
+        items.length === 3 && "sm:grid-cols-3",
+        items.length === 4 && "sm:grid-cols-2 xl:grid-cols-4",
+      )}
+    >
+      {items.map((item) => (
+        <Link
+          key={item.label}
+          href={item.href as Route}
+          scroll={false}
+          className="group flex min-w-0 items-center gap-4 bg-surface p-4 transition-colors hover:bg-subtle/60 focus-visible:-outline-offset-2 sm:p-5"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-ink-3">{item.label}</p>
+            <p className="mt-1 truncate font-display text-xl text-ink tabular-nums">{item.value}</p>
+            <p className="mt-0.5 truncate text-sm text-ink-3">{item.note}</p>
+          </div>
+          {item.ring && (
+            <ScoreRing
+              small
+              label={item.ring.label}
+              value={item.ring.value}
+              display={item.ring.display}
+              tone={item.ring.tone}
+            />
+          )}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export function AttendanceSummary({
   rate,
   absentDays,
@@ -98,7 +149,7 @@ export function AttendanceSummary({
             />
           }
           title="This term"
-          detail={`${absentDays} days absent in all`}
+          detail={`${absentDays} days absent`}
         />
       </Cell>
       <Cell className="col-span-2 border-t sm:col-span-1 sm:border-t-0 sm:border-l">
@@ -122,7 +173,7 @@ export function AttendanceSummary({
           }
           detail={
             today === null
-              ? "Today is not in this term"
+              ? "No school today"
               : allTaken
                 ? "All taken"
                 : `${today.classes - today.taken} still to take`
@@ -133,7 +184,7 @@ export function AttendanceSummary({
         <Count
           label={`Below ${concernPercent}% attendance`}
           value={String(concernCount)}
-          note={`Students on ${concernMinDays} or more registers`}
+          note={`On ${concernMinDays}+ registers`}
         />
       </Cell>
       <Cell className="border-t border-l lg:border-t-0">
@@ -204,7 +255,7 @@ export function ReportCardSummary({
         <RingFigure
           ring={
             <ScoreRing
-              label="Classes with every mark entered"
+              label="Classes with all marks"
               value={share(complete, classes)}
               display={`${complete}/${classes}`}
               tone={classes > 0 && complete === classes ? "positive" : "accent"}
@@ -262,7 +313,7 @@ export function EnrolmentSummary({
     levels.length === 0
       ? { label: "Largest level", value: "—", note: undefined }
       : levels.length > 1 && top.length === levels.length
-        ? { label: "Students per level", value: String(most), note: "Every level is the same size" }
+        ? { label: "Students per level", value: String(most), note: "All levels are equal" }
         : {
             label: "Largest level",
             value: top[0]!.name,

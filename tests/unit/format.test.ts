@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatCalendarDate, formatDate, initials, safeRedirectPath } from "@/lib/format";
+import { formatCalendarDate, formatDate, greeting, initials, safeRedirectPath } from "@/lib/format";
 
 describe("formatting", () => {
+  it("greets by the school's own time of day", () => {
+    const at = (time: string) => new Date(`2026-12-28T${time}:00Z`);
+    expect(greeting("Africa/Accra", at("00:05"))).toBe("Good morning");
+    expect(greeting("Africa/Accra", at("11:59"))).toBe("Good morning");
+    expect(greeting("Africa/Accra", at("12:00"))).toBe("Good afternoon");
+    expect(greeting("Africa/Accra", at("17:00"))).toBe("Good evening");
+    // Nairobi is three hours ahead of Accra.
+    expect(greeting("Africa/Nairobi", at("09:30"))).toBe("Good afternoon");
+  });
+
   it("formats dates in the school's time zone", () => {
     const lateEvening = new Date("2026-03-01T23:30:00Z");
     expect(formatDate(lateEvening, "Africa/Accra")).toBe("1 Mar 2026");

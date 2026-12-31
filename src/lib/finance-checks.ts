@@ -17,20 +17,20 @@ export type FinanceCheckRule = (typeof FINANCE_CHECK_RULES)[number];
 
 export const FINANCE_CHECK_LABELS: Record<FinanceCheckRule, { title: string; why: string }> = {
   duplicate_reference: {
-    title: "The same reference on two receipts",
-    why: "A bank slip or transfer reference should be used once; a repeat can mean one payment entered twice.",
+    title: "Same reference on two receipts",
+    why: "A slip or transfer reference is used once; a repeat can mean one payment entered twice.",
   },
   many_voids: {
-    title: "Many receipts voided by one person",
-    why: "Voids are normal, but several by one person in a term and the holiday after it are worth a look.",
+    title: "Many voids by one person",
+    why: "Voids are normal, but several by one person in a term are worth a look.",
   },
   out_of_hours: {
-    title: "Receipts recorded out of hours",
-    why: "Receipts entered by a person late at night or early in the morning, school time.",
+    title: "Receipts out of hours",
+    why: "Entered late at night or early in the morning, school time.",
   },
   momo_unmatched: {
     title: "Mobile Money differences open over a day",
-    why: "The provider and EduBridge disagree about a payment, and nobody has looked at it yet.",
+    why: "The provider and EduBridge disagree, and no one has looked yet.",
   },
   large_refund: {
     title: "Large refunds",
@@ -38,11 +38,11 @@ export const FINANCE_CHECK_LABELS: Record<FinanceCheckRule, { title: string; why
   },
   period_reopened: {
     title: "A closed period reopened",
-    why: "Days the accounts were closed to were opened again for changes.",
+    why: "Closed days were opened again for changes.",
   },
   cash_not_banked: {
     title: "Cash and cheques not banked",
-    why: "Cash or cheques received more than three days ago are not in a deposit yet: someone is still holding them.",
+    why: "Received over three days ago and not in a deposit: someone still holds them.",
   },
 };
 

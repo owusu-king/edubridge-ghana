@@ -30,12 +30,9 @@ export function LearnerRecords({
 }) {
   if (!prior.length && !downloadUrl) return null;
   return (
-    <Section
-      title="Previous schools and records"
-      description="Records received from schools this student attended before, and this school's signed record of them."
-    >
+    <Section title="Previous schools">
       {prior.length === 0 ? (
-        <p className="text-sm text-ink-3">No records from previous schools.</p>
+        <p className="text-sm text-ink-3">No records received.</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
           {prior.map((p) => {
@@ -93,16 +90,15 @@ export function LearnerRecords({
         <form method="post" action={downloadUrl} className="space-y-2">
           {owed && (
             <p className="text-sm text-caution">
-              The family owes {owed}. Releasing the record is the school&apos;s decision; it is not blocked
-              for fees.
+              The family owes {owed}. Fees do not block this record; releasing it is your decision.
             </p>
           )}
           <button type="submit" className={buttonStyles("secondary", "sm")}>
             <FileDown aria-hidden="true" className="size-4" />
-            Download signed learner record
+            Signed learner record
           </button>
           <p className="mt-1 text-sm text-ink-3">
-            For the family or a school not on EduBridge. Each download is recorded; anyone can check it at
+            For a family or a school not on EduBridge. Downloads are recorded; anyone can check one at
             /verify.
           </p>
         </form>

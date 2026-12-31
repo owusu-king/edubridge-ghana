@@ -153,51 +153,49 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   core({
     id: "school_core",
     name: "School administration",
-    description:
-      "School profile, campuses, staff and roles, security, audit log, support access, setup guide, overview and data export.",
+    description: "Profile, campuses, staff and roles, security, audit log and data export.",
     category: "platform",
     release: "R0",
   }),
   core({
     id: "students",
     name: "Students and families",
-    description: "Students, guardians, families, imports, photos, documents and medical information.",
+    description: "Students, guardians, imports, photos, documents and medical information.",
     category: "students",
     release: "R1",
   }),
   core({
     id: "academic_structure",
     name: "Classes and calendar",
-    description: "Academic years, terms, holidays, levels, classes, moving students between terms.",
+    description: "Years, terms, holidays, levels and classes.",
     category: "academics",
     release: "R1",
   }),
   core({
     id: "fees",
     name: "Fees and payments",
-    description:
-      "Fee structures, billing, payments and receipts, discounts, payment plans, statements, who owes what and finance reports.",
+    description: "Fee structures, billing, payments, receipts, discounts, plans and statements.",
     category: "finance",
     release: "R1",
   }),
   core({
     id: "communication",
     name: "Announcements and events",
-    description: "Announcements, events, consent forms, receipts by SMS and each family's message history.",
+    description: "Announcements, events, consent forms and SMS receipts.",
     category: "communication",
     release: "R1",
   }),
   core({
     id: "timetable",
     name: "Timetable",
-    description: "The school day's periods and each class's lessons.",
+    description: "Periods and each class's lessons.",
     category: "academics",
     release: "R2",
   }),
   core({
     id: "insights",
     name: "School insights",
-    description: "Term-by-term enrolment, results, attendance and money, and students who may need support.",
+    description: "Enrolment, results, attendance and money by term.",
     category: "intelligence",
     release: "R3",
   }),
@@ -211,7 +209,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   core({
     id: "api_sync",
     name: "Devices and offline sync",
-    description: "Sign-in for devices, the API and working without a connection.",
+    description: "Device sign-in, the API and offline work.",
     category: "platform",
     release: "R3",
   }),
@@ -219,7 +217,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "attendance",
     name: "Attendance",
-    description: "Daily class registers, including without a connection, lesson registers and absence SMS.",
+    description: "Class and lesson registers, offline too, and absence SMS.",
     category: "academics",
     release: "R2",
     stage: "general",
@@ -241,7 +239,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "parent_view",
     name: "Parent view",
-    description: "Families sign in by SMS code to see fees, receipts, report cards and school news.",
+    description: "Families see fees, receipts, report cards and news with an SMS code.",
     category: "students",
     release: "R1",
     stage: "general",
@@ -252,7 +250,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "fee_reminders",
     name: "SMS fee reminders",
-    description: "Reminders to families who owe, by SMS, sent by staff or automatically.",
+    description: "SMS to families who owe, by staff or automatic.",
     category: "finance",
     release: "R1",
     stage: "general",
@@ -263,7 +261,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "mobile_money",
     name: "Mobile Money",
-    description: "Payment prompts to a payer's phone, receipted once the provider confirms.",
+    description: "Phone prompts, receipted once the provider confirms.",
     category: "finance",
     release: "R1",
     stage: "general",
@@ -275,7 +273,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "assistant",
     name: "School assistant (AI)",
-    description: "Questions about the school answered from its own records, for leaders and the accountant.",
+    description: "Answers from the school's own records, for leaders and the accountant.",
     category: "intelligence",
     release: "R3",
     stage: "general",
@@ -285,8 +283,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "admissions",
     name: "Admissions",
-    description:
-      "Inquiries and applications through to enrolment, with online applications if the school wants them.",
+    description: "Inquiries and applications through to enrolment, online too.",
     category: "growth",
     release: "R3",
     stage: "general",
@@ -297,8 +294,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "whatsapp",
     name: "WhatsApp messages",
-    description:
-      "Receipts, fee notices, absences, announcements, forms and reminders by WhatsApp to families who choose it, instead of SMS.",
+    description: "Family messages by WhatsApp instead of SMS, for those who choose it.",
     category: "communication",
     release: "R3",
     stage: "general",
@@ -310,8 +306,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "staff_hr",
     name: "Staff and HR",
-    description:
-      "Staff profiles, employment records, departments and positions, staff documents, leave and staff attendance.",
+    description: "Staff records, documents, leave and attendance.",
     category: "staff",
     release: "R4",
     stage: "general",
@@ -321,8 +316,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "payroll",
     name: "Payroll records",
-    description:
-      "Salary structures, monthly payroll records, payslips and payroll reports. No statutory tax calculation.",
+    description: "Salaries, monthly payroll and payslips. No statutory tax calculation.",
     category: "staff",
     release: "R4",
     stage: "general",
@@ -332,8 +326,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "safeguarding",
     name: "Safeguarding",
-    description:
-      "Restricted incident and case records, seen only by the school's designated safeguarding leads.",
+    description: "Concerns and cases, seen only by safeguarding leads.",
     category: "welfare",
     release: "R4",
     stage: "general",
@@ -346,7 +339,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "visitors_pickup",
     name: "Visitors and pickup",
-    description: "Visitor sign-in, authorised collectors for each child and a record of every pickup.",
+    description: "Visitor sign-in, allowed collectors and every pickup.",
     category: "welfare",
     release: "R4",
     stage: "general",
@@ -356,8 +349,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "transport",
     name: "Transport",
-    description:
-      "Vehicles, drivers, routes and stops, students on each route, transport fees and trip records.",
+    description: "Vehicles, routes, riders, fares and trips.",
     category: "operations",
     release: "R4",
     stage: "general",
@@ -367,7 +359,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "inventory_assets",
     name: "Inventory and assets",
-    description: "Stock, the asset register, suppliers, purchase requests and maintenance requests.",
+    description: "Stock, assets, suppliers, purchases and repairs.",
     category: "operations",
     release: "R4",
     stage: "general",
@@ -377,7 +369,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "library",
     name: "Library",
-    description: "Catalogue, copies, loans and returns, overdue books, reservations and optional fines.",
+    description: "Catalogue, loans, overdue books, reservations and fines.",
     category: "operations",
     release: "R4",
     stage: "general",
@@ -387,7 +379,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "boarding",
     name: "Boarding",
-    description: "Houses, rooms and beds, boarders each term, exeat and boarding fees.",
+    description: "Houses, beds, boarders, exeats and boarding fees.",
     category: "operations",
     release: "R4",
     stage: "general",
@@ -398,7 +390,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "forecasting",
     name: "Collection forecasting",
-    description: "What the school can expect to collect, and when, and checks on the books.",
+    description: "Expected collections and checks on the books.",
     category: "intelligence",
     release: "R5",
     stage: "general",
@@ -408,7 +400,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   sold({
     id: "early_warning",
     name: "Early-warning indicators",
-    description: "Students who may need support, from the records, for their teachers to review.",
+    description: "Students who may need support, for teachers to review.",
     category: "intelligence",
     release: "R5",
     stage: "general",
@@ -418,8 +410,8 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
   }),
   sold({
     id: "command_center",
-    name: "Command Center",
-    description: "The school's financial, academic, enrolment and operational health in one place.",
+    name: "Home",
+    description: "The school's health in one place.",
     category: "intelligence",
     release: "R5",
     stage: "general",
@@ -442,7 +434,7 @@ const DEFINITIONS: readonly ModuleDefinition[] = [
     id: "finance",
     name: "School finances",
     description:
-      "Expenses with the Proprietor's approval, cash and cheques followed to the bank, bank statements matched, and income against spending.",
+      "Approved expenses, cash followed to the bank, matched statements, and income against spending.",
     category: "finance",
     release: "R5",
     stage: "general",

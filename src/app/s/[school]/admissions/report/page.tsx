@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { buttonStyles } from "@/components/ui/button";
-import { Select } from "@/components/ui/field";
-import { EmptyState, Section } from "@/components/ui/layout";
+import { FilterForm, FilterSelect } from "@/components/ui/filters";
+import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { admissionOptions, getAdmissionsReport, type FunnelRow } from "@/server/admissions/service";
 import { db } from "@/server/db/client";
 import { APPLICATION_SOURCE_LABELS, type ApplicationSource } from "@/lib/admissions";
 import { allowed } from "@/server/authz/permissions";
+import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
 
 export const metadata: Metadata = { title: "Admissions report" };
@@ -23,8 +23,10 @@ function FunnelTable({ rows, caption, first }: { rows: FunnelRow[]; caption: str
         <THead>
           <tr>
             <TH>{first}</TH>
-            <TH numeric>Inquiries and applications</TH>
-            <TH numeric>Applied</TH>
+            <TH numeric>Received</TH>
+            <TH numeric className="hidden sm:table-cell">
+              Applied
+            </TH>
             <TH numeric>Offered</TH>
             <TH numeric>Enrolled</TH>
             <TH numeric className="hidden sm:table-cell">
@@ -43,7 +45,9 @@ function FunnelTable({ rows, caption, first }: { rows: FunnelRow[]; caption: str
             <TR key={r.key}>
               <TD className="font-medium text-ink">{r.label}</TD>
               <TD numeric>{r.total}</TD>
-              <TD numeric>{r.applied}</TD>
+              <TD numeric className="hidden sm:table-cell">
+                {r.applied}
+              </TD>
               <TD numeric>{r.offered}</TD>
               <TD numeric>{r.enrolled}</TD>
               <TD numeric className="hidden sm:table-cell">
@@ -62,7 +66,7 @@ function FunnelTable({ rows, caption, first }: { rows: FunnelRow[]; caption: str
             <TD numeric className="font-semibold">
               {sum("total")}
             </TD>
-            <TD numeric className="font-semibold">
+            <TD numeric className="hidden font-semibold sm:table-cell">
               {sum("applied")}
             </TD>
             <TD numeric className="font-semibold">
@@ -107,39 +111,35 @@ export default async function AdmissionsReportPage({
     label: APPLICATION_SOURCE_LABELS[r.key as ApplicationSource],
   }));
   return (
-    <div className="space-y-10">
-      <form method="get" className="flex items-end gap-2" aria-label="Choose entry term">
-        <div className="space-y-1.5">
-          <label htmlFor="report-term" className="block text-sm font-medium text-ink">
-            Starting term
-          </label>
-          <Select id="report-term" name="term" defaultValue={termId ?? ""} className="min-w-56">
-            <option value="">Every term</option>
+    <div className="space-y-6">
+      <PageBar>
+        <FilterForm action={schoolPath(ctx.tenant.slug, "admissions/report")} label="Choose entry term">
+          <FilterSelect
+            name="term"
+            label="Starting term"
+            value={termId ?? ""}
+            className="max-sm:basis-full sm:min-w-52"
+          >
+            <option value="">Every starting term</option>
             {options.terms.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                Starting {t.name}
               </option>
             ))}
-          </Select>
-        </div>
-        <button type="submit" className={buttonStyles("secondary")}>
-          Show
-        </button>
-      </form>
+          </FilterSelect>
+        </FilterForm>
+      </PageBar>
       {report.byLevel.length === 0 ? (
-        <EmptyState
-          title="No applications yet"
-          description="The report fills in as inquiries and applications come in."
-        />
+        <EmptyState title="No applications yet" description="Fills in as applications arrive." />
       ) : (
         <>
           <Section
             title="By level"
-            description="How many reached each stage. An applicant who withdrew after an offer still counts as offered."
+            help="How many reached each stage. Received counts inquiries and applications. A child withdrawn after an offer still counts as offered."
           >
             <FunnelTable rows={report.byLevel} caption="Admissions by level" first="Level" />
           </Section>
-          <Section title="By how families came" description="Where inquiries and applications came from.">
+          <Section title="By source">
             <FunnelTable rows={bySource} caption="Admissions by source" first="Source" />
           </Section>
         </>

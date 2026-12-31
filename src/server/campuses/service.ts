@@ -91,7 +91,7 @@ async function assertWithinLimit(tx: Transaction, tenantId: string): Promise<voi
   if (usage.activeCampuses >= usage.maxCampuses) {
     throw new DomainError(
       "campus_limit_reached",
-      `Your plan allows ${usage.maxCampuses} active ${usage.maxCampuses === 1 ? "campus" : "campuses"}. Archive one or contact EduBridge to change your plan.`,
+      `Your plan allows ${usage.maxCampuses}. Archive one, or contact EduBridge.`,
     );
   }
 }

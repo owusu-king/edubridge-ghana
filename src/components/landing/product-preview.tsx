@@ -74,7 +74,7 @@ export function ProductPreview() {
             <div className="min-w-0 text-sm">
               <p className="font-medium text-ink">Cash not banked</p>
               <p className="mt-1 text-ink-2">
-                GH₵ 3,420.00 in cash received on Monday is still in the office. Taken by the Accountant.
+                GH₵ 3,420.00 cash from Monday is not yet banked. Taken by the Accountant.
               </p>
               <p className="mt-2 text-xs text-ink-3">Finance check · held 4 days</p>
             </div>
@@ -82,7 +82,7 @@ export function ProductPreview() {
         </div>
       </div>
       <figcaption className="mt-4 text-right text-xs text-ink-3 sm:mt-32">
-        An example school. Every name and figure is made up.
+        Example school. All names and figures are made up.
       </figcaption>
     </figure>
   );

@@ -3,18 +3,18 @@ import { notFound } from "next/navigation";
 import { DoorOpen } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { ActionButton } from "@/components/ui/action-forms";
-import { buttonStyles } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
-import { EmptyState, PageHeader, Section } from "@/components/ui/layout";
+import { FilterDate, FilterForm } from "@/components/ui/filters";
+import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Views } from "@/components/ui/tabs";
 import { allowed } from "@/server/authz/permissions";
 import { db } from "@/server/db/client";
 import { listOnSite, listVisitorOptions, listVisitsOn, type Visit } from "@/server/visitors/visits";
 import { formatCalendarDate, formatDateTime, formatTime, todayIn } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { VISIT_PURPOSE_LABELS } from "@/lib/visitors";
-import { ViewSwitch } from "@/components/ui/sub-nav";
-import { groupedViews } from "@/components/shell/navigation";
+import { schoolPath } from "@/lib/routes";
+import { GroupHeader } from "@/components/shell/group-header";
 import { requireTenant } from "@/web/auth";
 import { signInVisitorAction, signOutVisitorAction } from "./actions";
 import { SignInDialog } from "./visitors-controls";
@@ -27,7 +27,7 @@ export default async function VisitorsPage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ view?: string; date?: string }>;
 }) {
   const { school } = await params;
   const { ctx } = await requireTenant(school);
@@ -35,12 +35,15 @@ export default async function VisitorsPage({
   const slug = ctx.tenant.slug;
   const tz = ctx.tenant.timezone;
   const today = todayIn(tz);
-  const asked = (await searchParams).date;
+  const search = await searchParams;
+  const asked = search.date;
+  const view = search.view === "log" || asked ? "log" : "now";
+  const base = schoolPath(slug, "visitors");
   const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
   const manage = allowed(ctx, "visitors.manage");
   const [onSite, log, options] = await Promise.all([
     listOnSite(db(), ctx),
-    listVisitsOn(db(), ctx, day),
+    view === "log" ? listVisitsOn(db(), ctx, day) : [],
     manage ? listVisitorOptions(db(), ctx) : null,
   ]);
 
@@ -54,39 +57,48 @@ export default async function VisitorsPage({
   );
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-4">
-        <ViewSwitch label="Gate" views={groupedViews("Gate", ctx.tenant.slug, ctx)} />
-        <PageHeader
-          title="Visitors"
-          description="Sign visitors in when they arrive and out when they leave, so the school always knows who is on site."
-          actions={
-            options && (
-              <SignInDialog
-                action={signInVisitorAction.bind(null, slug)}
-                hosts={options.hosts}
-                campuses={options.campuses}
-              />
-            )
-          }
-        />
-      </div>
+    <div className="space-y-6">
+      <GroupHeader group="Gate" slug={slug} access={ctx} />
       {ctx.modules.visitors_pickup?.state === "read_only" && (
         <Alert tone="info">
-          Visitors and pickup has ended for this school. The records can be viewed and exported, but nobody
-          can be signed in or out. Ask EduBridge to add it again to carry on.
+          Visitors and pickup has ended for this school. You can view and export, but not sign anyone in or
+          out. Ask EduBridge to add it again.
         </Alert>
       )}
 
-      <Section
-        title="On site now"
-        description={onSite.length ? `${onSite.length} signed in and not out.` : undefined}
+      <PageBar
+        actions={
+          options && (
+            <SignInDialog
+              action={signInVisitorAction.bind(null, slug)}
+              hosts={options.hosts}
+              campuses={options.campuses}
+            />
+          )
+        }
       >
-        {onSite.length === 0 ? (
+        <Views
+          label="Visitors shown"
+          current={view}
+          views={[
+            { id: "now", label: "On site now", href: base, count: onSite.length || undefined },
+            { id: "log", label: "Log", href: `${base}?view=log` },
+          ]}
+        />
+        {view === "log" && (
+          <FilterForm action={base} label="Choose day">
+            <input type="hidden" name="view" value="log" />
+            <FilterDate name="date" label="Day" value={day} max={today} />
+          </FilterForm>
+        )}
+      </PageBar>
+
+      {view === "now" &&
+        (onSite.length === 0 ? (
           <EmptyState
             icon={<DoorOpen />}
             title="Nobody signed in"
-            description="Visitors appear here from when they are signed in until they are signed out."
+            description="Visitors appear here until they are signed out."
           />
         ) : (
           <TableFrame>
@@ -120,9 +132,11 @@ export default async function VisitorsPage({
                             <span className="block text-sm">Not signed out</span>
                           </span>
                         ) : (
-                          formatTime(v.signedInAt, tz)
+                          <span className="whitespace-nowrap">{formatTime(v.signedInAt, tz)}</span>
                         )}
-                        {v.badge && <span className="block text-sm text-ink-3">Badge {v.badge}</span>}
+                        {v.badge && (
+                          <span className="block text-sm whitespace-nowrap text-ink-3">Badge {v.badge}</span>
+                        )}
                       </TD>
                       {manage && (
                         <TD className="text-right">
@@ -139,33 +153,15 @@ export default async function VisitorsPage({
               </TBody>
             </Table>
           </TableFrame>
-        )}
-      </Section>
+        ))}
 
-      <Section title="Visitor log" description="Everyone signed in on a day, with when they left.">
-        <form method="get" className="flex items-end gap-2" aria-label="Choose day">
-          <div className="space-y-1.5">
-            <label htmlFor="visitors-date" className="block text-sm font-medium text-ink">
-              Day
-            </label>
-            <Input
-              id="visitors-date"
-              type="date"
-              name="date"
-              defaultValue={day}
-              max={today}
-              className="w-44"
-            />
-          </div>
-          <button type="submit" className={buttonStyles("secondary")}>
-            Show
-          </button>
-        </form>
-        {log.length === 0 ? (
-          <p className="text-base text-ink-3">
-            No visitors on {formatCalendarDate(day)}
-            {day === today ? " (today)" : ""}.
-          </p>
+      {view === "log" &&
+        (log.length === 0 ? (
+          <EmptyState
+            icon={<DoorOpen />}
+            title={`No visitors on ${formatCalendarDate(day)}`}
+            description="Choose another day."
+          />
         ) : (
           <TableFrame>
             <Table>
@@ -192,11 +188,11 @@ export default async function VisitorsPage({
                       {v.visiting ?? "—"}
                       {v.campus && <span className="block text-sm text-ink-3">{v.campus}</span>}
                     </TD>
-                    <TD>{formatTime(v.signedInAt, tz)}</TD>
-                    <TD>
+                    <TD className="whitespace-nowrap">{formatTime(v.signedInAt, tz)}</TD>
+                    <TD className="sm:whitespace-nowrap">
                       {v.signedOutAt ? (
                         todayIn(tz, v.signedOutAt) === todayIn(tz, v.signedInAt) ? (
-                          formatTime(v.signedOutAt, tz)
+                          <span className="whitespace-nowrap">{formatTime(v.signedOutAt, tz)}</span>
                         ) : (
                           formatDateTime(v.signedOutAt, tz)
                         )
@@ -210,8 +206,7 @@ export default async function VisitorsPage({
               </TBody>
             </Table>
           </TableFrame>
-        )}
-      </Section>
+        ))}
     </div>
   );
 }

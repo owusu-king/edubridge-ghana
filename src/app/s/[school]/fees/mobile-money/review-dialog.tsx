@@ -14,7 +14,7 @@ export function ReviewDialog({ action, summary }: { action: Action; summary: str
       triggerSize="sm"
       triggerLabel={`Mark ${summary} as reviewed`}
       title="Mark as reviewed"
-      description={`${summary}. Check the school's Mobile Money statement first. If money arrived, record it with Record payment on the student's page, then note the receipt here.`}
+      description={`${summary}. Check the school's Mobile Money statement. If money arrived, record it on the student's page, then note the receipt here.`}
       submitLabel="Mark reviewed"
       action={action}
     >
@@ -25,7 +25,7 @@ export function ReviewDialog({ action, summary }: { action: Action; summary: str
               {...p}
               name="note"
               defaultValue={state.values?.note}
-              placeholder="e.g. 399 arrived; recorded as R000123"
+              placeholder="399 arrived; recorded as R000123"
               required
               maxLength={200}
             />

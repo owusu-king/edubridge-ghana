@@ -119,10 +119,7 @@ export function paystackProvider(config: PaystackConfig): MobileMoneyProvider {
 
     async requestPayment(request: CollectionRequest): Promise<CollectionStarted> {
       if (!testMode && !request.settlementAccount)
-        throw new ProviderError(
-          "This school's Paystack account is not set up yet, so Mobile Money cannot be used. Ask EduBridge.",
-          true,
-        );
+        throw new ProviderError("This school's Mobile Money is not set up yet. Ask EduBridge.", true);
       const network = NETWORK_CODES[request.network];
       if (!network) throw new ProviderError("Paystack does not support this network.", true);
       const digits = request.msisdn.replace(/\D/g, "");
@@ -148,7 +145,7 @@ export function paystackProvider(config: PaystackConfig): MobileMoneyProvider {
       if (status && STARTED.has(status)) return { providerReference: reference };
       if (status && NEEDS_INPUT.has(status))
         throw new ProviderError(
-          "This network asks the payer for a one-time code, which EduBridge cannot take yet. Try another network, or record the payment by hand.",
+          "This network needs a one-time code, which EduBridge cannot take yet. Try another network, or record the payment by hand.",
           true,
         );
       if (status === "failed")

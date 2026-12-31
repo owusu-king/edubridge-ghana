@@ -33,7 +33,7 @@ function Row({ label, value }: { label: string; value: string }) {
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "Not available" : `${v}%`);
 
 /**
- * The board summary (CMD-06): the chosen term's figures from the Command Center (the school overview), on one
+ * The board summary (CMD-06): the chosen term's figures from Home (the school overview), on one
  * page. Only figures the person could see on screen are printed; a figure with no data says so instead of showing
  * a number.
  */
@@ -150,7 +150,7 @@ export function BoardSummaryDocument({
         )}
 
         <View style={[base.footer, { left: 40, right: 40 }]} fixed>
-          <Text>Figures from the school&apos;s records in EduBridge, as on the Command Center</Text>
+          <Text>Figures from the school&apos;s records in EduBridge, as on Home</Text>
           <Text>EduBridge</Text>
         </View>
       </Page>

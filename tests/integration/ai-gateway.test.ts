@@ -190,9 +190,7 @@ describe("the AI gateway", () => {
       ),
     ).rejects.toMatchObject({
       code: "ai_limit_school",
-      message: expect.stringMatching(
-        /allowance for this month is used up\. .* Insights shows the same figures\.$/,
-      ),
+      message: expect.stringMatching(/allowance is used up\. .* Insights shows the same figures\.$/),
     });
     const quotaAnswer = await askAssistant(
       conn.app,

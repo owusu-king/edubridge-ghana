@@ -34,8 +34,8 @@ export function GuardianFlagsDialog({
       triggerSize="sm"
       triggerVariant="ghost"
       triggerLabel={`Roles of ${name}`}
-      title={`What ${name} does for this child`}
-      description="Receipts and sign-in codes always go to the number on file; announcements only when ticked."
+      title={`Edit ${name}'s role`}
+      description="Receipts and sign-in codes always go to the number on file."
       submitLabel="Save"
       action={action}
       open={open}

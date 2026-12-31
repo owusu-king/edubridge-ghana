@@ -140,13 +140,13 @@ export async function startOnlineApplication(
     if ((await readBillingState(tx, tenant)).state === "limited")
       throw new DomainError(
         "applications_unavailable",
-        "Online applications are not available right now. Please call the school.",
+        "Online applications are unavailable now. Please call the school.",
       );
     const left = await smsAllowance(tx, school.id, school.timezone);
     if (left !== null && left <= 0)
       throw new DomainError(
         "applications_unavailable",
-        "Online applications are not available right now. Please call the school.",
+        "Online applications are unavailable now. Please call the school.",
       );
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const id = randomUUID();
@@ -195,8 +195,7 @@ export async function confirmOnlineApplication(
     .parse(input);
   const school = await schoolBySlug(database, slug);
   if (!school) throw new DomainError("verification_invalid", "This code has expired. Send the form again.");
-  const wrong = () =>
-    new DomainError("code_invalid", "That code is not right. Check the SMS and try again.", "code");
+  const wrong = () => new DomainError("code_invalid", "Incorrect code. Check the SMS and try again.", "code");
   const expired = () =>
     new DomainError("verification_invalid", "This code has expired. Send the form again.");
   const outcome = await withTenant(database, { tenantId: school.id, userId: "" }, async (tx) => {
