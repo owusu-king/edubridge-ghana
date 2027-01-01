@@ -149,6 +149,8 @@ Then go to step 6.
   alerts) does not run.
 - **"Book a visit" on the landing page takes real contact details.** Send the link only to schools you are talking
   to. Read requests with `SELECT * FROM sales_enquiries;` in Neon, move them somewhere safe and delete them.
+- **"Something went wrong" now and then** means the database ran out of connections (about 100 on Neon's free plan). On
+  Vercel each copy of the app keeps to four and closes them when idle (`src/server/db/vercel-pool.ts`).
 - **Do not use an uptime monitor or "keep awake" service.** It would use up the free monthly hours, and the demo would
   stop until the next month.
 
