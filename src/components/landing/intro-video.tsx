@@ -1,12 +1,13 @@
 import { Play } from "lucide-react";
 
 /*
- * The landing page's short introduction video (2026-11-19). The founder records it; until then the slot shows a
- * labelled placeholder while developing and nothing at all in production, so no visitor sees an empty frame.
- * The video is served by EduBridge itself (put the file in public/, e.g. public/landing/intro.mp4, and set
- * LANDING_VIDEO=/landing/intro.mp4; LANDING_VIDEO_POSTER for its still): the security policy allows no outside
- * media, and a self-hosted file loads nothing until the visitor presses play.
+ * The landing page's short introduction video (2026-11-19). Until the founder records one, it is a silent ten seconds
+ * of the demo school (made-up data, no phone numbers). To change it, replace the files in public/landing/, the folder
+ * visitors may load (proxy.ts), or name others with LANDING_VIDEO and LANDING_VIDEO_POSTER; LANDING_VIDEO set to
+ * nothing shows no video. EduBridge serves the file itself: the security policy allows no outside media, and it loads
+ * nothing but the still until the visitor presses play.
  */
+const BUILT_IN = { src: "/landing/intro.mp4", poster: "/landing/intro.jpg" };
 
 const sameOrigin = (value: string | undefined) => {
   const v = value?.trim();
@@ -14,6 +15,7 @@ const sameOrigin = (value: string | undefined) => {
 };
 
 export function introVideo(env: Record<string, string | undefined> = process.env) {
+  if (env.LANDING_VIDEO === undefined) return BUILT_IN;
   return { src: sameOrigin(env.LANDING_VIDEO), poster: sameOrigin(env.LANDING_VIDEO_POSTER) };
 }
 
@@ -40,7 +42,7 @@ export function IntroVideo({ src, poster }: { src: string | null; poster: string
       <div className="max-w-sm px-6">
         <p className="text-base font-medium text-ink">The 90-second introduction goes here</p>
         <p className="mt-1 text-sm text-ink-3">
-          Shown only while developing. Put the video in public/ and set LANDING_VIDEO, for example
+          Shown only while developing. Put the video in public/landing/ and set LANDING_VIDEO, for example
           /landing/intro.mp4. Until then, production shows nothing here.
         </p>
       </div>

@@ -1,4 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { config } from "@/proxy";
 import { introVideo } from "@/components/landing/intro-video";
 import { demoSchoolSlug } from "@/server/demo/visit";
 import { enquirySchema } from "@/server/enquiries/service";
@@ -19,7 +21,25 @@ describe("the landing page's settings", () => {
     });
     expect(introVideo({ LANDING_VIDEO: "https://example.com/v.mp4" }).src).toBeNull();
     expect(introVideo({ LANDING_VIDEO: "//example.com/v.mp4" }).src).toBeNull();
-    expect(introVideo({}).src).toBeNull();
+    expect(introVideo({ LANDING_VIDEO: "" }).src).toBeNull();
+  });
+
+  it("uses the video that comes with the app unless told otherwise", () => {
+    const { src, poster } = introVideo({});
+    for (const file of [src, poster]) expect(existsSync(`public${file}`), String(file)).toBe(true);
+  });
+
+  it("lets visitors load the video without signing in, and opens nothing else", () => {
+    const guarded = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
+    expect(guarded("/landing/intro.mp4")).toBe(false);
+    for (const path of [
+      "/landing",
+      "/landing-notes",
+      "/s/demo-academy",
+      "/s/demo-academy/landing/x",
+      "/admin",
+    ])
+      expect(guarded(path), path).toBe(true);
   });
 });
 

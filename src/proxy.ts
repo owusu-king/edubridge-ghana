@@ -70,8 +70,9 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+/** Files anyone may load. landing/ holds the landing page's video and its still (public/landing). */
 export const config = {
   matcher: [
-    "/((?!api/|_next/|icons/|manifest.webmanifest|sw.js|icon.svg|apple-icon.png|favicon.ico|robots.txt).*)",
+    "/((?!api/|_next/|icons/|landing/|manifest.webmanifest|sw.js|icon.svg|apple-icon.png|favicon.ico|robots.txt).*)",
   ],
 };
