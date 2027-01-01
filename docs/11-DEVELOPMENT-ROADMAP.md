@@ -1277,6 +1277,18 @@ entries in this file keep the old name. The same day the sidebar was rebuilt to 
 pixels wide instead of 248; which sections a person had open is no longer kept. Fees' and Settings' hover menus became plain tabs for the everyday
 pages and a More menu for the rest (founder). Every date, month and time field is EduBridge's own, after makolaRev (`08`).
 
+The light theme was redrawn on 2026-12-31 as "Strata", chosen by the founder from four (`08`, Colour). Dark mode keeps its
+colours; corners are slightly rounder in both. Long amounts on Home shrink to fit instead of being cut. A school's own
+colour is darkened slightly as link text where it would be hard to read on the new grey; its buttons keep it exactly. The same day the sidebar took the full height with the school at its
+head, and the bar became the page's own, because the two read as one strip (`08`, Sidebar). Its name is a
+logotype, and the school can choose which words are large (`school_preferences.name_lead`, migration 0144). The one-section-at-a-time menu of 2026-12-29 gave way to
+sections that unfold in place (`08`).
+
+The demo school was made realistic on 2026-12-31: classes of different sizes, a term that is always running (6 to 12
+weeks old, at least 12 to go) and records timed across it (`scripts/demo/clock.ts`). Demo visitors can take registers;
+the founder chose to keep these in the visitor's own browser (`src/lib/demo-registers.ts`), so a visit stays read-only in
+the database.
+
 Not planned: a notifications bell, because staff have no notifications inside the app yet.
 
 ## Later releases

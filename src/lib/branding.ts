@@ -6,6 +6,9 @@
 /** The page in the dark theme (`--color-surface` in globals.css). */
 const DARK_SURFACE = "#1f1f1f";
 
+/** The deepest surface a link lies on in the light theme (`--color-frame` in globals.css). */
+const LIGHT_FRAME = "#eef0f3";
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function isHexColor(value: string): boolean {
@@ -48,12 +51,23 @@ function mix(hex: string, other: string, weight: number): string {
     .join("")}`;
 }
 
-/** The CSS variables the design system uses for the accent, from one colour. */
+/**
+ * The CSS variables the design system uses for the accent, from one colour. As text it is darkened just enough to read on
+ * the frame and on its own tint (AA), which a colour that only just passes on white would not.
+ */
 export function accentVariables(hex: string): Record<string, string> {
+  const soft = mix(hex, "#ffffff", 0.9);
+  let accent = hex;
+  for (
+    let weight = 0.05;
+    Math.min(contrastRatio(accent, LIGHT_FRAME), contrastRatio(accent, soft)) < 4.5 && weight < 0.6;
+    weight += 0.05
+  )
+    accent = mix(hex, "#000000", weight);
   return {
-    "--color-accent": hex,
-    "--color-accent-hover": mix(hex, "#000000", 0.2),
-    "--color-accent-soft": mix(hex, "#ffffff", 0.9),
+    "--color-accent": accent,
+    "--color-accent-hover": mix(accent, "#000000", 0.2),
+    "--color-accent-soft": soft,
     "--color-action": hex,
     "--color-action-hover": mix(hex, "#000000", 0.2),
   };

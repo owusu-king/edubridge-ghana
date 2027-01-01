@@ -22,7 +22,7 @@ export async function MessagesTab({ ctx, studentId }: { ctx: TenantContext; stud
       {messages.length === 0 ? (
         <p className="text-base text-ink-3">None yet.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {messages.map((m, i) => (
             <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">

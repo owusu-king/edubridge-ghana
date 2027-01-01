@@ -19,6 +19,7 @@ import {
   voidExpense,
 } from "../../src/server/finance/service";
 import type { TenantContext } from "../../src/server/tenancy/service";
+import { REAL_TIME, type DemoClock } from "./clock";
 import type { Random } from "./data";
 
 interface FinanceInput {
@@ -29,6 +30,8 @@ interface FinanceInput {
   rng: Random;
   today: string;
   termStart: string;
+  /** The demo builder's clock; without one, everything is recorded now. */
+  clock?: DemoClock;
   log?: (message: string) => void;
 }
 
@@ -213,10 +216,11 @@ function plan(rng: Random, termStart: string, today: string): Planned[] {
 }
 
 export async function generateDemoFinance(input: FinanceInput) {
-  const { app, proprietor, bursar, rng, today, termStart, log = () => {} } = input;
+  const { app, proprietor, bursar, rng, today, termStart, clock = REAL_TIME, log = () => {} } = input;
   if ((await listFinanceAccounts(app, proprietor)).length > 0)
     throw new Error("This demo school already has finance accounts; nothing was added.");
 
+  clock.at(termStart, "08:30");
   const accounts = {
     bank: await saveFinanceAccount(app, bursar, {
       name: "GCB Bank current account",
@@ -250,6 +254,7 @@ export async function generateDemoFinance(input: FinanceInput) {
         : e.method === "bank_transfer"
           ? `TRF${rng.digits(7)}`
           : undefined;
+    clock.at(e.spentOn, `${rng.int(10, 15)}:${rng.int(10, 59)}`);
     const { expenseId, status } = await recordExpense(app, bursar, {
       spentOn: e.spentOn,
       category: e.category,
@@ -260,6 +265,7 @@ export async function generateDemoFinance(input: FinanceInput) {
       method: e.method,
       reference,
     });
+    clock.at(addDays(e.spentOn, 1), "08:40");
     let approved = status === "approved";
     if (status === "pending" && e.outcome === "reject") {
       await decideExpense(app, proprietor, expenseId, {
@@ -296,6 +302,7 @@ export async function generateDemoFinance(input: FinanceInput) {
     if (batch.length === 0) return;
     const depositedOn = nextWeekday(batch[batch.length - 1]!.paidOn);
     if (depositedOn >= today) return;
+    clock.at(depositedOn, "13:20");
     const slip = `GCB${rng.digits(7)}`;
     const { amountPesewas } = await createDeposit(app, bursar, {
       accountId: accounts.bank,
@@ -342,6 +349,7 @@ export async function generateDemoFinance(input: FinanceInput) {
         l.credit ? pesewasToDecimal(l.credit) : "",
       ].join(","),
     );
+  clock.at(addDays(today, -1), "09:30");
   const imported = await importStatement(app, bursar, {
     accountId: accounts.bank,
     fileName: "GCB statement.csv",

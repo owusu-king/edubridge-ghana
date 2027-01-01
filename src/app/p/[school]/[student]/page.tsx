@@ -100,7 +100,7 @@ export default async function ParentChildPage({
 
       <section
         aria-label="Balance"
-        className="rounded-lg border border-line bg-surface px-5 py-5 shadow-raised"
+        className="rounded-lg border border-line bg-surface px-5 py-5 shadow-card"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-3">
@@ -130,7 +130,7 @@ export default async function ParentChildPage({
             <p className="mt-0.5 text-sm text-ink-3">Pay all or part. You approve it on your phone.</p>
           </div>
           {canPay && (
-            <div className="rounded-lg border border-line bg-surface px-4 py-4">
+            <div className="rounded-lg border border-line bg-surface px-4 py-4 shadow-card">
               <PayOnlineForm
                 currency={child.school.currencyCode}
                 action={payOnlineAction.bind(null, slug, studentId)}
@@ -145,7 +145,7 @@ export default async function ParentChildPage({
           {attempts && attempts.length > 0 && (
             <ul
               aria-label="Recent online payments"
-              className="divide-y divide-line rounded-lg border border-line bg-surface"
+              className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card"
             >
               {attempts.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -184,7 +184,7 @@ export default async function ParentChildPage({
               {showMoney(plan.progress.remainingPesewas)} left
             </p>
           </div>
-          <ol className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ol className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {plan.progress.instalments.map((inst) => (
               <li key={inst.sequence} className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
@@ -209,7 +209,7 @@ export default async function ParentChildPage({
               {child.transport.ride && ` · ${RIDE_DIRECTION_LABELS[child.transport.ride].toLowerCase()}`}
             </p>
           </div>
-          <div className="rounded-lg border border-line bg-surface px-4 py-4">
+          <div className="rounded-lg border border-line bg-surface px-4 py-4 shadow-card">
             <p className="text-base text-ink">{child.transport.stop ?? "On the bus today"}</p>
             <p className="mt-1 text-sm text-ink-3">
               {[
@@ -254,7 +254,7 @@ export default async function ParentChildPage({
           <h2 id="boarding" className="text-md font-semibold text-ink">
             Boarding
           </h2>
-          <div className="rounded-lg border border-line bg-surface px-4 py-4">
+          <div className="rounded-lg border border-line bg-surface px-4 py-4 shadow-card">
             <p className="text-base text-ink">{child.boarding.house}</p>
             <p className="mt-1 text-sm text-ink-3">
               {child.boarding.room}, {child.boarding.bed}
@@ -274,7 +274,7 @@ export default async function ParentChildPage({
           <h2 id="library-books" className="text-md font-semibold text-ink">
             Library books
           </h2>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {child.libraryBooks.map((b) => (
               <li key={`${b.title}-${b.dueOn}`} className="flex justify-between gap-3 px-4 py-3 text-sm">
                 <span className="text-ink">{b.title}</span>
@@ -297,7 +297,7 @@ export default async function ParentChildPage({
             </h2>
             <p className="mt-0.5 text-sm text-ink-3">{child.attendance.termName}</p>
           </div>
-          <div className="rounded-lg border border-line bg-surface px-4 py-4">
+          <div className="rounded-lg border border-line bg-surface px-4 py-4 shadow-card">
             <p className="text-base text-ink">
               <span className="font-medium tabular-nums">
                 {attended(child.attendance.totals)} of {child.attendance.totals.open}
@@ -332,7 +332,7 @@ export default async function ParentChildPage({
           <h2 id="report-cards" className="text-md font-semibold text-ink">
             Report cards
           </h2>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {child.reportCards.map((r) => (
               <li key={r.id}>
                 <Link
@@ -357,7 +357,7 @@ export default async function ParentChildPage({
         {child.payments.length === 0 ? (
           <p className="text-base text-ink-3">No payments recorded yet.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {child.payments.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -395,7 +395,7 @@ export default async function ParentChildPage({
         {entries.length === 0 ? (
           <p className="text-base text-ink-3">Nothing charged or paid yet.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {entries.map((e) => (
               <li key={e.id} className="flex items-start justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">

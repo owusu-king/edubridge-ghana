@@ -28,7 +28,7 @@ export default async function ImportStaffPage({ params }: { params: Promise<{ sc
         fields={STAFF_FIELDS.map(({ key, label, required }) => ({ key, label, required }))}
         noun={{ one: "staff member", many: "staff members" }}
         tips={[
-          "One person per row, under a heading row. Only first name and surname are required.",
+          "One person per row, under a heading row. Only names are required.",
           "Include support staff such as cooks, drivers and security.",
           "Old staff numbers are kept; others get the next number.",
           "New positions and departments are shown before importing.",

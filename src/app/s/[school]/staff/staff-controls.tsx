@@ -246,7 +246,7 @@ export function AddStaffDialog({
       trigger="Add staff"
       triggerVariant="primary"
       title="Add a staff member"
-      description="No EduBridge account needed. A staff number is given."
+      description="No EduBridge account needed."
       submitLabel="Add staff member"
       size="lg"
       action={action}
@@ -618,7 +618,7 @@ export function StaffAttendanceSheet({
           ))}
         </ul>
       ) : null}
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
           <p className="text-sm text-ink-3 tabular-nums">
             {unmarked ? `${unmarked} not marked` : "All marked"}

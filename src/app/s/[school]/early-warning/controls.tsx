@@ -62,11 +62,11 @@ function PlanFields({ state, today }: { state: FormState; today: string }) {
 }
 
 const OUTCOMES: { value: ReviewOutcome; label: string; note: string }[] = [
-  { value: "no_action", label: "No action needed", note: "You know why; nothing more is needed." },
+  { value: "no_action", label: "No action needed", note: "You know why." },
   {
     value: "support_plan",
     label: "Open a support plan",
-    note: "Set what the school will do and when to review.",
+    note: "Say what the school will do.",
   },
   {
     value: "referred",
@@ -95,7 +95,7 @@ export function ReviewIndicatorDialog({
       triggerSize="sm"
       triggerLabel={`Review: ${summary}`}
       title="Review this indicator"
-      description={`${summary}. A record is not a judgement: say what you know and what happens next. Reviews cannot be changed.`}
+      description={`${summary}. Reviews cannot be changed.`}
       submitLabel="Save review"
       size="lg"
       action={action}
@@ -158,7 +158,7 @@ export function OpenPlanDialog({
       triggerSize="sm"
       triggerLabel={`Open a support plan for ${studentName}`}
       title={`Support plan for ${studentName}`}
-      description="What the school will do, who is responsible and when to review. The plan cannot be edited; add updates later."
+      description="A plan cannot be edited; add updates later."
       submitLabel="Open plan"
       size="lg"
       action={action}
@@ -218,7 +218,7 @@ export function ClosePlanMenu({ name, action }: { name: string; action: Action }
         open={open}
         onOpenChange={setOpen}
         title="Close the plan"
-        description="How it went. A closed plan cannot be reopened."
+        description="A closed plan cannot be reopened."
         submitLabel="Close plan"
         action={action}
       >

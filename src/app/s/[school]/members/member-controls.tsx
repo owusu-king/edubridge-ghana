@@ -46,7 +46,7 @@ function AccessFields({
                 name="roles"
                 value={role.value}
                 defaultChecked={defaults.roles.includes(role.value)}
-                className="size-4 accent-ink"
+                className="size-4 accent-accent dark:accent-ink"
               />
               {role.label}
             </label>
@@ -65,7 +65,7 @@ function AccessFields({
                 value={value}
                 checked={scope === value}
                 onChange={() => setScope(value)}
-                className="size-4 accent-ink"
+                className="size-4 accent-accent dark:accent-ink"
               />
               {value === "all" ? "All campuses" : "Only selected campuses"}
             </label>
@@ -79,7 +79,7 @@ function AccessFields({
                     name="campusIds"
                     value={campus.value}
                     defaultChecked={defaults.campusIds?.includes(campus.value)}
-                    className="size-4 accent-ink"
+                    className="size-4 accent-accent dark:accent-ink"
                   />
                   {campus.label}
                 </label>

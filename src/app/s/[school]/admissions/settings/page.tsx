@@ -30,7 +30,7 @@ export default async function AdmissionsSettingsPage({ params }: { params: Promi
       {canManage && (
         <Section
           title="Online applications"
-          description="Families apply on their phone and confirm by SMS code, charged to your school like any SMS."
+          description="Families confirm by an SMS code, charged to your school."
         >
           <ChoiceForm
             action={saveOnlineApplicationsAction.bind(null, slug)}

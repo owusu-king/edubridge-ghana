@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { isAccessibleAccent } from "../../lib/branding";
+import { isNameLead } from "../../lib/school-name";
 import { recordAudit } from "../audit/record";
 import { assertAllowed } from "../authz/permissions";
 import type { Database, Queryable } from "../db/client";
@@ -27,11 +28,13 @@ const scope = (ctx: TenantContext) => ({
 export interface Branding {
   brandColor: string | null;
   logoFileId: string | null;
+  /** The words set large in the school's name; null: worked out (lib/school-name.ts). */
+  nameLead: string | null;
 }
 
 export async function readBranding(tx: Queryable, tenantId: string): Promise<Branding> {
   const prefs = await readPreferences(tx, tenantId);
-  return { brandColor: prefs.brandColor, logoFileId: prefs.logoFileId };
+  return { brandColor: prefs.brandColor, logoFileId: prefs.logoFileId, nameLead: prefs.nameLead };
 }
 
 export async function getBranding(database: Database, ctx: TenantContext): Promise<Branding> {
@@ -81,6 +84,29 @@ export async function saveBrandColor(database: Database, ctx: TenantContext, inp
       entityType: "tenant",
       entityId: ctx.tenant.id,
       metadata: { from: before.brandColor, to: brandColor },
+    });
+  });
+}
+
+/** Which of the name's first words the sidebar sets large; empty: worked out from the name. */
+export async function saveNameLead(database: Database, ctx: TenantContext, input: unknown): Promise<void> {
+  assertAllowed(ctx, "school.settings.manage");
+  const { nameLead } = z
+    .object({ nameLead: z.preprocess((v) => (v ? v : null), z.string().trim().max(200).nullable()) })
+    .parse(input);
+  if (nameLead && !isNameLead(ctx.tenant.name, nameLead))
+    throw new DomainError("name_lead_invalid", "Choose the first words of the school's name.", "nameLead");
+  await withTenant(database, scope(ctx), async (tx) => {
+    const before = await readBranding(tx, ctx.tenant.id);
+    if (before.nameLead === nameLead) return;
+    await upsert(tx, ctx, { nameLead });
+    await recordAudit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.userId,
+      action: "school.name_style_changed",
+      entityType: "tenant",
+      entityId: ctx.tenant.id,
+      metadata: { from: before.nameLead, to: nameLead },
     });
   });
 }

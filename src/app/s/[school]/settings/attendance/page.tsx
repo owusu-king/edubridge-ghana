@@ -28,7 +28,7 @@ export default async function AttendanceSettingsPage({ params }: { params: Promi
 
   return (
     <SettingRows>
-      <SettingRow title="Lesson registers" description="The class register stays the attendance record.">
+      <SettingRow title="Lesson registers" help="The class register stays the attendance record.">
         <ChoiceForm
           action={saveLessonAttendanceAction.bind(null, ctx.tenant.slug)}
           name="lessonAttendance"
@@ -39,8 +39,7 @@ export default async function AttendanceSettingsPage({ params }: { params: Promi
             {
               value: "on",
               label: "Also in every timetabled lesson",
-              description:
-                "Taken by each lesson's teacher. Staff see who was at school but missed a lesson. No SMS.",
+              description: "Shows who was at school but missed a lesson. No SMS.",
             },
           ]}
         />

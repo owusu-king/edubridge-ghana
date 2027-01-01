@@ -259,7 +259,7 @@ export default async function HomePage({
       {move && (
         <section
           aria-labelledby="move-heading"
-          className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
           <div className="min-w-0">
             <h2 id="move-heading" className="text-base font-semibold text-ink">
@@ -678,7 +678,7 @@ function SetupPanel({
   return (
     <section
       aria-labelledby="setup-heading"
-      className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
       <div className="min-w-0">
         <h2 id="setup-heading" className="text-base font-semibold text-ink">

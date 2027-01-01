@@ -6,7 +6,7 @@ export function TableFrame({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "table-frame relative overflow-x-auto rounded-lg border border-line bg-surface",
+        "table-frame relative overflow-x-auto rounded-lg border border-line bg-surface shadow-card",
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function ListCard({
   children: ReactNode;
 }) {
   return (
-    <div className="list-card overflow-hidden rounded-lg border border-line bg-surface">
+    <div className="list-card overflow-hidden rounded-lg border border-line bg-surface shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
         <div className="min-w-0 max-sm:w-full">{toolbar}</div>
         {actions && <div className="action-group flex flex-wrap items-center gap-2">{actions}</div>}
@@ -43,7 +43,7 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 }
 
 export function THead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("border-b border-line", className)} {...props} />;
+  return <thead className={cn("border-b border-line bg-band", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
@@ -117,7 +117,7 @@ export function TH({
     <th
       scope="col"
       className={cn(
-        "h-9 px-4 text-sm font-medium text-ink-3 first:pl-5 last:pr-5",
+        "h-9 px-4 text-sm font-medium text-ink-2 first:pl-5 last:pr-5 dark:text-ink-3",
         wrap ? "py-2 align-bottom whitespace-normal" : "whitespace-nowrap",
         numeric && "text-right",
         className,

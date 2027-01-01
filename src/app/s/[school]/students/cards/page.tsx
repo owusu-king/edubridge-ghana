@@ -118,8 +118,7 @@ export default async function StudentCardsPage({
           </PageBar>
           {taps && working.length > 0 && (
             <p className="text-sm text-ink-2">
-              Bus scanners read the printed code. For tap cards, open this page in Chrome on an Android phone
-              with NFC and choose Write.
+              For tap cards, open this page in Chrome on an Android phone with NFC and choose Write.
             </p>
           )}
           {noPhoto > 0 && (

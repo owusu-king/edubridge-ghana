@@ -215,7 +215,7 @@ export default async function BankStatementsPage({
           {rec.depositsNotOnStatement.length === 0 ? (
             <p className="text-base text-ink-2">None.</p>
           ) : (
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+            <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
               {rec.depositsNotOnStatement.map((d) => (
                 <li key={d.id} className="flex justify-between gap-3 px-4 py-2.5 text-base">
                   <span>
@@ -234,7 +234,7 @@ export default async function BankStatementsPage({
           {rec.expensesNotOnStatement.length === 0 ? (
             <p className="text-base text-ink-2">None.</p>
           ) : (
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+            <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
               {rec.expensesNotOnStatement.map((e) => (
                 <li key={e.id} className="flex justify-between gap-3 px-4 py-2.5 text-base">
                   <span>

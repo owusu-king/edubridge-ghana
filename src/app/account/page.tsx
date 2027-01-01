@@ -21,10 +21,7 @@ export default async function AccountPage() {
       <SettingRow title="Name" description="Shown to colleagues in every school you belong to.">
         <ProfileForm name={user.name} />
       </SettingRow>
-      <SettingRow
-        title="Phone number"
-        description="For sign-in and SMS recovery. Include the country code, or use 024 123 4567."
-      >
+      <SettingRow title="Phone number" description="For sign-in and SMS recovery, such as 024 123 4567.">
         <PhoneSection phone={phone} />
       </SettingRow>
       {publicKey && (

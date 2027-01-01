@@ -59,7 +59,7 @@ test("an admin invites, scopes, edits and suspends a member", async ({ page, bro
   await page.getByRole("dialog").getByRole("button", { name: "Reactivate member" }).click();
   await expect(row.getByText("Active").filter({ visible: true })).toBeVisible();
   await member.reload();
-  await expect(member.getByRole("banner").getByText(SCHOOL.name)).toBeVisible();
+  await expect(member.getByRole("complementary", { name: "Sidebar" }).getByText(SCHOOL.name)).toBeVisible();
   await context.close();
 
   // Every change is in the audit log.

@@ -46,7 +46,7 @@ export default async function ParentConsentFormPage({
       </div>
 
       {form.event && (
-        <p className="rounded-lg border border-line bg-surface px-5 py-4 text-base text-ink-2">
+        <p className="rounded-lg border border-line bg-surface px-5 py-4 text-base text-ink-2 shadow-card">
           For <span className="font-medium text-ink">{form.event.title}</span>: {form.event.when}
           {form.event.location ? `, ${form.event.location}` : ""}
         </p>

@@ -14,9 +14,10 @@ import {
   removeLogoAction,
   saveAdmissionFormatAction,
   saveBrandColorAction,
+  saveNameLeadAction,
   uploadLogoAction,
 } from "./identity-actions";
-import { AdmissionFormatForm, BrandColorForm } from "./identity-forms";
+import { AdmissionFormatForm, BrandColorForm, NameLeadForm } from "./identity-forms";
 import { formatPhone } from "@/lib/phone";
 import { ProfileForm } from "./profile-form";
 import { schoolPath } from "@/lib/routes";
@@ -60,14 +61,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
           }}
         />
       </SettingRow>
-      <SettingRow title="Logo" description="In EduBridge, the parent view, receipts and statements.">
+      <SettingRow title="Logo" help="In EduBridge, the parent view, receipts and statements.">
         <div className="flex flex-wrap items-start gap-5">
           {preferences.logoFileId ? (
             // eslint-disable-next-line @next/next/no-img-element -- the school's own logo
             <img
               src={`/logo/${slug}?v=${preferences.logoFileId}`}
               alt="School logo"
-              className="size-20 rounded-lg border border-line bg-surface object-contain p-1"
+              className="size-20 rounded-lg border border-line bg-surface object-contain p-1 shadow-card"
             />
           ) : (
             <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-line-strong text-sm text-ink-3">
@@ -91,6 +92,15 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
           </div>
         </div>
       </SettingRow>
+      <SettingRow title="Name" description="At the top of the sidebar.">
+        {/* A renamed school starts again from its new name. */}
+        <NameLeadForm
+          key={ctx.tenant.name}
+          action={saveNameLeadAction.bind(null, slug)}
+          name={ctx.tenant.name}
+          lead={preferences.nameLead}
+        />
+      </SettingRow>
       <SettingRow title="Colour">
         <BrandColorForm action={saveBrandColorAction.bind(null, slug)} color={preferences.brandColor} />
       </SettingRow>
@@ -101,10 +111,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
           digits={preferences.admissionDigits}
         />
       </SettingRow>
-      <SettingRow
-        title="Home figures"
-        description="How the collection rate and attendance follow-up are worked out."
-      >
+      <SettingRow title="Home figures">
         <OverviewPreferencesForm
           action={saveOverviewPreferencesAction.bind(null, slug)}
           defaults={preferences}

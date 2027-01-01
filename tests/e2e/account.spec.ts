@@ -30,7 +30,9 @@ test("an owner's account security journey", async ({ browser }) => {
   await page.reload();
   await expect(page.getByText("10 of 10 recovery codes left.")).toBeVisible();
   await page.goto(`/s/${slug}`);
-  await expect(page.getByRole("banner").getByText(`Secure School ${id}`)).toBeVisible();
+  await expect(
+    page.getByRole("complementary", { name: "Sidebar" }).getByText(`Secure School ${id}`),
+  ).toBeVisible();
 
   // Change password from the account's Security page.
   await page.goto("/account/security");

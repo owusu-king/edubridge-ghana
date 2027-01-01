@@ -153,13 +153,16 @@ export default async function ExpensesPage({ params }: { params: Promise<{ schoo
                     </TD>
                     <TD className="hidden sm:table-cell">
                       <StatusText tone={STATUS[e.status].tone}>{STATUS[e.status].label}</StatusText>
-                      <span className="block text-sm text-ink-3">
-                        {e.status === "voided"
-                          ? e.voidReason
-                          : [e.recordedBy && `By ${e.recordedBy}`, e.decisionNote]
-                              .filter(Boolean)
-                              .join(" · ")}
-                      </span>
+                      {/* An approved expense needs no more; the others say why, or who is asking. */}
+                      {e.status !== "approved" && (
+                        <span className="block text-sm text-ink-3">
+                          {e.status === "voided"
+                            ? e.voidReason
+                            : e.status === "rejected"
+                              ? e.decisionNote
+                              : e.recordedBy && `By ${e.recordedBy}`}
+                        </span>
+                      )}
                     </TD>
                     <TD className="text-right">
                       {canApprove && e.status === "pending" && (

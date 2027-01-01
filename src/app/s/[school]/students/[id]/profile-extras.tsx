@@ -73,7 +73,7 @@ export function DocumentsSection({
   return (
     <Section title="Documents" description="Private; downloads are recorded.">
       {documents.length > 0 ? (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {documents.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <span className="min-w-0">

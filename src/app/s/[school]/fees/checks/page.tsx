@@ -63,7 +63,7 @@ export default async function FinanceChecksPage({
   const days =
     to < from
       ? `${label}, starts on ${formatCalendarDate(from)}.`
-      : `${label}: ${formatCalendarDate(from)} to ${formatCalendarDate(to)}${to > endsOn ? ", with the holiday after the term" : ""}.`;
+      : `${formatCalendarDate(from)} to ${formatCalendarDate(to)}${to > endsOn ? ", with the holiday after the term" : ""}.`;
 
   const rules = FINANCE_CHECK_RULES.filter(
     (rule) => rule !== "period_reopened" || ctx.campusIds === null,
@@ -98,7 +98,8 @@ export default async function FinanceChecksPage({
       <Section
         plain
         title="Finance checks"
-        description={`${days} A flag is worth a look, not an accusation. ${waiting === 0 ? "Nothing to review." : `${waiting} to review.`}`}
+        description={`${days} ${waiting === 0 ? "Nothing to review." : `${waiting} to review.`}`}
+        help="A flag is worth a look, not an accusation."
       >
         <div className="space-y-6">
           {found.map((r) => (
@@ -106,7 +107,7 @@ export default async function FinanceChecksPage({
               level={3}
               key={r.rule}
               title={r.title}
-              description={r.why}
+              help={r.why}
               aside={
                 r.open > 0 ? (
                   <Badge tone="caution">{r.open} to look at</Badge>
@@ -139,10 +140,7 @@ export default async function FinanceChecksPage({
                 {clean.map((r) => (
                   <li key={r.rule} className="flex gap-3 py-3">
                     <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-positive" />
-                    <div className="min-w-0">
-                      <p className="text-base font-medium text-ink">{r.title}</p>
-                      <p className="text-sm text-ink-3">{r.why}</p>
-                    </div>
+                    <p className="min-w-0 text-base text-ink">{r.title}</p>
                   </li>
                 ))}
               </ul>
@@ -165,20 +163,40 @@ function FlagRow({
   termId: string;
   timeZone: string;
 }) {
+  // A record the sentence already names is its link, rather than the same words again below.
+  const named = flag.links.find((l) => flag.summary.includes(l.label));
+  const at = named ? flag.summary.indexOf(named.label) : 0;
   return (
     <li className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
       <div className="min-w-0 space-y-1">
-        <p className="text-base text-ink">{flag.summary}</p>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          {flag.links.map((l) => (
-            <Link
-              key={l.path + l.label}
-              href={schoolPath(slug, l.path) as Route}
-              className="text-accent hover:underline"
-            >
-              {l.label}
-            </Link>
-          ))}
+        <p className="text-base text-ink">
+          {named ? (
+            <>
+              {flag.summary.slice(0, at)}
+              <Link
+                href={schoolPath(slug, named.path) as Route}
+                className="text-accent underline-offset-2 hover:underline"
+              >
+                {named.label}
+              </Link>
+              {flag.summary.slice(at + named.label.length)}
+            </>
+          ) : (
+            flag.summary
+          )}
+        </p>
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm empty:hidden">
+          {flag.links
+            .filter((l) => l !== named)
+            .map((l) => (
+              <Link
+                key={l.path + l.label}
+                href={schoolPath(slug, l.path) as Route}
+                className="text-accent hover:underline"
+              >
+                {l.label}
+              </Link>
+            ))}
         </p>
         {flag.review && (
           <p className="text-sm text-ink-2">

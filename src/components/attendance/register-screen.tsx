@@ -278,14 +278,15 @@ export function RegisterScreen(props: Props) {
 
 type Local = Record<string, { status: AttendanceStatus | null; reason: string }>;
 
-function RegisterGrid({
+/** The students and their marks, on their own: the demo visit saves them another way (demo-register.tsx). */
+export function RegisterGrid({
   students,
   lock,
   queued,
   conflictIds,
   busy,
   onSave,
-}: Props & {
+}: Pick<Props, "students" | "lock"> & {
   queued: QueuedRegister | undefined;
   conflictIds: Set<string>;
   busy: boolean;
@@ -333,7 +334,7 @@ function RegisterGrid({
   return (
     <div className="space-y-4">
       {lock && <Alert>{lock}</Alert>}
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 pr-3 pl-5">
           <p className="text-sm text-ink-3 tabular-nums">
             {students.length} {students.length === 1 ? "student" : "students"}

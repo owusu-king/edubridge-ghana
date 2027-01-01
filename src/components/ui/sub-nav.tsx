@@ -50,7 +50,7 @@ export function SectionNav({ label, pages }: { label: string; pages: SectionPage
       })}
       {more.length > 0 && (
         // Its own background and hairline, because tabs pass under it on a phone.
-        <div className="sticky right-0 -ml-3 shrink-0 bg-surface pl-3 shadow-[inset_0_-1px_0_var(--color-line)]">
+        <div className="sticky right-0 -ml-3 shrink-0 bg-page pl-3 shadow-[inset_0_-1px_0_var(--color-line)]">
           <DropdownMenu.Root modal={false}>
             <DropdownMenu.Trigger
               {...focusReturn.trigger}

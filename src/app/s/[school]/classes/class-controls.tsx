@@ -45,7 +45,7 @@ export function SetupLevelsDialog({
       trigger="Set up levels"
       triggerVariant="primary"
       title="Set up levels"
-      description="Choose a template and the stages you run. You can edit levels afterwards."
+      description="You can edit levels afterwards."
       submitLabel="Create levels"
       action={action}
     >
@@ -87,7 +87,7 @@ function SetupLevelsFields({
               name="stages"
               value={stage.value}
               defaultChecked
-              className="mt-1 size-4 accent-ink"
+              className="mt-1 size-4 accent-accent dark:accent-ink"
             />
             <span>
               {stage.label}

@@ -3,8 +3,8 @@
 Rules for every screen, chosen by the founder on 2026-12-28. Applied to every staff and platform page and to
 sign-in. New pages follow them from the start.
 
-Sources: Mercury for discipline (few words, one main action, detail in tabs), makolaRev for the clean light theme and the
-search bar, Microsoft's sign-in page for the dark theme. EduBridge keeps its navy and its serif page titles.
+Sources: Mercury for discipline (few words, one main action, detail in tabs), makolaRev for the search bar and outlined
+sections, Microsoft's sign-in page for the dark theme. EduBridge keeps its navy and its serif page titles.
 
 ## Words
 
@@ -12,6 +12,8 @@ search bar, Microsoft's sign-in page for the dark theme. EduBridge keeps its nav
 - Explanations go behind the "?" beside the title (`Hint`).
 - Text earns its place: cut what the title, label or button already says, one short sentence per note, "Such as …" for
   examples, and an empty state that names what is missing and the next step. A dialog says only what happens next.
+- Rows do not repeat each other: what every row shares is said once above them, and a row gives its facts on one line
+  ("78%: 14 of 18 registers since 5 Dec").
 - Never hidden or cut: warnings about money, privacy, what is recorded, and what cannot be undone.
 
 ## Structure
@@ -49,9 +51,16 @@ stands above that bar.
 
 ## Sidebar
 
-184 pixels, one section at a time. The full menu holds the pages outside any section and a row for each section; a
-section's row puts its pages in the menu's place, under a way back. It follows the page the person is on. A list of 12 links
-or fewer is shown whole, and a section with one page shows that page. It narrows to icons.
+184 pixels and the full height of the window, with the school at its head: its name as a logotype (`SchoolName`), under its
+logo if it has one. The school's own name is large in the serif title font and the kind of school small beneath it ("Kpone
+Ridge", "International School"). The split is worked out from the words (`lib/school-name.ts`); a school can choose its own
+in Settings. The bar beside it belongs to the page: it says where the page is (`PageTrail`) and holds the theme and the
+person. On a phone the sidebar is a drawer, and the bar shows the logo and the large words.
+
+The menu never leaves (the founder's choice, 2026-12-31). The pages outside any section come first, then a row for each
+section; a section's pages unfold under its row, one section at a time, and the page's own section is open. Folded, the row
+of the page's section is marked instead. A list of 12 links or fewer is shown whole, and a section with one page shows that
+page. Narrowed to icons, a section opens its pages in a menu beside it.
 
 ## Dates and times
 
@@ -80,8 +89,13 @@ whole page.
 
 ## Colour
 
-- Tokens are in `src/app/globals.css`; no other colours in components. Light is white with neutral greys; dark is charcoal
-  (`#1f1f1f`, `#292929` for what floats above it) with white text.
+- Tokens are in `src/app/globals.css`; no other colours in components. Dark is charcoal (`#1f1f1f`,
+  `#292929` for what floats above it) with white text.
+- Light is built in three layers ("Strata", chosen 2026-12-31): the grey sidebar (`frame`), the pale `page` beside it, and the
+  white bar and cards (`surface`), cards with an outline and `shadow-card`. In dark only the sidebar differs, a shade darker. Use
+  `frame-hover` for hovers on the frame, where `subtle` does not show. A table's heading row is `band`. A card inside a
+  section has no shadow.
+- A strip above the page is amber only when it warns (support access, an overdue invoice). The demo school's is quiet.
 - `accent` marks links and the current item. `action` fills the main button, always under `on-action` (white) words. A
   school's own colour replaces both (`src/lib/branding.ts`). `series` is for charts only.
 - Green, amber and red mean a status, never decoration.

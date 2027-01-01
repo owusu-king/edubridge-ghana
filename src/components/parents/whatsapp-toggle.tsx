@@ -28,7 +28,7 @@ export function WhatsAppToggle({
   return (
     <section
       aria-labelledby="whatsapp"
-      className="space-y-2 rounded-lg border border-line bg-surface px-5 py-4"
+      className="space-y-2 rounded-lg border border-line bg-surface px-5 py-4 shadow-card"
     >
       <h2 id="whatsapp" className="text-md font-semibold text-ink">
         Messages on WhatsApp

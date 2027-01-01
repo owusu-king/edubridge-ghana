@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { suggestedHolidays } from "../../src/lib/holidays";
 import { base32Decode, timeStep, totpAt } from "../../src/server/auth/totp";
 
 /** Matches scripts/seed.ts (synthetic accounts). */
@@ -14,6 +15,12 @@ export const SCHOOL = { path: "/s/kpone-ridge", name: "Kpone Ridge International
 
 /** Today at the seeded schools (Accra keeps UTC). */
 export const schoolToday = () => new Date().toISOString().slice(0, 10);
+
+/** Whether Kpone Ridge works on a day: Monday to Friday, less the Ghana public holidays the seed gives it. */
+export function isSchoolDay(day: string): boolean {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return weekday !== 0 && weekday !== 6 && suggestedHolidays("GH", day, day).length === 0;
+}
 
 /** Signs in with the seeded password, and a two-step code when the account has a TOTP secret. */
 export async function signIn(page: Page, email: string, next?: string, totpSecret?: string) {
@@ -124,23 +131,22 @@ export function linkPath(text: string): string {
 }
 
 /**
- * The sidebar shows one section at a time (2026-12-29): its full menu holds a button for each section, whose pages
- * take the menu's place. Visits the full menu and then every section, until `visit` says it has what it needs.
+ * In the sidebar a section's pages unfold under its row, one section at a time (2026-12-31); a short list is whole.
+ * Opens each section in turn, until `visit` says it has what it needs.
  */
 async function walkSidebar(page: Page, visit: (nav: Locator) => Promise<boolean>): Promise<void> {
   const nav = page.getByRole("navigation", { name: "School" });
   await nav.waitFor();
-  const back = nav.getByRole("button", { name: /back to the full menu$/ });
-  if (await back.isVisible()) await back.click();
-  await expect(back).toHaveCount(0);
-  if (await visit(nav)) return;
-  const sections = await nav.getByRole("button").allTextContents();
-  for (const section of sections) {
-    await nav.getByRole("button", { name: section, exact: true }).click();
-    await expect(back).toBeVisible();
+  const sections = nav.getByRole("button");
+  const names = await sections.allTextContents();
+  if (names.length === 0) {
+    await visit(nav);
+    return;
+  }
+  for (const [i, name] of names.entries()) {
+    if ((await sections.nth(i).getAttribute("aria-expanded")) === "false") await sections.nth(i).click();
+    await expect(nav.getByRole("list", { name, exact: true })).toBeVisible();
     if (await visit(nav)) return;
-    await back.click();
-    await expect(back).toHaveCount(0);
   }
 }
 

@@ -2,8 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { besideField, Field, Input } from "@/components/ui/field";
+import { besideField, Field, Input, Select } from "@/components/ui/field";
+import { SchoolName } from "@/components/shell/school-name";
 import { contrastRatio, isAccessibleAccent } from "@/lib/branding";
+import { isNameLead, nameLeadChoices, schoolNameLines } from "@/lib/school-name";
 import type { FormState } from "@/web/forms";
 import { FormMessage } from "@/components/ui/toast";
 
@@ -65,6 +67,35 @@ export function BrandColorForm({ action, color }: { action: Action; color: strin
           Use EduBridge blue
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Which words of the school's name are large at the top of the sidebar, shown as they will look. */
+export function NameLeadForm({ action, name, lead }: { action: Action; name: string; lead: string | null }) {
+  const [state, formAction, pending] = useActionState(action, { status: "idle" } as FormState);
+  const [value, setValue] = useState(lead && isNameLead(name, lead) ? lead : "");
+  return (
+    <form action={formAction} className="max-w-xl space-y-4">
+      <Message state={state} />
+      <div className="w-46 rounded-lg border border-line bg-frame px-4.5 py-4">
+        <SchoolName name={name} lead={value} />
+      </div>
+      <Field label="Large words" error={state.fieldErrors?.nameLead}>
+        {(p) => (
+          <Select {...p} name="nameLead" value={value} onChange={(e) => setValue(e.target.value)}>
+            <option value="">Automatic ({schoolNameLines(name).lead})</option>
+            {nameLeadChoices(name).map((choice) => (
+              <option key={choice} value={choice}>
+                {choice}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Button type="submit" variant="secondary" pending={pending}>
+        Save name
+      </Button>
     </form>
   );
 }

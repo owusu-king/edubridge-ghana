@@ -159,7 +159,7 @@ export default async function TitlePage({
       </Section>
 
       {t.queue.length > 0 && (
-        <Section title="Waiting for this book" description="First in the queue gets the next copy.">
+        <Section title="Waiting for this book" help="First in the queue gets the next copy.">
           <ol className="divide-y divide-line border-y border-line">
             {t.queue.map((r, i) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">

@@ -58,7 +58,9 @@ test("a platform admin onboards a school and its owner sets it up", async ({ bro
   await expect(owner.getByText("Your school requires this for your role.")).toBeVisible();
   await enrollTwoStep(owner);
   await owner.goto(`/s/${slug}`);
-  await expect(owner.getByRole("banner").getByText(`E2E Academy ${id}`)).toBeVisible();
+  await expect(
+    owner.getByRole("complementary", { name: "Sidebar" }).getByText(`E2E Academy ${id}`),
+  ).toBeVisible();
 
   // The link cannot be used again.
   await owner.goto(invitePath);

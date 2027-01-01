@@ -219,7 +219,7 @@ function ConfirmStep({
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as ApplyState);
   if (state.status === "success" && state.data?.reference)
     return (
-      <div className="space-y-3 rounded-lg border border-line bg-surface px-5 py-6" role="status">
+      <div className="space-y-3 rounded-lg border border-line bg-surface px-5 py-6 shadow-card" role="status">
         <CheckCircle2 aria-hidden="true" className="size-6 text-positive" />
         <h2 className="text-md font-semibold text-ink">Application sent</h2>
         <p className="text-base text-ink-2">

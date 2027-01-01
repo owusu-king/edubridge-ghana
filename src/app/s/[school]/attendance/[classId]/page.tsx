@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DemoRegisterScreen } from "@/components/attendance/demo-register";
 import { RegisterScreen } from "@/components/attendance/register-screen";
 import { buttonStyles } from "@/components/ui/button";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -72,6 +73,13 @@ export default async function RegisterPage({
 
       {register.students.length === 0 ? (
         <p className="text-base text-ink-3">{register.term ? "No students this term." : "Not a term day."}</p>
+      ) : ctx.demoVisitor ? (
+        <DemoRegisterScreen
+          classId={register.cls.id}
+          date={date}
+          lock={register.lock}
+          students={register.students}
+        />
       ) : (
         <RegisterScreen
           slug={slug}

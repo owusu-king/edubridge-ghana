@@ -107,7 +107,7 @@ function StatusDialog({
       title={archiving ? `Archive ${campus.name}?` : `Restore ${campus.name}?`}
       description={
         archiving
-          ? "Hidden from daily work and not counted in your plan. Nothing is deleted; you can restore it."
+          ? "Not counted in your plan. Nothing is deleted; you can restore it."
           : "Active again and counted in your plan."
       }
     >

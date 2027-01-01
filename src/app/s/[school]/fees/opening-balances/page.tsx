@@ -21,7 +21,7 @@ export default async function OpeningBalancesPage({ params }: { params: Promise<
   return (
     <Section
       title="Import opening balances"
-      description="What each family owed, or had paid ahead, before EduBridge. One balance per student."
+      description="What each family owed, or had paid ahead, before EduBridge."
     >
       <BalancesImport
         currency={ctx.tenant.currencyCode}

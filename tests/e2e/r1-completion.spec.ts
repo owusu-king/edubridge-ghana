@@ -76,6 +76,17 @@ test("the Proprietor sets the school's identity, starting template and teaching 
   await expect(page.getByLabel("Hex code")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Admission numbers" })).toBeVisible();
 
+  // The large words of the name: the sidebar follows the choice, and the full name is always there.
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const words = page.getByLabel("Large words");
+  await expect(sidebar.getByText("Adenta Hall", { exact: true })).toBeVisible();
+  await words.selectOption("Adenta");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(sidebar.getByText("Adenta", { exact: true })).toBeVisible();
+  await words.selectOption("");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(sidebar.getByText("Adenta Hall", { exact: true })).toBeVisible();
+
   await page.goto("/s/adenta-hall/classes/teaching");
   await expect(page.getByRole("heading", { name: "Teaching", exact: true })).toBeVisible();
   await expect(page.getByRole("radio", { name: /^Class teachers/ })).toBeChecked();

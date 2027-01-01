@@ -3,9 +3,10 @@ import {
   currentLink,
   feesPages,
   groupedViews,
+  isFold,
   navGroups,
   navLinks,
-  openingSections,
+  navRows,
   quickFindPages,
   settingsPages,
   type ShellArea,
@@ -67,9 +68,16 @@ describe("sidebar links (2026-12-01)", () => {
   });
 });
 
-describe("sections shown one at a time (2026-12-29)", () => {
-  it("puts each section of a long list behind its own row", () => {
-    expect([...openingSections(navLinks(school(["owner"])))]).toEqual([
+describe("sidebar rows (2026-12-31)", () => {
+  const shown = (area: ShellArea) =>
+    navRows(navLinks(area)).map((row) => (isFold(row) ? `${row.section} (${row.links.length})` : row.label));
+
+  it("lists the pages outside any section, then each section of a long list as one row", () => {
+    expect(shown(school(["owner"])).map((row) => row.replace(/ \(\d+\)$/, ""))).toEqual([
+      "Home",
+      "Insights",
+      "Assistant",
+      "Communication",
       "Academics",
       "Finance",
       "People",
@@ -81,15 +89,16 @@ describe("sections shown one at a time (2026-12-29)", () => {
   it("shows a list short enough to fit whole", () => {
     const links = navLinks(school(["librarian"]));
     expect(links.length).toBeLessThanOrEqual(12);
-    expect(openingSections(links).size).toBe(0);
+    expect(navRows(links)).toEqual([]);
   });
 
-  it("never opens a section for a single page: the page stands in the full menu", () => {
+  it("never folds away a single page, and keeps every page once, in order", () => {
     for (const role of ROLES) {
       const links = navLinks(school([role]));
-      const opening = openingSections(links);
-      for (const group of navGroups(links))
-        if (group.section && opening.has(group.section)) expect(group.links.length).toBeGreaterThan(1);
+      const rows = navRows(links);
+      if (rows.length === 0) continue;
+      for (const row of rows) if (isFold(row)) expect(row.links.length).toBeGreaterThan(1);
+      expect(rows.flatMap((row) => (isFold(row) ? row.links : [row]))).toEqual(links);
     }
   });
 

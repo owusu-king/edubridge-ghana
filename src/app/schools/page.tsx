@@ -42,7 +42,7 @@ export default async function SchoolsPage() {
             description="Your account is not linked to a school. Ask your school administrator to add you."
           />
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-raised">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {schools.map((school) => (
               <li key={school.slug}>
                 <Link

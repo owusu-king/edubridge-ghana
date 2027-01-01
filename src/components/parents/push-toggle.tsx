@@ -128,7 +128,9 @@ export function PushToggle({
     <section
       aria-labelledby={framed ? "push-heading" : undefined}
       aria-label={framed ? undefined : "Notifications on this device"}
-      className={framed ? "space-y-2 rounded-lg border border-line bg-surface px-5 py-4" : "space-y-3"}
+      className={
+        framed ? "space-y-2 rounded-lg border border-line bg-surface px-5 py-4 shadow-card" : "space-y-3"
+      }
     >
       {framed && (
         <h2 id="push-heading" className="flex items-center gap-2 text-base font-semibold text-ink">

@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CalendarCheck } from "lucide-react";
+import { DemoRegisterCells, DemoTakenCount } from "@/components/attendance/demo-register";
 import { OfflineStatus } from "@/components/attendance/offline-status";
+import { RegisterCells } from "@/components/attendance/register-cells";
 import { StatusText } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { FilterDate, FilterForm } from "@/components/ui/filters";
 import { EmptyState, PageBar, Section } from "@/components/ui/layout";
 import { Table, TableFrame, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { listLessonRegisters, type LessonSummary, type MissedLesson } from "@/server/attendance/lessons";
-import { listRegisters } from "@/server/attendance/registers";
+import { listRegisters, type RegisterSummary } from "@/server/attendance/registers";
 import { db } from "@/server/db/client";
 import { isIsoDate } from "@/lib/attendance";
-import { formatCalendarDate, formatDateTime, todayIn } from "@/lib/format";
+import { formatCalendarDate, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
@@ -45,6 +47,17 @@ export default async function AttendancePage({
   const lessonUrl = (classId: string, periodId: string) =>
     `${base}/${classId}/lessons/${periodId}?date=${date}`;
   const lessons = lessonDay.lessons;
+  const rowOf = (students: number, register: RegisterSummary["register"]) => ({
+    students,
+    timeZone: ctx.tenant.timezone,
+    register: register && {
+      marked: register.marked,
+      away: register.counts.absent + register.counts.excused,
+      late: register.counts.late,
+      takenBy: register.takenBy,
+      updatedAt: register.updatedAt,
+    },
+  });
   const taken = classes.filter((c) => c.register && c.register.marked >= c.students).length;
 
   return (
@@ -71,10 +84,23 @@ export default async function AttendancePage({
           {[
             date === today ? "Today" : weekday.format(new Date(`${date}T00:00:00Z`)),
             term?.name,
-            classes.length > 0 && `${taken} of ${classes.length} class registers taken`,
+            classes.length > 0 && !ctx.demoVisitor && `${taken} of ${classes.length} class registers taken`,
           ]
             .filter(Boolean)
             .join(" · ")}
+          {ctx.demoVisitor && classes.length > 0 && (
+            <>
+              {" · "}
+              <DemoTakenCount
+                date={date}
+                classes={classes.map((c) => ({
+                  id: c.cls.id,
+                  students: c.students,
+                  marked: c.register?.marked ?? 0,
+                }))}
+              />
+            </>
+          )}
         </p>
       </PageBar>
 
@@ -126,35 +152,11 @@ export default async function AttendancePage({
                             {students} {students === 1 ? "student" : "students"}
                           </span>
                         </TD>
-                        <TD>
-                          {!register ? (
-                            <StatusText tone="neutral">Not taken</StatusText>
-                          ) : register.marked < students ? (
-                            <StatusText tone="caution">
-                              {register.marked} of {students} marked
-                            </StatusText>
-                          ) : (
-                            <StatusText tone="positive">Taken</StatusText>
-                          )}
-                        </TD>
-                        <TD className="hidden tabular-nums sm:table-cell">
-                          {register ? register.counts.absent + register.counts.excused : "—"}
-                          {register && register.counts.late ? (
-                            <span className="text-sm text-ink-3"> · {register.counts.late} late</span>
-                          ) : null}
-                        </TD>
-                        <TD className="hidden md:table-cell">
-                          {register ? (
-                            <>
-                              {register.takenBy ?? "—"}
-                              <span className="block text-sm text-ink-3">
-                                {formatDateTime(register.updatedAt, ctx.tenant.timezone)}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-ink-3">—</span>
-                          )}
-                        </TD>
+                        {ctx.demoVisitor ? (
+                          <DemoRegisterCells classId={cls.id} date={date} {...rowOf(students, register)} />
+                        ) : (
+                          <RegisterCells {...rowOf(students, register)} />
+                        )}
                       </TR>
                     ))}
                   </TBody>

@@ -33,7 +33,7 @@ export function MobileMoneyRequests({
       </h3>
       <ul
         aria-labelledby="mobile-money-requests"
-        className="divide-y divide-line rounded-lg border border-line bg-surface"
+        className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card"
       >
         {requests.map((r) => (
           <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">

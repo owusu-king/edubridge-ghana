@@ -25,7 +25,7 @@ export function SetupFeeItemsDialog({ action, names }: { action: Action; names: 
       trigger="Add the usual items"
       triggerVariant="primary"
       title="Add fee items"
-      description="Choose what your school charges for. You can edit these later."
+      description="You can edit these later."
       submitLabel="Add items"
       action={action}
     >
@@ -34,7 +34,13 @@ export function SetupFeeItemsDialog({ action, names }: { action: Action; names: 
           <legend className="mb-1.5 text-sm font-medium text-ink">Fee items</legend>
           {names.map((name) => (
             <label key={name} className="flex items-center gap-2.5 text-base text-ink">
-              <input type="checkbox" name="names" value={name} defaultChecked className="size-4 accent-ink" />
+              <input
+                type="checkbox"
+                name="names"
+                value={name}
+                defaultChecked
+                className="size-4 accent-accent dark:accent-ink"
+              />
               {name}
             </label>
           ))}

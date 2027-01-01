@@ -13,7 +13,7 @@ export function AskLeaveDialog({ action, types, today }: { action: Action; types
       trigger="Ask for leave"
       triggerVariant="primary"
       title="Ask for leave"
-      description="Counts Monday to Friday, without school holidays. An approver decides."
+      description="Counts Monday to Friday, without school holidays."
       submitLabel="Send request"
       action={action}
     >

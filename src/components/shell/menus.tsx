@@ -17,40 +17,106 @@ import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/layout";
 import { SchoolMonogram } from "@/components/ui/monogram";
 import { menuContent, menuItem, menuItemDanger, useFocusReturn } from "@/components/ui/menu";
+import { cn } from "@/lib/cn";
 import { initials } from "@/lib/format";
+import { schoolNameLines } from "@/lib/school-name";
 import { THEME_CANVAS, THEME_COOKIE, type ThemeChoice } from "@/lib/theme";
 import { Wordmark } from "@/components/ui/wordmark";
 import type { SchoolOption, ShellArea } from "./navigation";
+import { SchoolName } from "./school-name";
 import { schoolPath } from "@/lib/routes";
 import { clearOfflineData } from "@/components/attendance/offline";
 import { toast } from "@/components/ui/toast";
 import { INSTALL_HELP, promptInstall, useInstall } from "./install";
 
-export function SchoolSwitcher({ current, schools }: { current: SchoolOption; schools: SchoolOption[] }) {
-  const identity = (
-    <>
-      {current.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the school's own logo
-        <img src={current.logoUrl} alt="" className="size-8 shrink-0 rounded-md object-contain" />
-      ) : (
-        <SchoolMonogram name={current.name} />
-      )}
-      <span className="line-clamp-2 min-w-0 flex-1 text-left text-sm leading-snug font-semibold text-ink">
-        {current.name}
-      </span>
-    </>
+/**
+ * How the school is shown: at the `head` of the sidebar as a logotype, its logo over its name; in the
+ * phone's `bar`; or, in the narrowed sidebar, by its `mark` alone: its logo, or its initials.
+ */
+type IdentityLook = "head" | "bar" | "mark";
+
+function SchoolIdentity({
+  school,
+  look,
+  switches,
+}: {
+  school: SchoolOption;
+  look: IdentityLook;
+  switches: boolean;
+}) {
+  const logo = school.logoUrl && (
+    // eslint-disable-next-line @next/next/no-img-element -- the school's own logo
+    <img
+      src={school.logoUrl}
+      alt=""
+      className={cn("shrink-0 object-contain", look === "head" ? "h-10 max-w-28 object-left" : "size-8")}
+    />
   );
+  if (look === "mark")
+    return (
+      <>
+        {logo || (
+          <span aria-hidden="true" className="font-display text-lg font-semibold tracking-tight text-ink">
+            {initials(schoolNameLines(school.name, school.nameLead).lead)}
+          </span>
+        )}
+        <span className="sr-only">{school.name}</span>
+      </>
+    );
+  return (
+    <span
+      className={cn(
+        "flex min-w-0 flex-1 text-left",
+        look === "head" ? "flex-col items-start gap-2" : "items-center gap-2.5",
+      )}
+    >
+      {logo}
+      <SchoolName name={school.name} lead={school.nameLead} look={look} inset={switches} />
+    </span>
+  );
+}
+
+/** The school, and the way to the person's other schools when they have more than one. */
+export function SchoolSwitcher({
+  current,
+  schools,
+  look,
+}: {
+  current: SchoolOption;
+  schools: SchoolOption[];
+  look: IdentityLook;
+}) {
+  const switches = schools.length > 1;
+  const identity = <SchoolIdentity school={current} look={look} switches={switches} />;
+  const box = look === "head" ? "gap-1 px-2.5 py-1.5" : "gap-2 px-1.5 py-1";
   const focus = useFocusReturn();
-  if (schools.length <= 1) return <div className="flex items-center gap-2.5 px-1.5 py-1">{identity}</div>;
+  if (!switches)
+    return (
+      <div className={cn("flex items-center", box)} title={look === "head" ? undefined : current.name}>
+        {identity}
+      </div>
+    );
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         {...focus.trigger}
-        className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle"
+        className={cn(
+          "relative flex w-full items-center rounded-md transition-colors",
+          look === "bar" ? "hover:bg-subtle" : "hover:bg-frame-hover",
+          box,
+        )}
         aria-label={`Current school: ${current.name}. Switch school`}
+        title={look === "head" ? undefined : current.name}
       >
         {identity}
-        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+        {look !== "mark" && (
+          // At the sidebar's head the arrows end the last line, so the name keeps the full width.
+          <ChevronsUpDown
+            aria-hidden="true"
+            className={cn("size-4 shrink-0 text-ink-3", look === "head" && "absolute right-2 bottom-1.5")}
+            strokeWidth={1.75}
+          />
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content {...focus.content} align="start" sideOffset={6} className={menuContent}>
@@ -249,16 +315,21 @@ export function UserMenu({ name, role, signOut, isPlatformAdmin = false }: UserM
 }
 
 /** Top-left identity: the school (with switcher) or the platform. */
-export function ShellIdentity({ area }: { area: ShellArea }) {
+export function ShellIdentity({ area, look }: { area: ShellArea; look: IdentityLook }) {
   if (area.kind === "platform") {
     return (
-      <div className="flex items-center justify-between gap-2 px-1.5 py-1">
-        <Wordmark />
-        <span className="hidden text-xs font-medium tracking-wide text-ink-3 uppercase sm:inline">
-          Platform
-        </span>
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2",
+          look === "head" ? "px-2.5 py-1" : "px-1.5 py-1",
+        )}
+      >
+        <Wordmark compact={look === "mark"} />
+        {look !== "mark" && (
+          <span className="hidden text-xs font-medium text-ink-3 sm:inline lg:hidden">Platform</span>
+        )}
       </div>
     );
   }
-  return <SchoolSwitcher current={area.school} schools={area.schools} />;
+  return <SchoolSwitcher current={area.school} schools={area.schools} look={look} />;
 }

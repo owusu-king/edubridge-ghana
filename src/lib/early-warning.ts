@@ -16,10 +16,10 @@ export const EARLY_WARNING_RULES = [
 export type EarlyWarningRule = (typeof EARLY_WARNING_RULES)[number];
 
 export const RULE_LABELS: Record<EarlyWarningRule, string> = {
-  attendance_low: "Attendance below the school's level",
-  absent_in_a_row: "Absent several days in a row",
-  average_down: "Report-card average down",
-  subjects_below: "Subjects below the pass mark",
+  attendance_low: "Low attendance",
+  absent_in_a_row: "Absent days in a row",
+  average_down: "Average down",
+  subjects_below: "Subjects below pass mark",
 };
 
 /** The school's rules (one row per school); the suggested defaults are D-R5-8's. */

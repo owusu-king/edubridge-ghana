@@ -3,13 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CalendarDays, LifeBuoy } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageBar } from "@/components/ui/layout";
 import { Views } from "@/components/ui/tabs";
 import { db } from "@/server/db/client";
 import { getEarlyWarning, type Indicator } from "@/server/early-warning/indicators";
-import { OUTCOME_LABELS, REVIEW_WITHIN_DAYS, RULE_LABELS } from "@/lib/early-warning";
-import { formatCalendarDate, formatDateTime } from "@/lib/format";
+import { OUTCOME_LABELS, RULE_LABELS } from "@/lib/early-warning";
+import { formatCalendarDate, todayIn } from "@/lib/format";
 import { schoolPath } from "@/lib/routes";
 import { allowed } from "@/server/authz/permissions";
 import { requireTenant } from "@/web/auth";
@@ -67,9 +66,7 @@ export default async function EarlyWarningPage({
     <div className="space-y-6">
       <PageBar>
         <Views label="Indicators" views={views} current={view} />
-        <p className="text-sm text-ink-3">
-          {ew.term.label}, {ew.seesAll ? "every class you oversee" : "the classes you are class teacher of"}
-        </p>
+        <p className="text-sm text-ink-3">{ew.term.label}</p>
       </PageBar>
 
       {view === "referred" ? (
@@ -77,7 +74,7 @@ export default async function EarlyWarningPage({
           <EmptyState
             icon={<LifeBuoy />}
             title="Nothing referred to you"
-            description="Students teachers refer to you appear here."
+            description="Teachers can refer a student when they review."
           />
         ) : (
           <Rows label="Referred to you">
@@ -97,7 +94,7 @@ export default async function EarlyWarningPage({
               >
                 <p className="text-base text-ink-2">{r.reason}</p>
                 <p className="text-sm text-ink-3">
-                  {r.by}, {formatDateTime(r.at, tz)}
+                  {r.by}, {formatCalendarDate(todayIn(tz, r.at))}
                 </p>
               </Row>
             ))}
@@ -108,7 +105,7 @@ export default async function EarlyWarningPage({
           <EmptyState
             icon={<LifeBuoy />}
             title="Nothing reviewed this term"
-            description="Reviews and their reasons are kept here."
+            description="Start with the students under To review."
           />
         ) : (
           <Rows label="Reviewed this term">
@@ -122,7 +119,7 @@ export default async function EarlyWarningPage({
                 <Evidence indicator={i} />
                 <p className="text-sm text-ink-2">
                   <span className="font-medium text-ink">{OUTCOME_LABELS[i.review!.outcome]}</span>, by{" "}
-                  {i.review!.by}, {formatDateTime(i.review!.at, tz)}: {i.review!.reason}
+                  {i.review!.by}, {formatCalendarDate(todayIn(tz, i.review!.at))}: {i.review!.reason}
                   {i.review!.supportPlanId && (
                     <>
                       {" "}
@@ -143,7 +140,7 @@ export default async function EarlyWarningPage({
         <EmptyState
           icon={<LifeBuoy />}
           title="Nothing to review"
-          description="A student appears here when their registers or report cards meet a rule."
+          description="No student meets a rule today."
         />
       ) : (
         <Rows label="To review">
@@ -153,7 +150,6 @@ export default async function EarlyWarningPage({
               student={i.student}
               href={schoolPath(slug, `students/${i.student.id}`)}
               title={RULE_LABELS[i.rule]}
-              badge={i.waiting && <Badge tone="caution">Waiting over {REVIEW_WITHIN_DAYS} days</Badge>}
               action={
                 ew.canReview && (
                   <ReviewIndicatorDialog
@@ -176,7 +172,10 @@ export default async function EarlyWarningPage({
 
 function Rows({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul
+      aria-label={label}
+      className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card"
+    >
       {children}
     </ul>
   );
@@ -187,14 +186,12 @@ function Row({
   student,
   href,
   title,
-  badge,
   action,
   children,
 }: {
   student: { name: string; className: string | null };
   href: Route;
   title: string;
-  badge?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -207,10 +204,7 @@ function Row({
         <span className="block text-sm text-ink-3">{student.className}</span>
       </div>
       <div className="min-w-0 space-y-0.5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-ink">
-          {title}
-          {badge}
-        </p>
+        <p className="text-base font-medium text-ink">{title}</p>
         {children}
       </div>
       {action && <div className="sm:justify-self-end">{action}</div>}
@@ -220,13 +214,12 @@ function Row({
 
 function Evidence({ indicator }: { indicator: Indicator }) {
   return (
-    <>
-      {indicator.evidence.map((e) => (
-        <p key={e} className="text-base text-ink-2">
-          {e}
-        </p>
-      ))}
-      <p className="text-sm text-ink-3">Raised {formatCalendarDate(indicator.raisedOn)}</p>
-    </>
+    <p className="text-sm text-ink-3">
+      {indicator.evidence.filter(Boolean).join(" · ")} ·{" "}
+      {/* One waiting too long is amber: it should have been looked at by now. */}
+      <span className={indicator.waiting ? "whitespace-nowrap text-caution" : "whitespace-nowrap"}>
+        {indicator.waiting ? "waiting since" : "raised"} {formatCalendarDate(indicator.raisedOn)}
+      </span>
+    </p>
   );
 }

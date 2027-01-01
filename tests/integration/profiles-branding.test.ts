@@ -34,6 +34,7 @@ import {
   readSchoolLogo,
   removeSchoolLogo,
   saveBrandColor,
+  saveNameLead,
   setSchoolLogo,
 } from "@/server/tenancy/branding";
 import { saveAdmissionFormat } from "@/server/tenancy/preferences";
@@ -358,5 +359,21 @@ describe("school branding", () => {
     await saveBrandColor(conn.app, s.owner, { brandColor: "" });
     expect((await getBranding(conn.app, s.owner)).brandColor).toBeNull();
     expect((await audits(s, "school.brand_colour_changed")).length).toBe(2);
+  });
+
+  it("lets the office choose the large words of the name, and only from the name's first words", async () => {
+    const s = await school();
+    const [first] = s.tenant.name.split(" ");
+    await expect(saveNameLead(conn.app, s.bursar, { nameLead: first })).rejects.toThrow(ForbiddenError);
+    await expect(saveNameLead(conn.app, s.owner, { nameLead: "Another school" })).rejects.toMatchObject({
+      code: "name_lead_invalid",
+    });
+    await saveNameLead(conn.app, s.owner, { nameLead: first });
+    expect((await getBranding(conn.app, s.owner)).nameLead).toBe(first);
+    await saveNameLead(conn.app, s.owner, { nameLead: "" });
+    expect((await getBranding(conn.app, s.owner)).nameLead).toBeNull();
+    // Saving the same choice again records nothing.
+    await saveNameLead(conn.app, s.owner, { nameLead: "" });
+    expect((await audits(s, "school.name_style_changed")).length).toBe(2);
   });
 });

@@ -22,7 +22,7 @@ export default async function SecuritySettingsPage({ params }: { params: Promise
     <SettingRows>
       <SettingRow
         title="Two-step verification"
-        description="Recommended for anyone who sees fees or manages access. Only Proprietors can change this."
+        description="Recommended for anyone who sees fees or manages access."
       >
         <MfaPolicyForm
           action={saveMfaPolicyAction.bind(null, ctx.tenant.slug)}

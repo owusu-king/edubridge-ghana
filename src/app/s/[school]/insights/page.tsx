@@ -15,6 +15,7 @@ import {
   getOperationsInsights,
   getStudentTrends,
   getTermTrends,
+  type TermPoint,
   seesAcademics,
   seesFinance,
 } from "@/server/insights/service";
@@ -52,6 +53,12 @@ function Bar({ value, tone = "accent" }: { value: number | null; tone?: "accent"
  * Insights: how the school is doing across terms (results, attendance, money, enrolment), the students to
  * follow up, and the work still outstanding. Descriptive only: counts and averages of the school's records.
  */
+/** Terms from before the school had anyone on EduBridge say nothing. */
+const fromFirstRecords = (terms: TermPoint[]) => {
+  const first = terms.findIndex((t) => t.current || t.enrolled > 0 || (t.billedPesewas ?? 0) > 0);
+  return first > 0 ? terms.slice(first) : terms;
+};
+
 export default async function InsightsPage({
   params,
   searchParams,
@@ -80,7 +87,7 @@ export default async function InsightsPage({
   ];
   const view = tabs.find((t) => t.id === search.view)?.id ?? "terms";
   const [trends, students, levels, attendance, money, ops] = await Promise.all([
-    view === "terms" ? getTermTrends(db(), ctx) : [],
+    view === "terms" ? getTermTrends(db(), ctx).then(fromFirstRecords) : [],
     view === "results" ? getStudentTrends(db(), ctx) : null,
     view === "results" ? getLevelPerformance(db(), ctx) : [],
     view === "attendance" ? getAttendanceInsights(db(), ctx) : null,
@@ -169,9 +176,11 @@ export default async function InsightsPage({
                       {academics && (
                         <TD numeric>
                           <Bar value={t.averageScore} />
-                          <span className="block text-sm text-ink-3">
-                            {t.publishedCards} report {t.publishedCards === 1 ? "card" : "cards"}
-                          </span>
+                          {t.publishedCards > 0 && (
+                            <span className="block text-sm text-ink-3">
+                              {t.publishedCards} report {t.publishedCards === 1 ? "card" : "cards"}
+                            </span>
+                          )}
                         </TD>
                       )}
                       {finance && <TD numeric>{showMoney(t.billedPesewas ?? 0)}</TD>}

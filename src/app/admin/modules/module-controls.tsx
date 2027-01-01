@@ -25,7 +25,7 @@ export function SetPriceDialog({
     <FormDialog
       trigger="Set a price"
       title="Set a catalogue price"
-      description="The usual price. Schools already charged keep theirs. Old prices stay in the history."
+      description="Schools already charged keep theirs."
       submitLabel="Save price"
       action={action}
     >

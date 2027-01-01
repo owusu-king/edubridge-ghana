@@ -34,7 +34,7 @@ export function LearnerRecords({
       {prior.length === 0 ? (
         <p className="text-sm text-ink-3">No records received.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {prior.map((p) => {
             const r = p.record as RecordView;
             const terms = r.enrolments ?? [];

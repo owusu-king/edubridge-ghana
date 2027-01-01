@@ -161,10 +161,7 @@ export default async function ForecastPage({
       </Section>
 
       {forecast.status === "forecast" && (
-        <Section
-          title="Week by week"
-          description="Plan instalments are shown beside the forecast, not added to it."
-        >
+        <Section title="Week by week" help="Plan instalments are shown beside the forecast, not added to it.">
           <TableFrame>
             <Table>
               <caption className="sr-only">Collected and forecast each week</caption>
@@ -217,7 +214,7 @@ export default async function ForecastPage({
       {forecast.status === "forecast" && (
         <Section
           title="Last term's forecast"
-          description="The same method on the last complete term, against what it collected."
+          help="The same method on the last complete term, against what it collected."
         >
           {backtest ? (
             <Figures

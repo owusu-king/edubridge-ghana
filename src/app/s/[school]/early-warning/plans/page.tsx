@@ -51,9 +51,7 @@ export default async function SupportPlansPage({
           icon={<ClipboardList />}
           title={view === "closed" ? "No closed plans" : "No open plans"}
           description={
-            view === "closed"
-              ? "A closed plan keeps its history here."
-              : "Open one from a review under Indicators."
+            view === "closed" ? "Close a plan from its page." : "Open one when you review an indicator."
           }
         />
       ) : (

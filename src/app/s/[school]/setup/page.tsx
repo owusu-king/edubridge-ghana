@@ -90,7 +90,7 @@ export default async function SetupGuidePage({
       {path === "switch" && (
         <section
           aria-labelledby="bring-heading"
-          className="rounded-lg border border-line bg-surface p-5 sm:p-6"
+          className="rounded-lg border border-line bg-surface p-5 shadow-card sm:p-6"
         >
           <h2 id="bring-heading" className="text-md font-semibold text-ink">
             Bring from your old system
@@ -137,7 +137,7 @@ export default async function SetupGuidePage({
         </div>
       </div>
 
-      <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+      <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         {progress.applicable.map((step, i) => {
           const info = stepInfo(step, path);
           const state = progress.steps[step];

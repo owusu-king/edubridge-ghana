@@ -56,7 +56,7 @@ export function NewAnnouncementDialog({
       trigger="New announcement"
       triggerVariant="primary"
       title="New announcement"
-      description="Shown in the parent view. It cannot be edited once posted."
+      description="It cannot be edited once posted."
       submitLabel="Post announcement"
       size="lg"
       action={action}

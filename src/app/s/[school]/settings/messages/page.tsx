@@ -25,9 +25,7 @@ export default async function MessageSettingsPage({ params }: { params: Promise<
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-3">
-        {ctx.tenant.isDemo
-          ? "Demo school: messages are never sent."
-          : "Automatic SMS to families. Absence SMS are under Attendance."}
+        {ctx.tenant.isDemo ? "Demo school: messages are never sent." : "Absence SMS are under Attendance."}
       </p>
       <MessageSettingsForm
         currency={ctx.tenant.currencyCode}

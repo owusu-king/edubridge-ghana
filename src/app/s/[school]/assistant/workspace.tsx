@@ -170,7 +170,7 @@ export function AssistantWorkspace({
 
         <div aria-live="polite" className="space-y-4">
           {pending && (
-            <article className="space-y-3 rounded-xl border border-line bg-surface p-5">
+            <article className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-card">
               <p className="text-sm font-medium text-ink-2">{asking}</p>
               <p className="flex items-center gap-2 text-sm text-ink-3">
                 <Sparkles aria-hidden="true" className="size-4 animate-pulse text-accent" />
@@ -195,7 +195,7 @@ export function AssistantWorkspace({
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {suggestions.map((g) => (
-                <div key={g.topic} className="rounded-xl border border-line bg-surface p-3">
+                <div key={g.topic} className="rounded-xl border border-line bg-surface p-3 shadow-card">
                   <p className="px-1.5 pb-1.5 text-xs font-medium tracking-wide text-ink-3 uppercase">
                     {g.topic}
                   </p>
@@ -256,7 +256,7 @@ export function AssistantWorkspace({
 function AnswerCard({ turn, schoolPath }: { turn: Turn; schoolPath: string }) {
   const checked = turn.status === "answered" && turn.uncheckedFigures.length === 0;
   return (
-    <article className="space-y-4 rounded-xl border border-line bg-surface p-5">
+    <article className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
       <header className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-ink-2">{turn.question}</p>
         {turn.fromHistory && <span className="shrink-0 text-xs text-ink-3">{turn.fromHistory.when}</span>}

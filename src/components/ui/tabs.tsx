@@ -19,13 +19,15 @@ export const tabStyle = (current: boolean) =>
 
 /** The row a page's views stand in: one small outlined control, a step quieter than the tabs above it. */
 export const viewRow =
-  "relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line p-0.5 [scrollbar-width:none]";
+  "relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-transparent bg-subtle p-0.5 dark:border-line dark:bg-transparent [scrollbar-width:none]";
 
 /** A view: the open one is filled. */
 export const viewStyle = (current: boolean) =>
   cn(
     "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md [@media(pointer:coarse)]:h-10 px-2.5 text-sm whitespace-nowrap transition-colors",
-    current ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:bg-subtle/60 hover:text-ink",
+    current
+      ? "bg-surface font-medium text-ink shadow-tab dark:bg-subtle"
+      : "text-ink-3 hover:text-ink dark:hover:bg-subtle/60",
   );
 
 export interface TabLink {

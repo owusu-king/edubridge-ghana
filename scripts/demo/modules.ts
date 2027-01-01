@@ -23,7 +23,7 @@ import {
 } from "../../src/server/boarding/houses";
 import { placeBoarder, signInBoarder, signOutBoarder, listExeats } from "../../src/server/boarding/boarders";
 import type { Database } from "../../src/server/db/client";
-import { levelSubjects, libraryLoans, payments } from "../../src/server/db/schema";
+import { announcementReads, announcements, levelSubjects, payments } from "../../src/server/db/schema";
 import { getEarlyWarning, reviewIndicator } from "../../src/server/early-warning/indicators";
 import { openSupportPlan } from "../../src/server/early-warning/plans";
 import { createConsentForm, recordPaperAnswer } from "../../src/server/events/consent";
@@ -90,8 +90,9 @@ import { getTrip, applyTripAction } from "../../src/server/transport/trips";
 import { addCollector, refusePickup, releaseStudent } from "../../src/server/visitors/pickup";
 import { signInVisitor, signOutVisitor } from "../../src/server/visitors/visits";
 import type { TenantContext } from "../../src/server/tenancy/service";
-import { addDays } from "../../src/lib/attendance";
+import { addDays, isWeekend } from "../../src/lib/attendance";
 import { pesewasToInput } from "../../src/lib/money";
+import type { DemoClock } from "./clock";
 import { BOYS, GIRLS, SURNAMES, STAFF, type Random } from "./data";
 
 export interface DemoStudent {
@@ -111,6 +112,8 @@ export interface ModuleDataInput {
   tenantId: string;
   rng: Random;
   today: string;
+  /** When each thing happened (clock.ts). */
+  clock: DemoClock;
   isSchoolDay: (date: string) => boolean;
   term: { id: string; startsOn: string; endsOn: string };
   campusId: string;
@@ -145,7 +148,7 @@ const month = (iso: string, back: number) => {
 export async function generateModuleData(
   input: ModuleDataInput,
 ): Promise<{ paymentsAdded: number; paymentsVoided: number }> {
-  const { app, rng, today, term, roster, classIds, people, log } = input;
+  const { app, rng, today, clock, term, roster, classIds, people, log } = input;
   const proprietor = await input.ctxOf(people.proprietor.userId);
   const head = await input.ctxOf(people.head.userId);
   const admin = await input.ctxOf(people.admin.userId);
@@ -158,10 +161,19 @@ export async function generateModuleData(
       if (input.isSchoolDay(d)) days.unshift(d);
     return days;
   };
+  /** The school day this many school days ago (1: the last one). */
+  const recentDays = schoolDaysBack(30);
+  const daysAgo = (count: number) => recentDays.at(-count) ?? recentDays[0] ?? term.startsOn;
+  const weekdayFrom = (date: string) => {
+    let d = date;
+    while (isWeekend(d)) d = addDays(d, 1);
+    return d;
+  };
   const studentsIn = (classId: string) => roster.filter((s) => s.classId === classId);
   const levels = [...classIds.keys()];
   const phone = () => `${rng.pick(["024", "054", "020", "027", "055"])}${rng.digits(7)}`;
 
+  clock.at(addDays(term.startsOn, -5), "09:00");
   // ---- Staff and HR: a record for every member, and the support staff without accounts.
   const departments = {
     teaching: await addStaffListItem(app, proprietor, "department", { name: "Teaching" }),
@@ -303,6 +315,7 @@ export async function generateModuleData(
   if (lastWeek.length >= 4) {
     const who = teacherStaff[Math.min(2, teacherStaff.length - 1)]!;
     const days = lastWeek.slice(1, 3);
+    clock.at(lastWeek[0]!, "15:20");
     const asked = await requestLeave(app, head, {
       staffId: who.id,
       leaveTypeId: typeId("Sick leave"),
@@ -319,12 +332,14 @@ export async function generateModuleData(
     while (new Date(`${d}T00:00:00Z`).getUTCDay() !== 1) d = addDays(d, 1);
     return d;
   })();
+  clock.at(daysAgo(3), "12:35");
   await requestLeave(app, teacher, {
     leaveTypeId: typeId("Annual leave"),
     startsOn: nextMonday,
     endsOn: addDays(nextMonday, 2),
     reason: "Family wedding in Kumasi",
   });
+  clock.at(daysAgo(2), "10:05");
   const support = staffIds.find((s) => s.seed.position === positions.cook)!;
   const asked = await requestLeave(app, head, {
     staffId: support.id,
@@ -337,6 +352,7 @@ export async function generateModuleData(
 
   // Staff attendance for the last ten school days.
   for (const day of schoolDaysBack(10)) {
+    clock.at(day, "07:20");
     await saveStaffDay(app, head, {
       date: day,
       marks: staffIds
@@ -351,6 +367,7 @@ export async function generateModuleData(
   log(`${staffIds.length} staff records, leave and staff attendance.`);
 
   // ---- Payroll: salaries from three months ago, the last two months approved, this month prepared.
+  clock.at(term.startsOn, "11:00");
   await addSuggestedComponents(app, bursar);
   const components = await listPayComponents(app, bursar);
   const comp = (name: string) => components.find((c) => c.name === name)!.id;
@@ -372,6 +389,7 @@ export async function generateModuleData(
   }
   for (const back of [2, 1]) {
     const m = month(today, back);
+    clock.at(`${m}-25`, "10:30");
     if (back === 1)
       await addAdjustment(app, bursar, {
         staffId: staffIds.find((s) => s.seed.position === positions.driver)!.id,
@@ -381,38 +399,46 @@ export async function generateModuleData(
         amount: "150",
       });
     const run = await preparePayroll(app, bursar, { month: m });
+    clock.at(`${m}-27`, "09:15");
     await approvePayroll(app, proprietor, run.runId);
   }
+  clock.at(today, "08:30");
   await preparePayroll(app, bursar, { month: month(today, 0) });
   log("Payroll: two months approved, this month prepared.");
 
   // ---- Safeguarding: the Head teacher is the lead; two concerns, one closed.
+  clock.at(term.startsOn, "12:00");
   await appointLead(app, proprietor, people.head.membershipId);
   const lead = await input.ctxOf(people.head.userId);
   const featured = studentsIn(input.featuredClass);
-  await reportConcern(app, teacher, {
-    studentId: featured[3 % featured.length]!.id,
-    category: "neglect",
-    description: "Has come to school without lunch most days this week and said there was no food at home.",
-    occurredOn: addDays(today, -3),
-    location: "Classroom",
-  });
+  const bullying = daysAgo(8);
+  const noLunch = daysAgo(3);
+  clock.at(bullying, "13:10");
   await reportConcern(app, teacher, {
     studentId: featured[7 % featured.length]!.id,
     category: "bullying",
     description: "Older pupils took his snack money at break twice this week; he was upset afterwards.",
-    occurredOn: addDays(today, -9),
+    occurredOn: bullying,
     location: "Playground",
   });
+  clock.at(noLunch, "12:50");
+  await reportConcern(app, teacher, {
+    studentId: featured[3 % featured.length]!.id,
+    category: "neglect",
+    description: "Has come to school without lunch most days this week and said there was no food at home.",
+    occurredOn: noLunch,
+    location: "Classroom",
+  });
   const cases = await listCases(app, lead);
-  for (const [i, c] of cases.entries()) {
+  for (const c of cases) {
+    const first = c.reference === "SG0001";
+    clock.at(daysAgo(first ? 7 : 2), "09:40");
     await assignCaseLead(app, lead, c.id, people.head.membershipId);
     await addCaseEntry(app, lead, c.id, {
       kind: "action",
-      body:
-        i === 0
-          ? "Meet the family and the school nurse"
-          : "Speak with the pupils involved and their class teachers",
+      body: first
+        ? "Speak with the pupils involved and their class teachers"
+        : "Meet the family and the school nurse",
       dueOn: addDays(today, 5),
     });
     await addCaseEntry(app, lead, c.id, {
@@ -420,39 +446,51 @@ export async function generateModuleData(
       body: "Called the mother; meeting agreed.",
     });
   }
-  const older = cases.find((c) => c.reference === "SG0002") ?? cases[cases.length - 1]!;
+  clock.at(daysAgo(4), "15:00");
+  const older = cases.find((c) => c.reference === "SG0001") ?? cases[cases.length - 1]!;
   await setCaseStatus(app, lead, older.id, {
     status: "closed",
     note: "Resolved with both families; the pupils apologised and break duty was moved.",
   });
   log(`Safeguarding: ${cases.length} cases, one closed.`);
 
-  // ---- Visitors on site today, and pickups at the end of the day.
-  if (input.isSchoolDay(today)) {
-    const visits = [
-      {
-        fullName: "Yaw Boakye",
-        organisation: "Ghana Education Service",
-        purpose: "official",
-        host: people.head.membershipId,
-      },
-      { fullName: "Akosua Frimpong", purpose: "meeting", host: people.bursar.membershipId },
-      { fullName: "Kojo Mensah", organisation: "Melcom Stationery", purpose: "delivery" },
-      { fullName: "Grace Nyarko", purpose: "family" },
-    ];
-    for (const [i, v] of visits.entries()) {
-      const id = await signInVisitor(app, admin, {
-        fullName: v.fullName,
-        phone: phone(),
-        organisation: v.organisation,
-        purpose: v.purpose,
-        hostMembershipId: v.host,
-        campusId: input.campusId,
-        badge: `V${10 + i}`,
-      });
-      if (i >= 2) await signOutVisitor(app, admin, id);
-    }
+  // ---- Visitors: a week in the gate's log and two on site now; pickups on the last school day.
+  const visitors = [
+    { fullName: "Kojo Mensah", organisation: "Melcom Stationery", purpose: "delivery" },
+    { fullName: "Grace Nyarko", purpose: "family" },
+    { fullName: "Emmanuel Tetteh", organisation: "Ghana Health Service", purpose: "official" },
+    { fullName: "Mavis Boateng", purpose: "meeting", host: people.head.membershipId },
+    { fullName: "Daniel Lartey", organisation: "ECG", purpose: "contractor" },
+    { fullName: "Patience Addo", purpose: "interview", host: people.admin.membershipId },
+    { fullName: "Ibrahim Alhassan", purpose: "family" },
+    { fullName: "Comfort Darko", organisation: "Kingdom Books", purpose: "delivery" },
+    {
+      fullName: "Yaw Boakye",
+      organisation: "Ghana Education Service",
+      purpose: "official",
+      host: people.head.membershipId,
+    },
+    { fullName: "Akosua Frimpong", purpose: "meeting", host: people.bursar.membershipId },
+  ];
+  for (const [i, v] of visitors.entries()) {
+    const onSite = i >= visitors.length - 2;
+    const day = onSite ? today : daysAgo(4 - Math.floor(i / 2));
+    const hour = 9 + (i % 2) * 2;
+    clock.at(day, `${String(hour).padStart(2, "0")}:${rng.int(10, 55)}`);
+    const id = await signInVisitor(app, admin, {
+      fullName: v.fullName,
+      phone: phone(),
+      organisation: v.organisation,
+      purpose: v.purpose,
+      hostMembershipId: v.host,
+      campusId: input.campusId,
+      badge: `V${10 + i}`,
+    });
+    if (onSite) continue;
+    clock.at(day, `${hour + 1}:${rng.int(10, 55)}`);
+    await signOutVisitor(app, admin, id);
   }
+  clock.at(term.startsOn, "13:00");
   const youngest = classIds.get(levels[0]!)!;
   const pickupClasses = [...new Set([youngest, classIds.get(levels[1] ?? levels[0]!)!, input.featuredClass])];
   for (const classId of pickupClasses)
@@ -470,8 +508,9 @@ export async function generateModuleData(
       relationship: rng.pick(["Aunt", "Grandmother", "Older sister"]),
       phone: phone(),
     });
-  if (input.isSchoolDay(today)) {
+  if (kg.length > 1) {
     const classTeacher = await input.ctxOf(people.teachers[0]!.userId);
+    clock.at(daysAgo(1), "14:05");
     for (const s of kg.slice(0, Math.floor(kg.length * 0.6)))
       await releaseStudent(app, classTeacher, s.id, { collector: `guardian:${s.guardianId}` });
     await refusePickup(app, classTeacher, kg[kg.length - 1]!.id, {
@@ -482,6 +521,7 @@ export async function generateModuleData(
   }
   log("Visitors and pickups.");
 
+  clock.at(term.startsOn, "14:00");
   // ---- Transport: two buses and routes, riders, fares through the term's billing, today's trip.
   const transportItem = await createFeeItem(app, proprietor, { name: "Transport" });
   await setFeeItemDetails(app, proprietor, transportItem, { category: "transport", optional: true });
@@ -531,18 +571,27 @@ export async function generateModuleData(
       });
     r++;
   }
-  if (input.isSchoolDay(today)) {
-    const run = { routeId: routeIds[0]!, date: today, direction: "to_school" as const };
-    const trip = await getTrip(app, teacher, run.routeId, run.direction);
-    for (const { studentId } of trip.riders) {
-      const markId = randomUUID();
-      await applyTripAction(app, teacher, { ...run, action: "board", markId, studentId });
-      await applyTripAction(app, teacher, { ...run, action: "leave", markId });
+  // The last three mornings' runs; today's is left for trying it out.
+  for (const date of schoolDaysBack(3))
+    for (const [i, routeId] of routeIds.entries()) {
+      const run = { routeId, date, direction: "to_school" as const };
+      clock.at(date, `06:${32 + i}`);
+      const trip = await getTrip(app, teacher, run.routeId, run.direction);
+      const marks: string[] = [];
+      for (const { studentId } of trip.riders) {
+        if (rng.chance(0.06)) continue;
+        const markId = randomUUID();
+        await applyTripAction(app, teacher, { ...run, action: "board", markId, studentId });
+        marks.push(markId);
+      }
+      clock.at(date, `07:${18 + i}`);
+      for (const markId of marks) await applyTripAction(app, teacher, { ...run, action: "leave", markId });
+      clock.at(date, `07:${25 + i}`);
+      if (marks.length) await applyTripAction(app, teacher, { ...run, action: "finish" });
     }
-    if (trip.riders.length) await applyTripAction(app, teacher, { ...run, action: "finish" });
-  }
   log(`Transport: ${routes.length} routes, ${riders.length} riders.`);
 
+  clock.at(addDays(term.startsOn, 1), "09:30");
   // ---- Inventory: suppliers, stock with movements, assets, repairs and purchase requests.
   const suppliers = {
     stationery: await saveSupplier(app, bursar, { name: "Accra Stationers", phone: phone() }),
@@ -561,6 +610,7 @@ export async function generateModuleData(
   ];
   const stockIds = new Map<string, string>();
   for (const [name, category, unit, reorderLevel, received, cost, supplierId] of stock) {
+    clock.at(addDays(term.startsOn, 1), "10:00");
     const id = await saveStockItem(app, bursar, { name, category, unit, reorderLevel });
     stockIds.set(name, id);
     await recordMovement(app, bursar, id, {
@@ -575,6 +625,7 @@ export async function generateModuleData(
       const quantity = Math.max(1, Math.floor(left * (rng.int(15, 35) / 100)));
       if (quantity >= left) break;
       left -= quantity;
+      clock.at(daysAgo(20 - i * 7 - rng.int(0, 3)), `${rng.int(10, 14)}:${rng.int(10, 59)}`);
       await recordMovement(app, bursar, id, {
         kind: "issued",
         quantity: String(quantity),
@@ -593,34 +644,43 @@ export async function generateModuleData(
     ["Keyboard (music)", "Music", "Hall", "poor", "2100"],
   ];
   let projector: string | null = null;
+  clock.at(addDays(term.startsOn, 2), "10:00");
   for (const [name, category, location, condition, cost] of assets) {
     const a = await addAsset(app, proprietor, { name, category, location, condition, cost });
     projector ??= a.id;
   }
+  clock.at(daysAgo(10), "11:15");
   await changeAsset(app, proprietor, projector!, {
     location: "Staff room",
     custodianMembershipId: people.head.membershipId,
     condition: "good",
     note: "Kept in the staff room between lessons.",
   });
-  const fan = await reportMaintenance(app, teacher, {
-    title: "Ceiling fan not working",
-    location: levels[5] ?? "Classroom",
-    priority: "urgent",
-  });
-  await reportMaintenance(app, bursar, { title: "Leaking tap in the staff room", priority: "low" });
+  clock.at(daysAgo(11), "08:20");
   const roof = await reportMaintenance(app, head, {
     title: "Roof leak over the library",
     location: "Library",
     priority: "normal",
   });
-  await updateMaintenance(app, head, fan.id, { status: "in_progress", assignedTo: "Kofi the electrician" });
+  clock.at(daysAgo(9), "09:00");
   await updateMaintenance(app, head, roof.id, { status: "in_progress", assignedTo: "Asante Roofing" });
+  clock.at(daysAgo(6), "16:10");
   await updateMaintenance(app, head, roof.id, {
     status: "done",
     assignedTo: "Asante Roofing",
     note: "Two sheets replaced and the gutter cleared.",
   });
+  clock.at(daysAgo(3), "10:25");
+  await reportMaintenance(app, bursar, { title: "Leaking tap in the staff room", priority: "low" });
+  clock.at(daysAgo(2), "08:45");
+  const fan = await reportMaintenance(app, teacher, {
+    title: "Ceiling fan not working",
+    location: levels[5] ?? "Classroom",
+    priority: "urgent",
+  });
+  clock.at(daysAgo(1), "09:10");
+  await updateMaintenance(app, head, fan.id, { status: "in_progress", assignedTo: "Kofi the electrician" });
+  clock.at(daysAgo(8), "11:00");
   const exams = await createPurchaseRequest(app, bursar, {
     title: "Paper for end-of-term exams",
     description_0: "A4 paper",
@@ -631,12 +691,15 @@ export async function generateModuleData(
     quantity_1: "5",
     price_1: "12",
   });
+  clock.at(daysAgo(7), "08:30");
   await decidePurchaseRequest(app, proprietor, exams.id, { approve: true });
   const detail = (await getPurchaseRequest(app, bursar, exams.id))!;
+  clock.at(daysAgo(5), "13:40");
   await receivePurchaseRequest(app, bursar, exams.id, {
     [`received_${detail.lines[0]!.id}`]: "20",
     [`received_${detail.lines[1]!.id}`]: "5",
   });
+  clock.at(daysAgo(2), "14:30");
   await createPurchaseRequest(app, head, {
     title: "Science lab equipment",
     description_0: "Microscopes",
@@ -649,6 +712,7 @@ export async function generateModuleData(
   log("Inventory: stock, assets, repairs and purchases.");
 
   // ---- Library: a catalogue, loans to students and staff, some overdue and returned.
+  clock.at(addDays(term.startsOn, 2), "12:00");
   await saveLoanRules(app, proprietor, { loanDays: "14", maxLoans: "2" });
   await saveFineRules(app, bursar, { finesEnabled: "on", finePerDay: "0.50", fineCap: "5.00" });
   const books: [string, string, string, number][] = [
@@ -693,6 +757,16 @@ export async function generateModuleData(
   const loanCopies = copyNumbers.filter((_, i) => i % 3 !== 2).slice(0, Math.min(34, readers.length + 1));
   const lent: { copy: string; studentId: string }[] = [];
   for (const [i, copy] of loanCopies.entries()) {
+    // The first ten came back; the next six were due days ago; the rest were borrowed lately.
+    const place = i - 1;
+    clock.at(
+      place >= 0 && place < 10
+        ? daysAgo(18)
+        : place >= 10 && place < 16
+          ? addDays(today, -(16 + (place - 10) * 2))
+          : daysAgo(1 + (i % 8)),
+      `12:${10 + i}`,
+    );
     if (i === 0 && staffBorrower) {
       await lendCopy(app, proprietor, { copy, borrower: staffBorrower.key });
       continue;
@@ -701,20 +775,13 @@ export async function generateModuleData(
     await lendCopy(app, proprietor, { copy, borrower: `student:${s.id}` });
     lent.push({ copy, studentId: s.id });
   }
-  // Some came back; a few are overdue (written as if they were borrowed weeks ago).
-  for (const l of lent.slice(0, 10))
+  for (const [i, l] of lent.slice(0, 10).entries()) {
+    clock.at(daysAgo(12 - Math.floor(i / 2)), `12:${20 + i}`);
     await returnLoan(app, proprietor, await findOpenLoan(app, proprietor, l.copy));
-  for (const [i, l] of lent.slice(10, 16).entries()) {
-    const loanId = await findOpenLoan(app, proprietor, l.copy);
-    await input.asTenant((tx) =>
-      tx
-        .update(libraryLoans)
-        .set({ dueOn: sql`current_date - ${2 + i * 2}::int` })
-        .where(eq(libraryLoans.id, loanId)),
-    );
   }
   log(`Library: ${books.length + 1} titles, ${loanCopies.length} loans.`);
 
+  clock.at(term.startsOn, "15:00");
   // ---- Boarding: two houses for JHS boarders, the boarding fee, a housemaster, exeats.
   const boardingItem = await createFeeItem(app, proprietor, { name: "Boarding" });
   await setFeeItemDetails(app, proprietor, boardingItem, { category: "boarding", optional: true });
@@ -749,21 +816,30 @@ export async function generateModuleData(
   await appointHouseStaff(app, proprietor, boysHouse, optionId(housemaster.membershipId));
   await appointHouseStaff(app, proprietor, girlsHouse, optionId(housemistress.membershipId));
   const out = placed.slice(0, 3);
-  for (const [i, s] of out.entries())
+  for (const [i, s] of out.entries()) {
+    // One went to hospital and is back; the others left yesterday for a visit home.
+    const back = i === 0;
+    const left = back ? daysAgo(6) : addDays(today, -1);
+    clock.at(left, "15:30");
     await signOutBoarder(app, head, {
       studentId: s.id,
-      reason: i === 0 ? "Hospital appointment" : "Family visit for the weekend",
+      reason: back ? "Hospital appointment" : "Family visit for the weekend",
       collectedBy: `${s.guardianName}, guardian`,
-      expectedBackOn: addDays(today, i + 1),
+      expectedBackOn: back ? addDays(left, 1) : addDays(today, i + 1),
     });
-  const exeats = await listExeats(app, head);
-  if (exeats.out[0]) await signInBoarder(app, head, exeats.out[0].id);
+    if (!back) continue;
+    clock.at(addDays(left, 1), "16:45");
+    const exeats = await listExeats(app, head);
+    if (exeats.out[0]) await signInBoarder(app, head, exeats.out[0].id);
+  }
+  clock.at(addDays(term.startsOn, 1), "08:00");
   log(`Boarding: ${placed.length} boarders in 2 houses.`);
 
   // Transport fares and boarding fees go through the term's billing, as when the accountant bills again. A small demo
   // can have no riders and no boarders (the draw depends on the days so far), and billing then has nothing to add.
   if (riders.length > 0 || placed.length > 0) await billTerm(app, bursar, term.id);
 
+  clock.at(addDays(term.startsOn, -3), "10:00");
   // ---- Timetable: the school day and every class's week, taught by the class teacher.
   const periods: { id: string }[] = [];
   const day: [string, string, string, "lesson" | "break"][] = [
@@ -811,6 +887,7 @@ export async function generateModuleData(
   log("Timetable for every class.");
 
   // ---- Announcements, events and a consent form.
+  clock.at(daysAgo(25), "09:15");
   await postAnnouncement(app, head, {
     title: "Mid-term break",
     body: "School closes on Thursday at 12:00 and reopens on Tuesday. Have a restful break.",
@@ -818,6 +895,7 @@ export async function generateModuleData(
     audienceId: null,
     sms: false,
   });
+  clock.at(daysAgo(5), "10:40");
   await postAnnouncement(app, head, {
     title: "PTA meeting this month",
     body: "All parents are invited to the PTA meeting in the school hall. The agenda includes the new library and the school bus routes.",
@@ -825,24 +903,37 @@ export async function generateModuleData(
     audienceId: null,
     sms: false,
   });
-  await postAnnouncement(app, teacher, {
+  clock.at(daysAgo(2), "14:15");
+  const readingWeek = {
     title: "Reading week",
     body: "Each child should bring a storybook from home every day next week.",
     audience: "class",
     audienceId: input.featuredClass,
     sms: false,
-  }).catch(async () =>
-    postAnnouncement(app, head, {
-      title: "Reading week",
-      body: "Each child should bring a storybook from home every day next week.",
-      audience: "class",
-      audienceId: input.featuredClass,
-      sms: false,
-    }),
+  };
+  await postAnnouncement(app, teacher, readingWeek).catch(async () =>
+    postAnnouncement(app, head, readingWeek),
   );
+  // Most families have opened them (a demo's families cannot sign in, so their reads are written here).
+  clock.at(daysAgo(1), "18:30");
+  await input.asTenant(async (tx) => {
+    const posted = await tx
+      .select({ id: announcements.id, audience: announcements.audience })
+      .from(announcements)
+      .where(eq(announcements.tenantId, input.tenantId));
+    for (const a of posted) {
+      const families = a.audience === "class" ? studentsIn(input.featuredClass) : roster;
+      const phones = [...new Set(families.flatMap((s) => (s.phone && rng.chance(0.72) ? [s.phone] : [])))];
+      if (phones.length)
+        await tx
+          .insert(announcementReads)
+          .values(phones.map((p) => ({ tenantId: input.tenantId, announcementId: a.id, phone: p })));
+    }
+  });
+  clock.at(daysAgo(7), "11:30");
   const trip = await createEvent(app, head, {
     title: "Trip to Cape Coast Castle",
-    startsOn: addDays(today, 12),
+    startsOn: weekdayFrom(addDays(today, 12)),
     startTime: "6:30",
     endTime: "17:00",
     location: "Cape Coast",
@@ -851,7 +942,7 @@ export async function generateModuleData(
   });
   await createEvent(app, head, {
     title: "Inter-house sports day",
-    startsOn: addDays(today, 18),
+    startsOn: weekdayFrom(addDays(today, 18)),
     startTime: "8:00",
     endTime: "15:00",
     location: "School field",
@@ -866,6 +957,7 @@ export async function generateModuleData(
     audience: "school",
     audienceId: null,
   });
+  clock.at(daysAgo(4), "13:00");
   const form = await createConsentForm(app, head, {
     title: "Cape Coast Castle trip",
     body: "Your child will travel by school bus with their teachers. Cost: GH₵60 for transport and entry. Please say yes or no.",
@@ -875,13 +967,15 @@ export async function generateModuleData(
     audienceId: input.featuredClass,
     sms: false,
   });
-  for (const s of featured.slice(0, 12))
+  for (const [i, s] of featured.slice(0, 12).entries()) {
+    clock.at(daysAgo(3 - Math.floor(i / 4)), `08:${10 + i}`);
     await recordPaperAnswer(app, head, form.id, {
       studentId: s.id,
       guardianId: s.guardianId,
       answer: rng.chance(0.85) ? "yes" : "no",
       note: "Signed slip",
     });
+  }
   log("Announcements, events and a consent form.");
 
   // ---- Admissions: families asking about places, at every step.
@@ -910,6 +1004,7 @@ export async function generateModuleData(
   const applications: string[] = [];
   for (const [i, status] of statuses.entries()) {
     const female = rng.chance(0.5);
+    clock.at(daysAgo(22 - i * 2), `${rng.int(9, 14)}:${rng.int(10, 59)}`);
     const surname = rng.pick(SURNAMES);
     const level = levels[Math.min(levels.length - 1, rng.int(0, 6))]!;
     const { id } = await createApplication(app, head, {
@@ -926,11 +1021,13 @@ export async function generateModuleData(
     });
     applications.push(id);
   }
+  clock.at(daysAgo(4), "10:20");
   for (const id of applications.slice(2, 6))
     await recordAssessment(app, head, id, {
       at: `${addDays(today, 3)}T09:30`,
       note: "Reading and number test",
     });
+  clock.at(daysAgo(2), "11:45");
   for (const id of applications.slice(4, 6))
     await makeOffer(app, head, id, { entryTermId: term.id, respondBy: addDays(today, 14) });
   await moveApplication(app, head, applications[6]!, {
@@ -943,6 +1040,31 @@ export async function generateModuleData(
   });
   log(`Admissions: ${applications.length} applications.`);
 
+  // ---- Early warning: the other class teachers have dealt with most of theirs; a few are still waiting.
+  const reviewReasons = [
+    "Has been unwell; the family sent a doctor's note.",
+    "Travelled with the family for a funeral and is back.",
+    "Spoke with the mother; the child now comes with a neighbour's children.",
+    "Lives far away and the bus was late; has since moved to Bus 1.",
+    "The father has promised to call the school before any absence.",
+  ];
+  let reviewed = 0;
+  for (const t of people.teachers) {
+    if (t === featuredTeacher) continue;
+    const classTeacher = await input.ctxOf(t.userId);
+    clock.at(today, "08:00");
+    const current = new Set((await getEarlyWarning(app, classTeacher)).indicators.map((i) => i.key));
+    clock.at(daysAgo(rng.int(2, 6)), `${rng.int(13, 15)}:${rng.int(10, 59)}`);
+    for (const i of (await getEarlyWarning(app, classTeacher)).indicators) {
+      if (!current.has(i.key) || rng.chance(0.12)) continue;
+      await reviewIndicator(app, classTeacher, {
+        key: i.key,
+        outcome: "no_action",
+        reason: reviewReasons[reviewed++ % reviewReasons.length]!,
+      });
+    }
+  }
+  clock.at(today, "08:00");
   // ---- Early warning: the featured class teacher reviews this week's indicators.
   const ew = await getEarlyWarning(app, teacher);
   const waiting = ew.indicators.filter((i) => !i.review);
@@ -982,23 +1104,21 @@ export async function generateModuleData(
   );
 
   // ---- Finance checks: a repeated bank slip, voids by one person, a refund waiting for approval.
-  // Dated on the term's last two days so far (its first day at the earliest), so a school made between terms
-  // still has them in the term the checks cover.
-  const lastDay = [term.endsOn, addDays(today, -1)].sort()[0]!;
-  const inTerm = (d: string) => (d < term.startsOn ? term.startsOn : d);
   const payers = roster.slice(0, 2);
   const slip = `SLIP-${rng.digits(6)}`;
-  for (const [i, s] of payers.entries())
+  for (const [i, s] of payers.entries()) {
+    clock.at(daysAgo(2 - i), "15:45");
     await recordPayment(app, bursar, {
       studentId: s.id,
       amount: "100",
       method: "bank_deposit",
       reference: slip,
       payerName: s.guardianName,
-      paidOn: inTerm(addDays(lastDay, -i)),
+      paidOn: daysAgo(2 - i),
       idempotencyKey: randomUUID(),
       confirmDuplicate: i > 0,
     });
+  }
   const recent = await input.asTenant((tx) =>
     tx
       .select({ id: payments.id })
@@ -1013,6 +1133,7 @@ export async function generateModuleData(
       .orderBy(sql`${payments.recordedAt} desc`)
       .limit(3),
   );
+  clock.at(daysAgo(1), "16:20");
   for (const p of recent)
     await voidPayment(app, proprietor, p.id, { reason: "Entered against the wrong student" });
   const inCredit = await input.asTenant(

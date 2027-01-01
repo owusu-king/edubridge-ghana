@@ -164,7 +164,7 @@ async function outOfHours(tx: Transaction, ctx: TenantContext, from: string, to:
   return rows.rows.map((r): Omit<FinanceFlag, "review"> => ({
     key: `out_of_hours:${r.id}`,
     rule: "out_of_hours",
-    summary: `Receipt ${r.receipt} was recorded at ${r.at} on ${formatCalendarDate(r.day)}${r.name ? ` by ${r.name}` : ""}.`,
+    summary: `Receipt ${r.receipt} at ${r.at} on ${formatCalendarDate(r.day)}${r.name ? `, by ${r.name}` : ""}.`,
     on: r.day,
     links: receiptLinks([{ id: r.id, receipt: r.receipt }]),
     reviewable: true,

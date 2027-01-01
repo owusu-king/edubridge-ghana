@@ -174,7 +174,7 @@ export default async function HousePage({
         ))}
 
       {view === "staff" && (
-        <Section title="House staff" description="They sign this house's boarders out and in.">
+        <Section title="House staff">
           {house.staffList.length === 0 ? (
             <p className="text-base text-ink-3">No house staff yet.</p>
           ) : (

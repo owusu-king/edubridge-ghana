@@ -26,7 +26,7 @@ export default async function DevicesPage() {
       </SettingRow>
       <SettingRow
         title="Apps and devices"
-        description="Phone apps and synced devices. Sign out any you do not recognise. Changing your password signs them all out."
+        description="Sign out any you do not recognise. Changing your password signs them all out."
         wide
       >
         {devices.length === 0 ? (

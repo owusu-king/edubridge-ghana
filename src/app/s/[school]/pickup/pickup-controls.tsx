@@ -184,7 +184,7 @@ export function AddCollectorDialog({ action, today }: { action: Action; today: s
       trigger="Add a collector"
       triggerVariant="primary"
       title="Add a collector"
-      description="A driver, relative or friend. For one day only, set the last day to today. Guardians are set on the student record."
+      description="For one day only, set the last day to today."
       submitLabel="Add"
       size="lg"
       action={action}

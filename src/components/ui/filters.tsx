@@ -121,7 +121,7 @@ export function FilterCheck({
         value="1"
         checked={checked}
         onChange={(event) => setChecked(event.target.checked)}
-        className="size-4 accent-ink"
+        className="size-4 accent-accent dark:accent-ink"
       />
       {label}
     </label>
@@ -135,7 +135,20 @@ export function FilterCheck({
 function useTyped(value: string, rest: number) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    // Someone who follows a link before the search has run wants that page: a search starting afterwards would take
+    // them back to the list while the page is still on its way. (A link opened in a new tab leaves the search alone.)
+    const leaving = (event: MouseEvent) => {
+      const newTab = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (!newTab && event.target instanceof Element && event.target.closest("a[href]"))
+        clearTimeout(timer.current);
+    };
+    document.addEventListener("click", leaving, true);
+    return () => {
+      document.removeEventListener("click", leaving, true);
+      clearTimeout(timer.current);
+    };
+  }, []);
   useEffect(() => {
     const box = input.current;
     if (box && document.activeElement !== box) box.value = value;

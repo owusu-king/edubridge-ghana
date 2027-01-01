@@ -1,0 +1,2 @@
+ALTER TABLE "school_preferences" ADD COLUMN "name_lead" text;--> statement-breakpoint
+ALTER TABLE "school_preferences" ADD CONSTRAINT "school_preferences_name_lead" CHECK (char_length("school_preferences"."name_lead") between 1 and 200);

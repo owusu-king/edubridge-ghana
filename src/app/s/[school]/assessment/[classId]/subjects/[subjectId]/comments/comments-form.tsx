@@ -30,7 +30,7 @@ export function CommentsForm({
   return (
     <form key={version} onSubmit={onSubmit} className="space-y-4" noValidate>
       {state.status !== "idle" && state.message && <FormMessage state={state} />}
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
         {students.map((s) => (
           <CommentRow key={s.id} student={s} max={max} />
         ))}

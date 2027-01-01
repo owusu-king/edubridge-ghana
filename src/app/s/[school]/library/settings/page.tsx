@@ -37,7 +37,7 @@ export default async function LibrarySettingsPage({ params }: { params: Promise<
           </p>
         )}
       </SettingRow>
-      <SettingRow title="Fines" description="To waive a fine, reverse it on the student's fees.">
+      <SettingRow title="Fines" help="To waive a fine, reverse it on the student's fees.">
         {fees ? (
           <FineRulesForm
             action={saveFineRulesAction.bind(null, slug)}

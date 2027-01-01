@@ -116,7 +116,7 @@ export default async function AssessmentSetupPage({
                   trigger="Add the GES subjects"
                   triggerVariant="primary"
                   title="Add the GES subjects"
-                  description="KG levels get the four KG learning areas; primary and JHS levels get their curriculum subjects. Lower primary often does not take French or History; remove them per level afterwards."
+                  description="Each level gets its curriculum subjects. Remove any you do not teach afterwards."
                   submitLabel="Add subjects"
                   action={setupSubjectsAction.bind(null, slug)}
                 />
@@ -168,7 +168,7 @@ export default async function AssessmentSetupPage({
       )}
 
       {view === "marks" && (
-        <Section title={term.label} description="Parts of each mark and their weights.">
+        <Section title={term.label}>
           {scheme.publishedCount > 0 ? (
             <Alert>
               {scheme.publishedCount} report {scheme.publishedCount === 1 ? "card is" : "cards are"}{" "}
@@ -194,9 +194,7 @@ export default async function AssessmentSetupPage({
 
       {view === "grades" && (
         <>
-          <p className="text-sm text-ink-3">
-            The lowest mark for each grade. Published report cards keep their grades.
-          </p>
+          <p className="text-sm text-ink-3">Published report cards keep their grades.</p>
           {setup.scales.length === 0 ? (
             <p className="text-base text-ink-3">Set up levels first.</p>
           ) : (

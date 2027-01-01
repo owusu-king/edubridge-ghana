@@ -37,6 +37,16 @@ describe("school accent colour", () => {
     });
   });
 
+  it("darkens a colour that only just passes on white, so links read on the frame and on their tint", () => {
+    const light = accentVariables("#767676");
+    expect(contrastRatio(light["--color-accent"]!, "#eef0f3")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(light["--color-accent"]!, light["--color-accent-soft"]!)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    // The button keeps the school's own colour.
+    expect(light["--color-action"]).toBe("#767676");
+  });
+
   it("keeps the dark-theme accent readable for the darkest accepted colour", () => {
     const dark = darkAccentVariables("#000000");
     expect(contrastRatio(dark["--color-accent"]!, "#1f1f1f")).toBeGreaterThanOrEqual(4.5);

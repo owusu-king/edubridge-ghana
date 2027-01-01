@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SCHOOL, signIn } from "./helpers";
+import { isSchoolDay, SCHOOL, schoolToday, signIn } from "./helpers";
 
 /**
  * Timetables and lesson registers (R2 completion). Uses JHS 1, which no other spec changes, so the lesson
@@ -72,7 +72,7 @@ test("the head teacher sets up the school day and plans a JHS 1 lesson", async (
 });
 
 test("the teacher sees the lesson and takes its register", async ({ page }) => {
-  test.skip(weekend, "No lessons at weekends.");
+  test.skip(!isSchoolDay(schoolToday()), "No lessons at weekends or on public holidays.");
   await signIn(page, "teacher@example.test", SCHOOL.path);
   await page.goto(SCHOOL.path);
   const lessons = page.getByRole("table", { name: "Your lessons today" });

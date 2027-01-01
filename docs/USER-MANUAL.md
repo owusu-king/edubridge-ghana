@@ -73,6 +73,7 @@ To change someone's role, click **⋯** on their row → **Edit access**. To sto
 | See your plan, SMS use and pay invoices    | **Administration → Plan**                             |
 | See who changed what                       | **Administration → Audit log**                        |
 | Change the school name, logo or contacts   | **Settings → Profile**                                |
+| Choose the large words of the sidebar name | **Settings → Profile → Name**                         |
 | Require two-step verification for roles    | **Settings → Security**                               |
 | Let EduBridge support look in, for a while | **Settings → More → Support access**                  |
 | Turn the assistant on or off               | **Settings → More → Assistant**                       |

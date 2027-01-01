@@ -22,7 +22,7 @@ export function PrepareDialog({ action, month }: { action: Action; month: string
       trigger="Prepare payroll"
       triggerVariant="primary"
       title="Prepare payroll"
-      description="A draft from the salaries set. The Proprietor then approves it."
+      description="The Proprietor then approves it."
       submitLabel="Prepare"
       action={action}
     >
@@ -70,7 +70,7 @@ export function SetSalaryDialog({
       trigger={basic ? "Change salary" : "Set salary"}
       triggerVariant={basic ? "secondary" : "primary"}
       title="Salary from a month"
-      description="From the month you choose; earlier months stay. Leave components empty if they do not apply."
+      description="From the month you choose; earlier months stay."
       submitLabel="Save salary"
       size="lg"
       action={action}

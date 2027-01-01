@@ -13,7 +13,12 @@ import { cn } from "@/lib/cn";
 
 function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("panel grid overflow-hidden rounded-lg border border-line bg-surface", className)}>
+    <div
+      className={cn(
+        "panel grid overflow-hidden rounded-lg border border-line bg-surface shadow-card",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -82,7 +87,7 @@ export function Headline({ items }: { items: HeadlineItem[] }) {
   return (
     <div
       className={cn(
-        "panel grid gap-px overflow-hidden rounded-lg border border-line bg-line",
+        "panel grid gap-px overflow-hidden rounded-lg border border-line bg-line shadow-card",
         items.length === 2 && "sm:grid-cols-2",
         items.length === 3 && "sm:grid-cols-3",
         items.length === 4 && "sm:grid-cols-2 xl:grid-cols-4",
@@ -93,11 +98,17 @@ export function Headline({ items }: { items: HeadlineItem[] }) {
           key={item.label}
           href={item.href as Route}
           scroll={false}
-          className="group flex min-w-0 items-center gap-4 bg-surface p-4 transition-colors hover:bg-subtle/60 focus-visible:-outline-offset-2 sm:p-5"
+          className="group flex min-w-0 items-center gap-3 bg-surface p-4 transition-colors hover:bg-subtle/60 focus-visible:-outline-offset-2 sm:p-5"
         >
-          <div className="min-w-0 flex-1">
+          <div className="@container min-w-0 flex-1">
             <p className="text-sm text-ink-3">{item.label}</p>
-            <p className="mt-1 truncate font-display text-xl text-ink tabular-nums">{item.value}</p>
+            {/* A long amount beside a ring is set smaller, never cut off: a character is about 0.56 of the size wide. */}
+            <p
+              className="mt-1 font-display text-xl whitespace-nowrap text-ink tabular-nums"
+              style={{ fontSize: `min(var(--text-xl), ${(100 / (item.value.length * 0.56)).toFixed(2)}cqi)` }}
+            >
+              {item.value}
+            </p>
             <p className="mt-0.5 truncate text-sm text-ink-3">{item.note}</p>
           </div>
           {item.ring && (

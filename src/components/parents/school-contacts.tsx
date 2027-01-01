@@ -16,7 +16,7 @@ export function SchoolContacts({ contacts, schoolName }: { contacts: Contacts; s
         {contacts.officeHours && <p className="text-sm text-ink-3">Office hours: {contacts.officeHours}</p>}
       </div>
       {(contacts.phone || contacts.whatsapp || contacts.email) && (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {contacts.phone && (
             <li>
               <a href={`tel:${contacts.phone}`} className={linkClass}>

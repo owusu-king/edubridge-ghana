@@ -182,7 +182,7 @@ export function FeeAccount({
       {activeConcessions.length > 0 && (
         <div className="space-y-1.5">
           <h3 className="text-sm font-medium text-ink">Scholarships and discounts</h3>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {activeConcessions.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="text-base text-ink">

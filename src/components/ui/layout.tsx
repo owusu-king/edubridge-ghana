@@ -107,8 +107,8 @@ export function PageBar({ children, actions }: { children?: ReactNode; actions?:
 }
 
 /**
- * A part of a page, outlined so the page reads as separate pieces even though page and section share a colour (2026-12-28,
- * the founder's rule after makolaRev). Tables, lists and figure rows directly inside it run edge to edge under the title,
+ * A part of a page, outlined so the page reads as separate pieces (2026-12-28, the founder's rule after
+ * makolaRev), and lifted off it in light. Tables, lists and figure rows directly inside it run edge to edge under the title,
  * so there is never a box in a box (`.section-body` in globals.css). `plain` leaves the outline off, for a title over
  * several outlined pieces.
  */
@@ -136,7 +136,10 @@ export function Section({
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <section
-      className={cn(plain ? "space-y-4" : "min-w-0 rounded-lg border border-line bg-surface", className)}
+      className={cn(
+        plain ? "space-y-4" : "min-w-0 rounded-lg border border-line bg-surface shadow-card",
+        className,
+      )}
     >
       {/* The section's buttons keep their width and the description wraps beside them (2026-12-01: a long
           description squeezed them onto two lines); on a phone they go under it when they do not fit; a link or an
@@ -168,12 +171,15 @@ export function Section({
 export function SettingRow({
   title,
   description,
+  help,
   aside,
   wide = false,
   children,
 }: {
   title: string;
   description?: ReactNode;
+  /** What the setting does, behind a "?" beside the title. */
+  help?: ReactNode;
   /** Beside the title, e.g. a status. */
   aside?: ReactNode;
   /** Let the control use the full width (tables), instead of a comfortable form width. */
@@ -183,8 +189,11 @@ export function SettingRow({
   return (
     <section className="grid gap-4 p-5 sm:p-6 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-12">
       <div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-md font-semibold text-ink">{title}</h2>
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex items-center gap-1">
+            <h2 className="text-md font-semibold text-ink">{title}</h2>
+            {help && <Hint about={title}>{help}</Hint>}
+          </span>
           {aside}
         </div>
         {description && <p className="mt-1 text-sm text-ink-3">{description}</p>}
@@ -196,7 +205,11 @@ export function SettingRow({
 
 /** The outline around a page's setting rows, with a hairline between them. */
 export function SettingRows({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line rounded-lg border border-line bg-surface">{children}</div>;
+  return (
+    <div className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
+      {children}
+    </div>
+  );
 }
 
 /** Key–value pairs, e.g. a record's attributes. Stacks on mobile. */
@@ -209,7 +222,7 @@ export function DescriptionList({
   stacked?: boolean;
 }) {
   return (
-    <dl className="divide-y divide-line rounded-lg border border-line bg-surface">
+    <dl className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
       {items.map((item) => (
         <div
           key={item.term}

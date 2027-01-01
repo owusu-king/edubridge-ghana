@@ -58,7 +58,7 @@ export default async function ParentEventsPage({ params }: { params: Promise<{ s
           <h2 id="forms" className="text-md font-semibold text-ink">
             Consent forms
           </h2>
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {forms.map((f) => {
               const waiting = f.children.filter((c) => !c.answer).length;
               return (

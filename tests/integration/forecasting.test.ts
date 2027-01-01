@@ -202,13 +202,13 @@ describe("finance checks (FCT-02)", () => {
       flags.filter((f) => f.rule !== "out_of_hours" || f.on === day(24));
     expect(byRule("out_of_hours").filter((f) => f.on === day(24))).toEqual([
       expect.objectContaining({
-        summary: `Receipt LATE-1 was recorded at 22:15 on ${formatCalendarDate(day(24))} by Akosua Accountant.`,
+        summary: `Receipt LATE-1 at 22:15 on ${formatCalendarDate(day(24))}, by Akosua Accountant.`,
       }),
     ]);
     expect(
       byRule("out_of_hours")
         .filter((f) => f.on !== day(24))
-        .every((f) => /^Receipt R\d+ was recorded at (2[0-3]|0[0-5]):\d\d /.test(f.summary)),
+        .every((f) => /^Receipt R\d+ at (2[0-3]|0[0-5]):\d\d /.test(f.summary)),
     ).toBe(true);
     expect(byRule("large_refund")).toHaveLength(1);
     expect(byRule("period_reopened")).toEqual([

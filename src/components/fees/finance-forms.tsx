@@ -221,7 +221,7 @@ export function PayRefundDialog({ action, today, label }: { action: Action; toda
       triggerSize="sm"
       triggerLabel={label}
       title="Record refund paid"
-      description="Posts the refund to the student's account with the next refund number."
+      description="Posts the refund to the student's account."
       submitLabel="Record payout"
       action={action}
     >

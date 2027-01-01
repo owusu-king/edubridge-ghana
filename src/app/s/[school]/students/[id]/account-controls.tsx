@@ -207,7 +207,7 @@ export function AdjustmentDialog({
                   name="direction"
                   value={o.value}
                   defaultChecked={(state.values?.direction ?? "charge") === o.value}
-                  className="size-4 accent-ink"
+                  className="size-4 accent-accent dark:accent-ink"
                 />
                 {o.label}
               </label>
@@ -357,7 +357,7 @@ function ConcessionFields({
               value={o.value}
               checked={kind === o.value}
               onChange={() => setKind(o.value)}
-              className="size-4 accent-ink"
+              className="size-4 accent-accent dark:accent-ink"
             />
             {o.label}
           </label>
@@ -434,7 +434,7 @@ export function PaymentPlanDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Agree a payment plan"
-      description="Splits the balance into equal instalments. Payments from now on count towards it."
+      description="Payments from now on count towards it."
       submitLabel="Agree plan"
       action={action}
     >

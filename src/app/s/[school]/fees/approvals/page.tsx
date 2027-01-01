@@ -91,7 +91,7 @@ export default async function ApprovalsPage({
       {view === "refunds" && (
         <Section
           title="Refunds"
-          description="Request a refund from the student's page. With more than one finance user, someone else approves it before payout."
+          help="Request a refund from the student's page. With more than one finance user, someone else approves it before payout."
         >
           {refundRows.length === 0 ? (
             <p className="text-base text-ink-2">No refunds yet.</p>

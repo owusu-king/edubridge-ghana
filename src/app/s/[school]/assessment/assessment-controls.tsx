@@ -115,7 +115,7 @@ function LevelChecks({ levels, checked }: { levels: LevelOption[]; checked: stri
               name="levelIds"
               value={level.id}
               defaultChecked={checked.includes(level.id)}
-              className="size-4 accent-ink"
+              className="size-4 accent-accent dark:accent-ink"
             />
             {level.name}
           </label>
@@ -177,7 +177,7 @@ export function SubjectDialog({
                     name="electiveLevelIds"
                     value={level.id}
                     defaultChecked={subject?.electiveLevelIds?.includes(level.id) ?? false}
-                    className="size-4 accent-ink"
+                    className="size-4 accent-accent dark:accent-ink"
                   />
                   {level.name}
                 </label>
@@ -299,7 +299,7 @@ export function SchemeForm({
             type="checkbox"
             name="showPositions"
             defaultChecked={showPositions}
-            className="mt-1 size-4 accent-ink"
+            className="mt-1 size-4 accent-accent dark:accent-ink"
           />
           <span>
             Show class positions on report cards
@@ -659,7 +659,7 @@ export function ElectiveTakersDialog({
                 name="studentIds"
                 value={s.id}
                 defaultChecked={s.takes}
-                className="size-4 accent-ink"
+                className="size-4 accent-accent dark:accent-ink"
               />
               {s.name}
             </label>

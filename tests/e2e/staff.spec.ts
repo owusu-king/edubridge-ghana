@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { SCHOOL, signIn, sidebarLabels } from "./helpers";
+import { isSchoolDay, SCHOOL, signIn, sidebarLabels } from "./helpers";
 
-/** The latest weekday on or before today, as YYYY-MM-DD (leave counts working days only). */
-function lastWeekday(): string {
+/** The latest working day on or before today, as YYYY-MM-DD (leave counts working days only). */
+function lastWorkingDay(): string {
   const d = new Date();
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  while (!isSchoolDay(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
 
@@ -12,12 +12,14 @@ test("the head teacher keeps a staff record, records leave, and sees it on staff
   page,
 }) => {
   const name = `Efua ${Date.now().toString(36)}`;
-  const day = lastWeekday();
+  const day = lastWorkingDay();
   await signIn(page, "head@example.test", `${SCHOOL.path}/staff/settings`);
 
-  // Leave types: the suggested Ghana ones (adding them again changes nothing).
+  // Leave types: the suggested Ghana ones (offered until they are added, so not on a second run).
   await page.goto(`${SCHOOL.path}/staff/settings`);
-  await page.getByRole("button", { name: "Add suggested types" }).click();
+  await expect(page.getByRole("heading", { name: "Staff", exact: true })).toBeVisible();
+  const suggested = page.getByRole("button", { name: "Add suggested types" });
+  if (await suggested.isVisible()) await suggested.click();
   await expect(page.getByRole("cell", { name: "Sick leave", exact: true })).toBeVisible();
 
   // A staff member without an EduBridge account (a cook, say).
@@ -27,6 +29,7 @@ test("the head teacher keeps a staff record, records leave, and sees it on staff
   await add.getByLabel("First name").fill(name);
   await add.getByLabel("Surname").fill("Asante");
   await add.getByLabel("Employment").selectOption("casual");
+  await add.getByLabel("Started").fill(day);
   await add.getByRole("button", { name: "Add staff member" }).click();
   await expect(page.getByRole("heading", { name: `${name} Asante` })).toBeVisible();
   await expect(page.getByText(/^S\d{4}/)).toBeVisible();

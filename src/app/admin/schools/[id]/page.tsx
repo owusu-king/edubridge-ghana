@@ -356,7 +356,7 @@ export default async function SchoolAdminPage({
         <>
           <Section
             title="Next invoice"
-            description="Issued automatically on census day. Issue it now to send it sooner, or if automatic invoices are off."
+            description="Issued automatically on census day."
             aside={
               (quote.status === "ready" || quote.status === "waiting") && (
                 <ActionButton

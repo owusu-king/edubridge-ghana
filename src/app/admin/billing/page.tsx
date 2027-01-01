@@ -223,7 +223,7 @@ export default async function BillingPage({
         <SettingRows>
           <SettingRow
             title="Automatic invoices"
-            description="Priced per term by school size. The census-day student count prices the term, year or month."
+            help="Priced per term by school size. The census-day student count prices the term, year or month."
           >
             <InvoicingSettingsForm
               action={updateInvoicingSettingsAction}

@@ -42,7 +42,7 @@ export function GuardianList({
       {guardians.length === 0 ? (
         <p className="text-base text-ink-3">No guardian yet. Add one to reach the family.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {guardians.map((g) => (
             <li key={g.guardianId} className="flex items-start justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0 space-y-1">

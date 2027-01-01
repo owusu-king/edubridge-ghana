@@ -5,35 +5,43 @@
  * The default Tailwind palette is removed so only these semantic colours can be used.
  * Each colour holds its light and dark value: light-dark() picks one from the page's colour scheme, which
  * follows the system unless the person chose Light or Dark (the `theme` cookie sets data-theme on <html>).
- * Light is clean white with neutral greys (2026-12-28, the founder's choice after Makola): pages, sidebar and top bar are
- * white, separated by hairlines; grey only marks what is chosen, hovered or filled in. Navy is for actions; green,
- * amber and red only ever say how something stands.
- * All text/background pairs meet WCAG 2.2 AA in both themes (ink-3 on subtle is 5.6:1 light and dark).
+ * Light is "Strata" (2026-12-31, the founder's choice of four): three layers, each lighter than the one beside or under it. The
+ * sidebar is a cool grey `frame`, the `page` a pale sheet beside it, and the page's bar and cards are white, with a hairline
+ * and, under cards, a soft shadow. Navy is for actions; green, amber and red only ever say how something stands.
+ * All text/background pairs meet WCAG 2.2 AA in both themes (the lowest, ink-3 on the frame, is 5.3:1 in light).
  * `white` is the colour of text and marks on filled colours (accent, critical, positive, ink). In the dark
  * theme those fills become light, so it turns deep. Use `#fff` literally only where white must stay white.
- * Dark is neutral charcoal, each surface one step lighter than the one beneath it, with white text and light blue links
- * (2026-12-28, the founder's choice after Microsoft's sign-in page).
+ * Dark is neutral charcoal: page, bar and cards share one surface divided by hairlines, the sidebar is a shade darker, what floats above them is a step
+ * lighter, with white text and light blue links (2026-12-28, the founder's choice after Microsoft's sign-in page). The
+ * shadows and fills that build the light layers are transparent there.
  */
 @theme {
   --color-*: initial;
   --color-white: light-dark(#ffffff, #141414);
   --color-transparent: transparent;
 
-  --color-canvas: light-dark(#f7f7f7, #141414);
+  --color-canvas: light-dark(#f9fafb, #141414);
+  /* The sidebar, what is hovered on it, and the lines in it. */
+  --color-frame: light-dark(#eef0f3, #181818);
+  --color-frame-hover: light-dark(#e3e6eb, #2b2b2b);
+  --color-frame-line: light-dark(#dce0e6, #303030);
+  /* What cards lie on, and a table's heading row. */
+  --color-page: light-dark(#f9fafb, #1f1f1f);
+  --color-band: light-dark(#f7f8fa, transparent);
   --color-surface: light-dark(#ffffff, #1f1f1f);
   /* Menus, dialogs and search results: one step nearer than the page. */
   --color-raised: light-dark(#ffffff, #292929);
-  --color-subtle: light-dark(#f1f1f1, #333333);
-  --color-line: light-dark(#e4e4e4, #3a3a3a);
-  --color-line-strong: light-dark(#d6d6d6, #5c5c5c);
+  --color-subtle: light-dark(#f0f2f5, #333333);
+  --color-line: light-dark(#e2e5ea, #3a3a3a);
+  --color-line-strong: light-dark(#cdd2da, #5c5c5c);
 
-  --color-ink: light-dark(#191919, #ffffff);
-  --color-ink-2: light-dark(#494949, #d6d6d6);
-  --color-ink-3: light-dark(#606060, #adadad);
+  --color-ink: light-dark(#13171e, #ffffff);
+  --color-ink-2: light-dark(#3f4753, #d6d6d6);
+  --color-ink-3: light-dark(#5b6370, #adadad);
 
   --color-accent: light-dark(#24467a, #6cabf5);
   --color-accent-hover: light-dark(#1b375f, #96c6fa);
-  --color-accent-soft: light-dark(#ebf0f8, #1b2f49);
+  --color-accent-soft: light-dark(#e8edf6, #1b2f49);
 
   /*
    * What a main button is filled with, always under white words. In light it is the accent; in dark the accent is a
@@ -44,13 +52,13 @@
   --color-on-action: #ffffff;
 
   /* What lies over the page while search or a dialog is open. */
-  --color-overlay: light-dark(rgb(25 25 25 / 0.33), rgb(0 0 0 / 0.6));
+  --color-overlay: light-dark(rgb(19 23 30 / 0.36), rgb(0 0 0 / 0.6));
 
   /* The scene behind the sign-in card (auth-frame.tsx), from far to near. */
-  --color-scene: light-dark(#eef2f8, #0f141b);
-  --color-scene-far: light-dark(#e4ebf4, #141c27);
-  --color-scene-mid: light-dark(#d6e0ee, #1a2533);
-  --color-scene-near: light-dark(#c8d5e8, #213043);
+  --color-scene: light-dark(#eef0f3, #0f141b);
+  --color-scene-far: light-dark(#e5e9ef, #141c27);
+  --color-scene-mid: light-dark(#d8dee8, #1a2533);
+  --color-scene-near: light-dark(#c9d2df, #213043);
 
   /*
    * What charts are drawn in: one blue of their own, light enough to read as a colour (navy reads as grey in a thin column).
@@ -59,11 +67,11 @@
   --color-series: light-dark(#2b6cb8, #4f93e0);
 
   --color-positive: light-dark(#006b25, #6fcf87);
-  --color-positive-soft: light-dark(#e6f4ea, #15331f);
+  --color-positive-soft: light-dark(#e5f3ea, #15331f);
   --color-caution: light-dark(#9c3d06, #f5b567);
-  --color-caution-soft: light-dark(#fdf2e1, #3d2a12);
+  --color-caution-soft: light-dark(#fcf0e0, #3d2a12);
   --color-critical: light-dark(#b42318, #f58f8a);
-  --color-critical-soft: light-dark(#fdecec, #452022);
+  --color-critical-soft: light-dark(#fcebea, #452022);
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-source-serif), ui-serif, Georgia, serif;
@@ -94,16 +102,28 @@
 
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
+  --radius-lg: 0.625rem;
 
   --shadow-raised: 0 1px 2px light-dark(rgb(25 25 25 / 0.05), rgb(0 0 0 / 0.3));
+  /* The light theme's layers (transparent in dark): a card on the page, the chosen row or switch
+     lifted off its track, and the slight edge of a button. */
+  --shadow-card:
+    0 1px 2px light-dark(rgb(19 23 30 / 0.05), transparent),
+    0 6px 16px -8px light-dark(rgb(19 23 30 / 0.1), transparent);
+  --shadow-tab:
+    0 0 0 1px light-dark(rgb(19 23 30 / 0.06), transparent),
+    0 1px 3px light-dark(rgb(19 23 30 / 0.09), transparent);
+  --shadow-button: 0 1px 2px light-dark(rgb(19 23 30 / 0.06), transparent);
+  --shadow-action:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.14), transparent),
+    0 1px 2px light-dark(rgb(19 23 30 / 0.24), transparent);
   /* Search results: a wide, soft lift off a dimmed page. */
   --shadow-popover:
-    0 14px 36px light-dark(rgb(25 25 25 / 0.14), rgb(0 0 0 / 0.5)),
-    0 2px 6px light-dark(rgb(25 25 25 / 0.06), rgb(0 0 0 / 0.3));
+    0 14px 36px light-dark(rgb(19 23 30 / 0.18), rgb(0 0 0 / 0.5)),
+    0 2px 6px light-dark(rgb(19 23 30 / 0.07), rgb(0 0 0 / 0.3));
   --shadow-overlay:
-    0 1px 2px light-dark(rgb(25 25 25 / 0.05), rgb(0 0 0 / 0.3)),
-    0 12px 32px -8px light-dark(rgb(25 25 25 / 0.14), rgb(0 0 0 / 0.55));
+    0 1px 2px light-dark(rgb(19 23 30 / 0.05), rgb(0 0 0 / 0.3)),
+    0 12px 32px -8px light-dark(rgb(19 23 30 / 0.22), rgb(0 0 0 / 0.55));
 
   /* Motion: quick and settled. 90ms for hover and press, 160ms for menus, 240ms for dialogs and panels. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -119,8 +139,6 @@
   --animate-drawer-in: drawer-in 240ms var(--ease-out);
   --animate-drawer-out: drawer-out 160ms var(--ease-out);
   /* The sidebar's list: a section comes in from the right, the full menu back in from the left. */
-  --animate-nav-in: nav-in 180ms var(--ease-out);
-  --animate-nav-back: nav-back 180ms var(--ease-out);
 
   /* Leave's sidebar icon: the plane takes off to the top right and glides back in. Played once on hover. */
   --animate-icon-fly: icon-fly 620ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -189,18 +207,6 @@
   @keyframes drawer-in {
     from {
       transform: translateX(-100%);
-    }
-  }
-  @keyframes nav-in {
-    from {
-      opacity: 0;
-      transform: translateX(16px);
-    }
-  }
-  @keyframes nav-back {
-    from {
-      opacity: 0;
-      transform: translateX(-16px);
     }
   }
   @keyframes drawer-out {
@@ -659,6 +665,15 @@ body:has([data-page-bar]) .search-dock {
   margin-bottom: -1.25rem;
   border-bottom-width: 0;
   border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+/* A card inside a section lies flat: only the section is lifted off the page. Nothing is lifted on paper. */
+.section-body .shadow-card {
+  box-shadow: none;
+}
+@media print {
+  .shadow-card {
+    box-shadow: none;
+  }
 }
 /* Two such pieces in a row (figures over their table) share one line. */
 .section-body

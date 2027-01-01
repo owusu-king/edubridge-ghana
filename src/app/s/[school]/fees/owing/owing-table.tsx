@@ -118,7 +118,7 @@ export function OwingTable({
                 <TH className="w-10">
                   <input
                     type="checkbox"
-                    className="block size-4 accent-ink"
+                    className="block size-4 accent-accent dark:accent-ink"
                     aria-label="Select all"
                     title="Select all"
                     checked={allSelected}
@@ -149,7 +149,7 @@ export function OwingTable({
                   <TD>
                     <input
                       type="checkbox"
-                      className="size-4 accent-ink"
+                      className="size-4 accent-accent dark:accent-ink"
                       aria-label={r.phone ? `Select ${r.name}` : `${r.name} has no guardian phone number`}
                       title={r.phone ? undefined : "No guardian phone number"}
                       disabled={!r.phone}

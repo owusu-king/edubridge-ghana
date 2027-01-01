@@ -54,12 +54,12 @@ export function ReportCardView({ card }: { card: ReportCardSnapshot }) {
         ))}
       </dl>
 
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
         <table className="w-full border-collapse text-left text-base">
           <caption className="sr-only">
             {info.title}, {card.term.name} {card.term.yearName}
           </caption>
-          <thead className="border-b border-line">
+          <thead className="border-b border-line bg-band">
             <tr>
               <th scope="col" className={cn(th, "px-4 pl-5")}>
                 Subject

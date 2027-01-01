@@ -186,7 +186,7 @@ export function TripScreen({
         // A list, not a table: this is used on a phone, on a moving bus.
         <ul
           aria-label="Children on this trip"
-          className="divide-y divide-line rounded-lg border border-line bg-surface"
+          className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card"
         >
           {trip.riders.map((r) => (
             <li key={r.studentId ?? r.markId} className="flex items-center gap-3 px-3 py-3 sm:px-5">

@@ -24,6 +24,7 @@ import { getScoreSheet, saveScores } from "../../src/server/assessment/scores";
 import { setupDefaultSubjects } from "../../src/server/assessment/setup";
 import { syncRegister } from "../../src/server/attendance/registers";
 import { hashPassword } from "../../src/server/auth/password";
+import { withDemoClock, type DemoClock } from "./clock";
 import { generateDemoFinance } from "./finance";
 import { addDemoVisitor } from "./visitor";
 import type { Role } from "../../src/server/authz/permissions";
@@ -60,6 +61,7 @@ import {
   importStudents,
   type FieldKey,
 } from "../../src/server/imports/students";
+import { saveSchoolContacts } from "../../src/server/tenancy/preferences";
 import { resolveTenantContext } from "../../src/server/tenancy/service";
 import { addDays, isWeekend, type AttendanceStatus } from "../../src/lib/attendance";
 import { todayIn } from "../../src/lib/format";
@@ -120,31 +122,93 @@ export interface DemoSummary {
 }
 
 const TIME_ZONE = "Africa/Accra";
-/** Public holidays that fall in term (month-day): no registers or payments on these days. */
 /** Ghana's public holidays from 2020 to 2040: no registers or payments on these days. */
 const HOLIDAYS = new Set(ghanaPublicHolidays("2020-01-01", "2040-12-31").map((h) => h.date));
 const isSchoolDay = (date: string) => !isWeekend(date) && !HOLIDAYS.has(date);
 
-/** A Ghanaian three-term school year starting in September of `y`. */
-export function demoYear(y: number) {
-  return {
-    name: `${y}/${y + 1}`,
-    terms: [
-      { name: "Term 1", startsOn: `${y}-09-08`, endsOn: `${y}-12-18` },
-      { name: "Term 2", startsOn: `${y + 1}-01-12`, endsOn: `${y + 1}-04-09` },
-      { name: "Term 3", startsOn: `${y + 1}-05-04`, endsOn: `${y + 1}-07-24` },
-    ],
-  };
+/** The usual start, length and number of weeks of a Ghanaian term, by its place in the year. */
+const USUAL_TERMS = [
+  { name: "Term 1", start: "09-08", days: 102 },
+  { name: "Term 2", start: "01-12", days: 88 },
+  { name: "Term 3", start: "05-04", days: 82 },
+] as const;
+const DAY_MS = 86_400_000;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+/** The Monday of a date's week, and its Friday. */
+const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+const fridayOf = (date: string) => addDays(mondayOf(date), 4);
+
+interface DemoYear {
+  name: string;
+  terms: { name: string; startsOn: string; endsOn: string }[];
 }
 
-/** Ghanaian three-term year containing today; the current term is the latest one that has started. */
-export function demoCalendar(today: string) {
-  const make = demoYear;
-  const year = Number(today.slice(0, 4));
-  let calendar = make(Number(today.slice(5, 7)) >= 9 ? year : year - 1);
-  if (calendar.terms[0]!.startsOn > today) calendar = make(year - 1);
-  return { ...calendar, current: calendar.terms.filter((t) => t.startsOn <= today).length - 1 };
+/**
+ * The demo school's year and the one before it. Whatever the day, the school is well into a term: the current term
+ * began 6 to 12 weeks ago and runs at least 12 weeks more, so registers, marks and payments can be tried for three
+ * months after the demo is made, even in the holidays. Within that, terms keep Ghana's usual dates.
+ */
+export function demoCalendar(today: string): DemoYear & { current: number; before: DemoYear } {
+  const thisYear = Number(today.slice(0, 4));
+  // Nine usual terms in a row: three school years around today.
+  const usual = [thisYear - 2, thisYear - 1, thisYear].flatMap((y) =>
+    USUAL_TERMS.map((t, i) => {
+      const startsOn = `${i === 0 ? y : y + 1}-${t.start}`;
+      return { year: y, index: i, name: t.name, startsOn, endsOn: addDays(startsOn, t.days - 1) };
+    }),
+  );
+  const target = addDays(today, -63);
+  const at = usual.reduce(
+    (best, t, i) =>
+      Math.abs(daysBetween(t.startsOn, target)) < Math.abs(daysBetween(usual[best]!.startsOn, target))
+        ? i
+        : best,
+    0,
+  );
+  const later = (a: string, b: string) => (a > b ? a : b);
+  const earlier = (a: string, b: string) => (a < b ? a : b);
+  const current = usual[at]!;
+  current.startsOn = mondayOf(earlier(later(current.startsOn, addDays(today, -84)), addDays(today, -42)));
+  current.endsOn = fridayOf(later(current.endsOn, addDays(today, 90)));
+  // The terms around it keep their usual dates, or move to leave two weeks' holiday.
+  for (let i = at + 1; i < usual.length; i++) {
+    const t = usual[i]!;
+    const length = daysBetween(t.startsOn, t.endsOn);
+    t.startsOn = later(t.startsOn, addDays(mondayOf(usual[i - 1]!.endsOn), 21));
+    t.endsOn = addDays(t.startsOn, length);
+  }
+  for (let i = at - 1; i >= 0; i--) {
+    const t = usual[i]!;
+    // Last term ran a full 17 weeks, longer than this one has so far, so the fee forecast has weeks to go by.
+    const length = Math.max(daysBetween(t.startsOn, t.endsOn), i === at - 1 ? 116 : 0);
+    t.endsOn = earlier(t.endsOn, addDays(mondayOf(usual[i + 1]!.startsOn), -17));
+    t.startsOn = earlier(t.startsOn, mondayOf(addDays(t.endsOn, -length)));
+  }
+  const yearOf = (y: number): DemoYear => ({
+    name: `${y}/${y + 1}`,
+    terms: usual
+      .filter((t) => t.year === y)
+      .map(({ name, startsOn, endsOn }) => ({ name, startsOn, endsOn })),
+  });
+  return { ...yearOf(current.year), current: current.index, before: yearOf(current.year - 1) };
 }
+
+/** Pupils in each class: no two classes of a real school are the same size. Very small demos keep the number asked. */
+const CLASS_SIZES: Record<string, number> = {
+  "KG 1": 0.79,
+  "KG 2": 0.89,
+  "Basic 1": 1.11,
+  "Basic 2": 1.04,
+  "Basic 3": 1.18,
+  "Basic 4": 1,
+  "Basic 5": 1.07,
+  "Basic 6": 0.96,
+  "JHS 1": 1.21,
+  "JHS 2": 0.93,
+  "JHS 3": 0.86,
+};
+const classSize = (level: string, usual: number) =>
+  usual < 12 ? usual : Math.round(usual * (CLASS_SIZES[level] ?? 1));
 
 function schoolDays(from: string, to: string): string[] {
   const days: string[] = [];
@@ -190,13 +254,29 @@ export async function generateDemoSchool(
   dbs: { owner: Database; app: Database },
   options: DemoOptions,
 ): Promise<DemoSummary> {
+  const today = todayIn(TIME_ZONE);
+  return withDemoClock([dbs.owner, dbs.app], (clock) => build(dbs, options, today, clock));
+}
+
+async function build(
+  dbs: { owner: Database; app: Database },
+  options: DemoOptions,
+  today: string,
+  clock: DemoClock,
+): Promise<DemoSummary> {
   const { owner, app } = dbs;
   const log = options.log ?? (() => {});
   const rng = random(options.seed ?? 1);
   const levelNames = options.levels ?? DEFAULT_DEMO_LEVELS;
   const perClass = options.studentsPerClass ?? 28;
-  const today = todayIn(TIME_ZONE);
+  const calendar = demoCalendar(today);
+  const yesterday = addDays(today, -1);
   const featuredLevel = levelNames.includes("Basic 4") ? "Basic 4" : levelNames[0]!;
+
+  // The term before the current one: the school joined EduBridge three weeks before it began.
+  const lastTermDates =
+    calendar.current > 0 ? calendar.terms[calendar.current - 1]! : calendar.before.terms[2]!;
+  clock.at(addDays(lastTermDates.startsOn, -21), "09:00");
 
   // 1. The school and its staff accounts (owner role: the app never creates schools or users this way).
   const [existing] = await owner
@@ -285,7 +365,7 @@ export async function generateDemoSchool(
           tenantId,
           module: addOn,
           source: "addon",
-          startsOn: addDays(today, -120),
+          startsOn: addDays(lastTermDates.startsOn, -21),
           billingPeriod: price === null ? null : "termly",
           pricePesewas: price,
           priceUnit: price === null ? null : "flat",
@@ -308,17 +388,23 @@ export async function generateDemoSchool(
 
   // 2. Campus, calendar, levels and classes.
   const campus = await createCampus(app, proprietor, { name: "Main campus" });
-  const calendar = demoCalendar(today);
+  await saveSchoolContacts(app, proprietor, {
+    contactPhone: "0300000123",
+    contactEmail: `office@${domain}`,
+    contactWhatsapp: "",
+    officeHours: "Mon to Fri, 7:30 to 16:00",
+  });
   await createAcademicYear(app, proprietor, { name: calendar.name, terms: calendar.terms });
   const [year] = await listAcademicYears(app, proprietor);
   const term = year!.terms[calendar.current]!;
   await setCurrentTerm(app, proprietor, term.id);
-  // The year's public holidays on weekdays, as a school would add them from the suggestions.
+  // The year's public holidays on weekdays, as a school would add them from the suggestions; but none from today to
+  // the end of this term, so registers can be tried on any day the demo is opened.
   await addHolidays(
     app,
     proprietor,
     ghanaPublicHolidays(year!.startsOn, year!.endsOn)
-      .filter((h) => !isWeekend(h.date))
+      .filter((h) => !isWeekend(h.date) && (h.date < today || h.date > term.endsOn))
       .map((h) => ({ name: h.name, startsOn: h.date, endsOn: h.date })),
   );
   const stages = [...new Set(levelNames.map(stageOf))];
@@ -346,7 +432,7 @@ export async function generateDemoSchool(
   let previous: { id: string; startsOn: string; endsOn: string; sameYear: boolean };
   if (calendar.current > 0) previous = { ...year!.terms[calendar.current - 1]!, sameYear: true };
   else {
-    const before = demoYear(yearStart - 1);
+    const before = calendar.before;
     await createAcademicYear(app, proprietor, { name: before.name, terms: before.terms });
     const lastYear = (await listAcademicYears(app, proprietor)).find((y) => y.name === before.name)!;
     await addHolidays(
@@ -363,7 +449,7 @@ export async function generateDemoSchool(
   const families: { surname: string; guardian: string; phone: string; relationship: string }[] = [];
   const rows: string[][] = [];
   for (const level of levelNames) {
-    for (let i = 0; i < perClass; i++) {
+    for (let i = 0; i < classSize(level, perClass); i++) {
       const female = rng.chance(0.5);
       const family =
         families.length > 0 && rng.chance(0.12)
@@ -489,6 +575,7 @@ export async function generateDemoSchool(
       value: "50",
     });
   // Balances brought forward from before EduBridge, dated the day before last term began.
+  clock.at(addDays(previous.startsOn, -1), "10:00");
   const openingDay = addDays(previous.startsOn, -1);
   for (const s of roster) {
     if (rng.chance(0.15))
@@ -505,10 +592,18 @@ export async function generateDemoSchool(
     usedReferences.add(reference);
     return reference;
   };
+  const receiptsOn = new Map<string, number>();
   const pickMethod = (): PaymentMethod =>
     rng.chance(0.45) ? "mobile_money" : rng.chance(0.73) ? "cash" : "bank_deposit";
   const takePayment = (studentId: string, pesewas: number, paidOn: string, payer: string) => {
     const method = pickMethod();
+    receiptsOn.set(paidOn, (receiptsOn.get(paidOn) ?? 0) + 1);
+    // Through the office's day, in the order they were paid.
+    const minutes = Math.min(receiptsOn.get(paidOn)! * 9 - rng.int(0, 5), 8 * 60);
+    clock.at(
+      paidOn,
+      `${String(8 + Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`,
+    );
     return recordPayment(app, bursar, {
       studentId,
       amount: pesewasToInput(pesewas),
@@ -544,6 +639,7 @@ export async function generateDemoSchool(
     );
 
   // Last term: billed, and mostly paid over the term (most families early), the rest carried forward.
+  clock.at(previous.startsOn, "07:30");
   await billTerm(app, bursar, previous.id);
   const lastTermOwed = await balances();
   const lastTermDays = schoolDays(previous.startsOn, previous.endsOn);
@@ -583,13 +679,14 @@ export async function generateDemoSchool(
   await owner.execute(sql`analyze ledger_entries, payments`);
   log(`Last term billed and ${lastTermPayments} payments taken.`);
 
+  clock.at(term.startsOn, "07:30");
   await billTerm(app, bursar, term.id);
   const owed = await balances();
   await owner.execute(sql`analyze ledger_entries`);
   log("Fees set and the term billed.");
 
   // 5. Payments and reminders over the term so far, in date order.
-  const periodEnd = term.endsOn < today ? term.endsOn : today;
+  const periodEnd = yesterday;
   const payDays = schoolDays(term.startsOn, periodEnd);
   const at = (share: number) => payDays[Math.min(payDays.length - 1, Math.floor(payDays.length * share))]!;
   const reminderDays = payDays.length >= 15 ? [at(0.4), at(0.75)] : payDays.length >= 6 ? [at(0.5)] : [];
@@ -636,10 +733,13 @@ export async function generateDemoSchool(
       if (balance > 0 && s.phone) reminders.push({ studentId: s.id, sentOn: day, balance });
     }
   }
-  if (reminders.length)
+  for (const day of reminderDays) {
+    const sent = reminders.filter((r) => r.sentOn === day);
+    if (sent.length === 0) continue;
+    clock.at(day, "09:05");
     await asTenant(owner, tenantId, (tx) =>
       tx.insert(feeReminders).values(
-        reminders.map((r) => ({
+        sent.map((r) => ({
           tenantId,
           studentId: r.studentId,
           guardianId: phoneOf.get(r.studentId)!.guardianId,
@@ -651,6 +751,7 @@ export async function generateDemoSchool(
         })),
       ),
     );
+  }
 
   for (const p of planned) await takePayment(p.studentId, p.amount, p.paidOn, p.payer);
   // A few families who still owe the most agree instalment plans, starting next week.
@@ -661,6 +762,7 @@ export async function generateDemoSchool(
     .filter((s) => s.left >= 50_000)
     .sort((a, b) => b.left - a.left)
     .slice(0, 4);
+  clock.at(yesterday, "15:10");
   for (const s of biggest)
     await createPaymentPlan(app, bursar, s.id, {
       total: pesewasToInput(s.left),
@@ -672,10 +774,7 @@ export async function generateDemoSchool(
   log(`${planned.length} payments, ${reminders.length} reminders, ${biggest.length} payment plans.`);
 
   // 6. Daily registers up to yesterday (today's is left for trying it out).
-  const registerDays = schoolDays(
-    term.startsOn,
-    term.endsOn < addDays(today, -1) ? term.endsOn : addDays(today, -1),
-  );
+  const registerDays = schoolDays(term.startsOn, yesterday);
   const attendance = new Map(
     roster.map((s) => [
       s.id,
@@ -686,6 +785,8 @@ export async function generateDemoSchool(
           : rng.int(94, 100) / 100,
     ]),
   );
+  const takerOf = new Map<string, Awaited<ReturnType<typeof ctxOf>>>();
+  for (const t of teacherPeople) takerOf.set(classIds.get(t.level)!, await ctxOf(t.userId));
   let registers = 0;
   const takeRegisters = async (
     days: string[],
@@ -696,7 +797,8 @@ export async function generateDemoSchool(
       const pupils = roster.filter((s) => classOf(s) === classId);
       if (pupils.length === 0) continue;
       for (const date of days) {
-        await syncRegister(app, head, {
+        clock.at(date, `07:${rng.int(35, 58)}`);
+        await syncRegister(app, takerOf.get(classId)!, {
           classId,
           date,
           source: "online",
@@ -737,6 +839,7 @@ export async function generateDemoSchool(
   );
 
   // 7. Subjects and marks: class scores everywhere, exams in a few classes, one class published.
+  clock.at(addDays(previous.startsOn, -14), "10:00");
   await setupDefaultSubjects(app, proprietor);
   const examLevels = new Set([featuredLevel, ...levelNames.filter((l) => ["Basic 6", "JHS 2"].includes(l))]);
   const ability = new Map(roster.map((s) => [s.id, Math.min(97, Math.max(28, rng.normal(63, 13)))]));
@@ -744,6 +847,9 @@ export async function generateDemoSchool(
   // A few students did clearly better last term, so the early-warning "average down" rule has real cases.
   const slipped = new Set(roster.filter(() => rng.chance(0.05)).map((s) => s.id));
   const enterMarks = async (termId: string, lastTerm: boolean) => {
+    const markDays = lastTerm
+      ? schoolDays(addDays(previous.endsOn, -20), previous.endsOn)
+      : schoolDays(addDays(today, -21), yesterday);
     for (const [level, classId] of classIds) {
       const levelId = levelRows.find((l) => l.name === level)!.id;
       const subjectIds = await asTenant(owner, tenantId, async (tx) =>
@@ -758,12 +864,15 @@ export async function generateDemoSchool(
       for (const subjectId of subjectIds) {
         const sheet = (await getScoreSheet(app, proprietor, termId, classId, subjectId))!;
         if (sheet.students.length === 0) continue;
+        // Some subjects are ahead of others, as in any staff room.
+        const exam = lastTerm || examLevels.has(level) || rng.chance(0.55);
+        clock.at(rng.pick(markDays), `${rng.int(12, 16)}:${rng.int(10, 59)}`);
         const cells = sheet.students.flatMap((s) => {
           const base = ability.get(s.id)! + (lastTerm && slipped.has(s.id) ? 15 : 0);
           const mark = Math.min(99, Math.max(10, base + rng.normal(0, 9)));
           if (!lastTerm) totals.set(s.id, (totals.get(s.id) ?? []).concat(mark));
           return sheet.components
-            .filter((c) => lastTerm || c.key !== "exam" || examLevels.has(level))
+            .filter((c) => c.key !== "exam" || exam)
             .map((c) => ({
               studentId: s.id,
               key: c.key,
@@ -779,8 +888,14 @@ export async function generateDemoSchool(
   };
   // Last term is complete: every class sat its exams.
   await enterMarks(previous.id, true);
+  // Last term's report cards went home, so this term has something to be compared with.
+  clock.at(previous.endsOn, "14:00");
+  for (const classId of classIds.values())
+    if ([...previousClassOf.values()].includes(classId))
+      await publishReportCards(app, head, previous.id, classId);
   await enterMarks(term.id, false);
   const featuredClass = classIds.get(featuredLevel)!;
+  clock.at(addDays(today, -4), "11:00");
   for (const s of roster.filter((r) => r.classId === featuredClass)) {
     const marks = totals.get(s.id) ?? [];
     const average = marks.reduce((a, b) => a + b, 0) / Math.max(1, marks.length);
@@ -805,6 +920,7 @@ export async function generateDemoSchool(
     tenantId,
     rng,
     today,
+    clock,
     isSchoolDay,
     term,
     campusId: campus.id,
@@ -840,6 +956,7 @@ export async function generateDemoSchool(
     bursar: await ctxOf(bursarPerson.userId),
     rng,
     today,
+    clock,
     termStart: term.startsOn,
     log,
   });

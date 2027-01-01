@@ -139,10 +139,8 @@ export interface EarlyWarning {
   canReview: boolean;
 }
 
-const list = (dates: string[]) => {
-  const shown = dates.map((d) => formatCalendarDate(d));
-  return shown.length <= 2 ? shown.join(" and ") : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
-};
+/** The subjects furthest below the mark; the rest are counted (all are on the report card). */
+const SUBJECTS_SHOWN = 3;
 
 async function compute(tx: Transaction, ctx: TenantContext): Promise<EarlyWarning> {
   const today = todayIn(ctx.tenant.timezone);
@@ -209,13 +207,13 @@ async function compute(tx: Transaction, ctx: TenantContext): Promise<EarlyWarnin
           student,
           raisedOn: low.raisedOn,
           evidence: [
-            `Attended ${low.attended} of ${low.open} registers (${low.rate}%) from ${formatCalendarDate(low.from)} to ${formatCalendarDate(low.to)}, below the school's ${settings.attendancePercent}%.`,
+            `${low.rate}%: ${low.attended} of ${low.open} registers since ${formatCalendarDate(low.from)}`,
             [
               low.absent ? `${low.absent} absent` : null,
-              low.excused ? `${low.excused} absent with permission` : null,
+              low.excused ? `${low.excused} with permission` : null,
             ]
               .filter(Boolean)
-              .join(", ") + ".",
+              .join(", "),
           ],
         });
     }
@@ -228,7 +226,7 @@ async function compute(tx: Transaction, ctx: TenantContext): Promise<EarlyWarnin
           student,
           raisedOn: run.raisedOn,
           evidence: [
-            `Absent without a reason on ${run.dates.length} registers in a row: ${list(run.dates)}.`,
+            `${run.dates.length} registers without a reason, ${formatCalendarDate(run.dates[0]!)} to ${formatCalendarDate(run.dates.at(-1)!)}`,
           ],
         });
     }
@@ -248,24 +246,28 @@ async function compute(tx: Transaction, ctx: TenantContext): Promise<EarlyWarnin
           student,
           raisedOn: latest.published_on,
           evidence: [
-            `Report-card average ${Number(latest.average).toFixed(1)} this term, down ${Math.abs(change).toFixed(1)} from ${Number(before.average).toFixed(1)} in ${before.term_label}.`,
+            `${Number(latest.average).toFixed(1)}, down ${Math.abs(change).toFixed(1)} from ${Number(before.average).toFixed(1)} in ${before.term_label}`,
           ],
         });
     }
     if (settings.subjectsOn && latest) {
       const below = subjectsBelow(latest.subjects ?? [], settings.passMark, settings.subjectsCount);
-      if (below)
+      if (below) {
+        const lowest = [...below].sort((a, b) => (a.total ?? 0) - (b.total ?? 0));
+        const more = lowest.length - SUBJECTS_SHOWN;
         found.push({
           key: `subjects_below:${student.id}:${term.id}`,
           rule: "subjects_below",
           student,
           raisedOn: latest.published_on,
           evidence: [
-            `Below ${settings.passMark} in ${below.length} subjects on this term's report card: ${below
-              .map((s) => `${s.name} (${s.total})`)
-              .join(", ")}.`,
+            lowest
+              .slice(0, SUBJECTS_SHOWN)
+              .map((s) => `${s.name} ${s.total}`)
+              .join(", ") + (more > 0 ? ` and ${more} more` : ""),
           ],
         });
+      }
     }
   }
 

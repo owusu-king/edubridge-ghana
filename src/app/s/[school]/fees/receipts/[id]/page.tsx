@@ -109,7 +109,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
 
       <article
         aria-labelledby="receipt-title"
-        className="rounded-lg border border-line bg-surface p-6 shadow-raised sm:p-8 print:border-0 print:p-0 print:shadow-none"
+        className="rounded-lg border border-line bg-surface p-6 shadow-card sm:p-8 print:border-0 print:p-0 print:shadow-none"
       >
         <header className="space-y-1 border-b border-line pb-5">
           <p className="text-md font-semibold text-ink">{ctx.tenant.name}</p>
@@ -156,11 +156,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ school
       </article>
 
       {(evidence.length > 0 || canAttach) && (
-        <Section
-          title="Evidence"
-          description="Bank slip, cheque or Mobile Money screenshot. Downloads are recorded."
-          className="print:hidden"
-        >
+        <Section title="Evidence" description="Downloads are recorded." className="print:hidden">
           {evidence.length > 0 && (
             <ul className="divide-y divide-line border-y border-line text-sm">
               {evidence.map((f) => (

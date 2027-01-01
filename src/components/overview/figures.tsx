@@ -34,7 +34,7 @@ export function Figures({ items, className }: { items: FigureItem[]; className?:
     <dl
       className={cn(
         // The hairlines are the panel showing between its cells, so they are right however the cells wrap.
-        "panel grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line",
+        "panel grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line shadow-card",
         items.length === 1 && "lg:grid-cols-1",
         items.length === 3 && "lg:grid-cols-3",
         items.length >= 4 && "lg:grid-cols-4",

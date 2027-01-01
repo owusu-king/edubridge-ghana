@@ -21,7 +21,7 @@ export default async function DataExportPage({ params }: { params: Promise<{ sch
   return (
     <Section
       title="Data export"
-      description="CSV files for Excel or Google Sheets, covering the whole school and every term. Downloads are recorded."
+      description="CSV files for the whole school and every term. Downloads are recorded."
     >
       {ctx.campusIds !== null ? (
         <Alert tone="info">Exports need access to every campus. Ask a colleague who has it.</Alert>

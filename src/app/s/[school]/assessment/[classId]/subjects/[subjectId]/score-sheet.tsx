@@ -279,14 +279,14 @@ function Grid({ components, bands, students, subjectName }: SheetProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
       <table className="w-full border-collapse text-left text-base">
         <caption className="sr-only">{subjectName} scores</caption>
-        <thead className="border-b border-line">
+        <thead className="border-b border-line bg-band">
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-1 h-9 bg-surface px-4 py-2 pl-5 text-sm font-medium text-ink-3"
+              className="sticky left-0 z-1 h-9 bg-band px-4 py-2 pl-5 text-sm font-medium text-ink-3 dark:bg-surface"
             >
               Student
             </th>

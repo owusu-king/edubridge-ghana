@@ -99,9 +99,7 @@ export default async function TeachingPage({ params }: { params: Promise<{ schoo
         <Section
           title="Subject teachers"
           description={
-            overview.model === "subject"
-              ? "One teacher per subject in each class."
-              : "Not used while class teachers enter all marks."
+            overview.model === "subject" ? undefined : "Not used while class teachers enter all marks."
           }
         >
           {groups.size === 0 ? (

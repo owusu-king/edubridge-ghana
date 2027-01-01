@@ -208,7 +208,7 @@ export function ImportRecordDialog({ action, classes }: { action: Action; classe
     <FormDialog
       trigger="Import record"
       title="Import a learner record"
-      description="Creates a new student from another school's record. Signed records are verified, unsigned ones kept as unverified, and changed files refused."
+      description="Creates a new student. Unsigned records are kept as unverified; changed files are refused."
       submitLabel="Import"
       action={action}
     >

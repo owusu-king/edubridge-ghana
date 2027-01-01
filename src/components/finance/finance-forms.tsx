@@ -480,7 +480,7 @@ export function DepositForm({
                 <input
                   type="checkbox"
                   aria-label="Choose every receipt shown"
-                  className="size-4 accent-ink"
+                  className="size-4 accent-accent dark:accent-ink"
                   checked={visible.length > 0 && visible.every((r) => chosen.has(r.paymentId))}
                   onChange={(e) =>
                     setChosen((set) => {
@@ -511,7 +511,7 @@ export function DepositForm({
                     name="paymentId"
                     value={r.paymentId}
                     aria-label={`Receipt ${r.receiptNumber}`}
-                    className="size-4 accent-ink"
+                    className="size-4 accent-accent dark:accent-ink"
                     checked={chosen.has(r.paymentId)}
                     onChange={() => toggle(r.paymentId)}
                   />

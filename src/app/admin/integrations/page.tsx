@@ -137,10 +137,7 @@ export default async function IntegrationsPage({
                 </div>
               </SettingRow>
             )}
-            <SettingRow
-              title="AI limits"
-              description="Checked before every AI call. Set a school's own allowance on its page. People are told when a limit resets."
-            >
+            <SettingRow title="AI limits" description="Set a school's own allowance on its page.">
               <AiLimitsForm action={saveAiLimitsAction} limits={ai.config.limits} />
             </SettingRow>
           </SettingRows>

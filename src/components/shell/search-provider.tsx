@@ -66,7 +66,7 @@ export function SearchButton({ className }: { className?: string }) {
       title="Quick find (Ctrl+K)"
       onClick={toggle}
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-subtle hover:text-ink aria-expanded:bg-subtle aria-expanded:text-ink",
+        "grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-frame-hover hover:text-ink aria-expanded:bg-frame-hover aria-expanded:text-ink",
         className,
       )}
     >

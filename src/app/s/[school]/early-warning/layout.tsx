@@ -24,7 +24,7 @@ export default async function EarlyWarningLayout({
         <PageHeader
           title="Early warning"
           description="Never shown to families or students."
-          help="Students who may need support, from registers and report cards. A record is not a judgement: a teacher decides what it means."
+          help="Students who may need support, from registers and report cards. A teacher decides what it means."
         />
         <SubNav
           label="Early warning"

@@ -25,10 +25,10 @@ export function TimetableGrid({
 }) {
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface sm:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface shadow-card sm:block">
         <table className="w-full table-fixed border-collapse text-left text-base">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-line">
+          <thead className="border-b border-line bg-band">
             <tr>
               <th scope="col" className="h-9 w-36 px-4 pl-5 text-sm font-medium text-ink-3">
                 Period
@@ -69,7 +69,7 @@ export function TimetableGrid({
         {SCHOOL_WEEKDAYS.map((d) => (
           <section key={d} aria-label={WEEKDAY_NAMES[d]} className="space-y-2">
             <h3 className="text-base font-semibold text-ink">{WEEKDAY_NAMES[d]}</h3>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+            <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
               {periods
                 .filter((p) => p.kind === "lesson")
                 .map((p) => (

@@ -63,7 +63,7 @@ export default async function AnnouncementsPage({ params }: { params: Promise<{ 
         </PageBar>
       )}
       {scheduled.length > 0 && (
-        <Section title="Scheduled" description="Posted at the time shown, with notifications and SMS.">
+        <Section title="Scheduled">
           <ul aria-label="Scheduled announcements" className="divide-y divide-line border-y border-line">
             {scheduled.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-3">
@@ -97,7 +97,7 @@ export default async function AnnouncementsPage({ params }: { params: Promise<{ 
           action={scheduled.length ? undefined : dialog}
         />
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
           {list.map((a) => (
             <li key={a.id} className="space-y-1.5 px-5 py-4">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">

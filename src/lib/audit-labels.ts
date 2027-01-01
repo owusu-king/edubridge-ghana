@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "./format";
 import { formatMoney } from "./money";
 
 /** Human-readable descriptions of audit actions. Unknown actions fall back to the raw key. */
@@ -255,6 +256,7 @@ const LABELS: Record<string, string> = {
   "school.brand_colour_changed": "School colour changed",
   "school.logo_changed": "School logo changed",
   "school.logo_removed": "School logo removed",
+  "school.name_style_changed": "School name style changed",
   "sms_top_up.added": "SMS added to the plan",
   "staff.added": "Staff member added",
   "staff.details_updated": "Staff details changed",
@@ -286,14 +288,92 @@ const LABELS: Record<string, string> = {
   "transfer.declined": "Transfer declined",
   "transfer.cancelled": "Transfer cancelled",
   "transfer.started_by_family": "Transfer started by the family",
+  "staff.department_archived": "Staff department archived",
+  "staff.department_restored": "Staff department restored",
+  "staff.position_archived": "Staff position archived",
+  "staff.position_restored": "Staff position restored",
+  "staff.employment_changed": "Staff employment changed",
+  "staff.employment_left": "Staff member left",
+  "staff.employment_returned": "Staff member returned",
+  "student.suspended": "Student suspended",
+  "student.transferred": "Student transferred",
+  "subscription_invoice.paid": "EduBridge invoice paid",
+  "subscription_invoice.voided": "EduBridge invoice voided",
+  "expense.approved": "Expense approved",
+  "expense.rejected": "Expense rejected",
+  "fees.optional_item_added": "Optional fee added",
+  "fees.optional_item_removed": "Optional fee removed",
+  "finance_account.closed": "Finance account closed",
+  "finance_account.created": "Finance account added",
+  "finance_account.reopened": "Finance account reopened",
+  "finance_account.updated": "Finance account changed",
+  "guardian.announcements_sms_off": "Announcement SMS turned off for a guardian",
+  "guardian.announcements_sms_on": "Announcement SMS turned on for a guardian",
+  "leave.approved": "Leave approved",
+  "leave.declined": "Leave declined",
+  "leave.recorded": "Leave recorded",
+  "leave.requested": "Leave requested",
+  "leave.type_added": "Leave type added",
+  "leave.type_archived": "Leave type archived",
+  "leave.type_restored": "Leave type restored",
+  "leave.type_updated": "Leave type changed",
+  "payroll.component_archived": "Pay component archived",
+  "payroll.component_restored": "Pay component restored",
+  "payroll.prepared": "Payroll prepared",
+  "payroll.recalculated": "Payroll recalculated",
+  "plan_change.approved": "Plan change approved",
+  "plan_change.declined": "Plan change declined",
+  "refund.approved": "Refund approved",
+  "refund.rejected": "Refund rejected",
+  "school.admission_fees_changed": "Admission fees changed",
+  "school.admission_format_updated": "Admission number format changed",
+  "school.assistant_preferences_updated": "Assistant settings changed",
+  "school.curriculum_template_changed": "Curriculum template changed",
+  "school.discount_approval_updated": "Discount approval limits changed",
+  "school.lesson_attendance_changed": "Lesson registers setting changed",
+  "school.offline_receipts_updated": "Offline payments setting changed",
+  "school.online_applications_changed": "Online applications setting changed",
+  "school.report_card_style_changed": "Report card style changed",
+  "school.teaching_model_changed": "Teaching model changed",
+  "staff.attendance_corrected": "Staff attendance corrected",
+  "staff.attendance_marked": "Staff attendance marked",
+  "staff.department_added": "Staff department added",
+  "staff.member_linked": "Staff record linked to a member",
+  "staff.member_unlinked": "Staff record unlinked from a member",
+  "staff.position_added": "Staff position added",
+  "subject.made_core": "Subject made core",
+  "subject.made_elective": "Subject made elective",
+  "subscription_payment.failed": "EduBridge payment failed",
+  "subscription_payment.mismatch": "EduBridge payment amount did not match",
+  "timetable.period_added": "Timetable period added",
+  "timetable.period_changed": "Timetable period changed",
+  "transfer.consent_refused": "Transfer refused by the family",
+  "transfer.consented": "Transfer allowed by the family",
 };
 
 export function auditLabel(action: string): string {
   return LABELS[action] ?? action;
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const scalar = (v: unknown): string =>
-  Array.isArray(v) ? v.join(", ") || "none" : v === null || v === undefined ? "none" : String(v);
+  Array.isArray(v)
+    ? v.map(scalar).join(", ") || "none"
+    : v === null || v === undefined
+      ? "none"
+      : typeof v === "boolean"
+        ? v
+          ? "yes"
+          : "no"
+        : typeof v === "string" && ISO_DATE.test(v)
+          ? formatCalendarDate(v)
+          : /^[a-z]+(_[a-z]+)+$/.test(String(v))
+            ? String(v).replaceAll("_", " ")
+            : String(v);
+/** A field's name in words: "depositNumber" is "deposit number". */
+const fieldName = (key: string) =>
+  key.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
 
 /** One-line summary of an event's metadata, e.g. "name: Old → New". */
 /** `currency`: the school's, for amounts recorded in minor units (fields ending in "Pesewas"). */
@@ -302,22 +382,24 @@ export function auditSummary(metadata: Record<string, unknown>, currency = "GHS"
   const changes = (metadata.changes ?? null) as Record<string, { from: unknown; to: unknown }> | null;
   if (changes) {
     for (const [field, change] of Object.entries(changes))
-      parts.push(`${field}: ${scalar(change.from)} → ${scalar(change.to)}`);
+      parts.push(`${fieldName(field)}: ${scalar(change.from)} → ${scalar(change.to)}`);
   }
   for (const [key, value] of Object.entries(metadata)) {
-    if (key === "changes") continue;
+    // A record's internal id means nothing to a reader.
+    if (key === "changes" || (typeof value === "string" && UUID.test(value))) continue;
     if (value && typeof value === "object" && !Array.isArray(value) && "from" in value && "to" in value) {
       const change = value as { from: unknown; to: unknown };
       if (JSON.stringify(change.from) !== JSON.stringify(change.to))
-        parts.push(`${key}: ${scalar(change.from)} → ${scalar(change.to)}`);
+        parts.push(`${fieldName(key)}: ${scalar(change.from)} → ${scalar(change.to)}`);
     } else if (Array.isArray(value) && value.some((v) => v !== null && typeof v === "object")) {
       // Detailed records (e.g. each mark changed) are kept in full but summarised as a count.
-      parts.push(`${key}: ${value.length}`);
+      parts.push(`${fieldName(key)}: ${value.length}`);
     } else if (key.endsWith("Pesewas") && typeof value === "number") {
       // Money is stored in minor units; show it in the school's currency.
-      parts.push(`${key.slice(0, -"Pesewas".length)}: ${formatMoney(value, currency)}`);
-    } else if (typeof value !== "object" || Array.isArray(value) || value === null) {
-      parts.push(`${key}: ${scalar(value)}`);
+      parts.push(`${fieldName(key.slice(0, -"Pesewas".length))}: ${formatMoney(value, currency)}`);
+    } else if (value !== null && value !== undefined && (typeof value !== "object" || Array.isArray(value))) {
+      // A detail left empty is not worth a word.
+      parts.push(`${fieldName(key)}: ${scalar(value)}`);
     }
   }
   return parts.join(" · ");

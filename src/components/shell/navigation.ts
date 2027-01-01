@@ -52,6 +52,8 @@ export interface SchoolOption {
   name: string;
   /** The school's logo, when it has one (TEN-04). */
   logoUrl?: string | null;
+  /** The words the school chose to set large in its name; null: worked out (lib/school-name.ts). */
+  nameLead?: string | null;
 }
 
 /** Which part of the product the shell is framing. Serializable, so it can cross to client components. */
@@ -372,7 +374,7 @@ export function currentLink(links: NavLink[], pathname: string): NavLink | undef
   return links.filter((l) => linkMatches(l, pathname)).sort((a, b) => depth(b) - depth(a))[0];
 }
 
-/** The icon of each section's row in the full menu. */
+/** The icon of each section's row. */
 export const SECTION_ICONS: Record<NavSection, LucideIcon> = {
   Academics: NotebookPen,
   Finance: Coins,
@@ -400,13 +402,28 @@ export function navGroups(links: NavLink[]): NavGroup[] {
 /** Up to this many links, the whole list fits a laptop screen and is shown at once, under its section names. */
 const FITS_AT_ONCE = 12;
 
+/** A section of a long sidebar: one row, with its pages unfolding under it. */
+export interface NavFold {
+  section: NavSection;
+  icon: LucideIcon;
+  links: NavLink[];
+}
+
 /**
- * The sections shown one at a time, each behind its own row (2026-12-29). None when the whole list fits at once; and a
- * section with a single page is not one of them, because its page stands in the full menu itself.
+ * The rows of a long list, in order: a link, or a section that unfolds. Empty when the whole list fits at once. A
+ * section with a single page does not unfold: its page is a row itself.
  */
-export function openingSections(links: NavLink[]): Set<NavSection> {
-  if (links.length <= FITS_AT_ONCE) return new Set();
-  return new Set(navGroups(links).flatMap((g) => (g.section && g.links.length > 1 ? [g.section] : [])));
+export function navRows(links: NavLink[]): (NavLink | NavFold)[] {
+  if (links.length <= FITS_AT_ONCE) return [];
+  return navGroups(links).flatMap((g): (NavLink | NavFold)[] =>
+    g.section && g.links.length > 1
+      ? [{ section: g.section, icon: SECTION_ICONS[g.section], links: g.links }]
+      : g.links,
+  );
+}
+
+export function isFold(row: NavLink | NavFold): row is NavFold {
+  return "links" in row;
 }
 
 /**

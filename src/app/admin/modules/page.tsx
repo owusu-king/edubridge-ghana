@@ -99,7 +99,7 @@ export default async function ModulesPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <PageHeader
         title="Modules"
-        description="A module in a plan reaches a school only once released to it. Unfinished modules are never available."
+        description="A module in a plan reaches a school only once released to it."
         actions={
           <SetPriceDialog
             action={setCatalogPriceAction}
@@ -193,10 +193,7 @@ export default async function ModulesPage({ searchParams }: { searchParams: Prom
 
       {view === "plans" && (
         <>
-          <Section
-            title="Plan prices"
-            description="By billing period and currency. Agreed prices are on each school's page."
-          >
+          <Section title="Plan prices" description="Agreed prices are on each school's page.">
             {activePresets.length === 0 ? (
               <p className="text-base text-ink-3">No plans yet. Add them under Plans.</p>
             ) : (

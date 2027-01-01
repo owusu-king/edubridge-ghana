@@ -175,10 +175,7 @@ export default async function TransportRoutePage({
         ))}
 
       {view === "fares" && (
-        <Section
-          title="Fares"
-          description="Per term. New fares apply to students not yet billed; others show as differences under Fees, Billing."
-        >
+        <Section title="Fares" description="Per term. New fares apply to students not yet billed.">
           <FaresForm
             action={setFaresAction.bind(null, slug, route.id)}
             currency={currency}

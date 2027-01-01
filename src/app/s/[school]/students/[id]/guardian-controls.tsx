@@ -33,7 +33,7 @@ export function AddGuardianDialog({ action }: { action: Action }) {
             <input
               type="checkbox"
               name="isPrimary"
-              className="size-4 accent-ink"
+              className="size-4 accent-accent dark:accent-ink"
               defaultChecked={state.values?.isPrimary === "on"}
             />
             Primary contact

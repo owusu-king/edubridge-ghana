@@ -12,9 +12,9 @@ test("the class teacher reviews an indicator, with a reason that is kept", async
   const esi = page
     .getByRole("listitem")
     .filter({ hasText: "Esi Quaye" })
-    .filter({ hasText: "Attendance below" });
-  await expect(esi).toContainText(/Attended \d+ of \d+ registers/);
-  await expect(esi).toContainText("absent with permission");
+    .filter({ hasText: "Low attendance" });
+  await expect(esi).toContainText(/\d+%: \d+ of \d+ registers since/);
+  await expect(esi).toContainText("with permission");
   await esi.getByRole("button", { name: /^Review/ }).click();
   const dialog = page.getByRole("dialog", { name: "Review this indicator" });
   await dialog.getByLabel("Reason").fill("Her mother called both days: Esi had malaria. Back and well.");

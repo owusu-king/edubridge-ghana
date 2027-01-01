@@ -189,10 +189,10 @@ export async function EventsCalendar({ ctx, month }: { ctx: TenantContext; month
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         <table className="w-full table-fixed border-collapse" aria-label={grid.label}>
           <thead>
-            <tr className="border-b border-line">
+            <tr className="border-b border-line bg-band">
               {WEEKDAYS.map((w) => (
                 <th
                   key={w}

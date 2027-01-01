@@ -125,15 +125,11 @@ describe("early-warning indicators (EWS-01)", () => {
     expect(ew.indicators).toHaveLength(4);
     const by = (rule: string) => ew.indicators.find((i) => i.rule === rule)!;
     // Five of eight attended; the window first fell below 85% with the first absence (5 of 6 = 83%).
-    expect(by("attendance_low").evidence[0]).toMatch(/^Attended 5 of 8 registers \(63%\)/);
+    expect(by("attendance_low").evidence[0]).toMatch(/^63%: 5 of 8 registers since /);
     expect(by("attendance_low").raisedOn).toBe(addDays(today, -3));
     expect(by("absent_in_a_row")).toMatchObject({ raisedOn: addDays(today, -1) });
-    expect(by("average_down").evidence[0]).toBe(
-      "Report-card average 55.0 this term, down 15.0 from 70.0 in Term 3, 2025/2026.",
-    );
-    expect(by("subjects_below").evidence[0]).toBe(
-      "Below 50 in 2 subjects on this term's report card: Mathematics (40), Integrated Science (45).",
-    );
+    expect(by("average_down").evidence[0]).toBe("55.0, down 15.0 from 70.0 in Term 3, 2025/2026");
+    expect(by("subjects_below").evidence[0]).toBe("Mathematics 40, Integrated Science 45");
     // Raised ten days ago and not reviewed: waiting for the Head teacher.
     expect(by("average_down").waiting).toBe(true);
     expect(by("absent_in_a_row").waiting).toBe(false);
@@ -172,9 +168,7 @@ describe("early-warning indicators (EWS-01)", () => {
       "average_down",
       "subjects_below",
     ]);
-    expect(ew.indicators.find((i) => i.rule === "subjects_below")!.evidence[0]).toMatch(
-      /Mathematics \(40\)\.$/,
-    );
+    expect(ew.indicators.find((i) => i.rule === "subjects_below")!.evidence[0]).toMatch(/^Mathematics 40$/);
     await expect(saveRules(conn.app, s.head, { ...DEFAULT_SETTINGS, passMark: 95 })).rejects.toMatchObject({
       code: "rules_invalid",
       message: "The pass mark must be at most 80.",

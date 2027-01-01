@@ -83,7 +83,7 @@ export function DeviceRegistrations() {
     <section
       aria-label="Registered offline on this device"
       aria-live="polite"
-      className="space-y-5 rounded-lg border border-line bg-surface px-4 py-4 sm:px-5"
+      className="space-y-5 rounded-lg border border-line bg-surface px-4 py-4 shadow-card sm:px-5"
     >
       {error && <Alert tone="critical">{error}</Alert>}
       {pending.length > 0 && (

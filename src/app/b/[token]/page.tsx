@@ -35,7 +35,7 @@ export default async function BalanceLinkPage({ params }: { params: Promise<{ to
                 {view.child.firstName}&apos;s school fees
               </h1>
             </div>
-            <section className="rounded-lg border border-line bg-surface px-5 py-5 shadow-raised">
+            <section className="rounded-lg border border-line bg-surface px-5 py-5 shadow-card">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-3">
                   <p className="text-sm text-ink-3">As of {formatCalendarDate(view.asOf)}</p>

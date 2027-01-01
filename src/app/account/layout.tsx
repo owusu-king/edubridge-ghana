@@ -66,8 +66,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
     );
   }
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="flex items-center border-b border-line bg-canvas px-5 py-3 sm:px-8">
+    <div className="flex min-h-dvh flex-col bg-page">
+      <header className="flex items-center border-b border-line bg-surface px-5 py-3 sm:px-8 dark:bg-canvas">
         <Wordmark />
       </header>
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-12">

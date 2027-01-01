@@ -2267,6 +2267,8 @@ export const schoolPreferences = pgTable(
     /** School identity (TEN-04): accent colour (#rrggbb, contrast-checked) and logo (a stored file). */
     brandColor: text("brand_color"),
     logoFileId: uuid("logo_file_id"),
+    /** The first words of the name, set large in the sidebar; null: worked out (src/lib/school-name.ts). */
+    nameLead: text("name_lead"),
     /** Admission numbers: optional prefix (e.g. "KR/") and how many digits. */
     admissionPrefix: text("admission_prefix"),
     admissionDigits: integer("admission_digits").notNull().default(4),
@@ -2300,6 +2302,7 @@ export const schoolPreferences = pgTable(
       "school_preferences_office_hours",
       sql`${t.officeHours} is null or char_length(${t.officeHours}) <= 120`,
     ),
+    check("school_preferences_name_lead", sql`char_length(${t.nameLead}) between 1 and 200`),
   ],
 );
 

@@ -39,6 +39,7 @@ export interface SchoolPreferences {
   discountApprovalPesewas: number | null;
   brandColor: string | null;
   logoFileId: string | null;
+  nameLead: string | null;
   admissionPrefix: string | null;
   admissionDigits: number;
   /** Starter template (src/lib/curricula.ts); null: the country's default. */
@@ -76,6 +77,7 @@ export const DEFAULT_PREFERENCES: SchoolPreferences = {
   discountApprovalPesewas: null,
   brandColor: null,
   logoFileId: null,
+  nameLead: null,
   admissionPrefix: null,
   admissionDigits: 4,
   curriculumTemplate: null,
@@ -110,6 +112,7 @@ export async function readPreferences(tx: Queryable, tenantId: string): Promise<
       discountApprovalPesewas: schoolPreferences.discountApprovalPesewas,
       brandColor: schoolPreferences.brandColor,
       logoFileId: schoolPreferences.logoFileId,
+      nameLead: schoolPreferences.nameLead,
       admissionPrefix: schoolPreferences.admissionPrefix,
       admissionDigits: schoolPreferences.admissionDigits,
       curriculumTemplate: schoolPreferences.curriculumTemplate,

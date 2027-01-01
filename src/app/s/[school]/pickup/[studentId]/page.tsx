@@ -67,7 +67,7 @@ export default async function StudentPickupPage({
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Section
           title="Allowed to collect"
-          description="Guardians are set on the student record; the office adds others."
+          help="Guardians are set on the student record; the office adds others."
         >
           {nobody && (
             <p className="text-base text-critical">

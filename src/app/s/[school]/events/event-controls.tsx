@@ -312,7 +312,7 @@ export function NewConsentFormDialog({
       triggerVariant="primary"
       defaultOpen={Boolean(eventId)}
       title="New consent form"
-      description="Families answer yes or no per child. The wording cannot change once sent."
+      description="The wording cannot change once sent."
       submitLabel="Send the form"
       size="lg"
       action={action}

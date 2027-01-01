@@ -2,40 +2,47 @@ import { expect, test } from "@playwright/test";
 import { ACCOUNTANT_AUTH, SCHOOL } from "./helpers";
 
 /**
- * The sidebar: one section at a time (2026-12-29), the search (Ctrl+K)
+ * The sidebar: a section's pages unfold under it, one section at a time (2026-12-31), the search (Ctrl+K)
  * opens pages and records, and the sidebar narrows to icons. The accountant's session is shared, so every choice
  * made here is in this test's own browser context only.
  */
 test.use({ storageState: ACCOUNTANT_AUTH });
 
-test("the sidebar shows one section at a time, and follows the page", async ({ page }) => {
+test("a section's pages unfold under it, one section at a time, and follow the page", async ({ page }) => {
   await page.goto(SCHOOL.path);
   const nav = page.getByRole("navigation", { name: "School" });
-  const finance = nav.getByRole("button", { name: "Finance", exact: true });
-  const back = nav.getByRole("button", { name: "Finance, back to the full menu" });
+  const finance = nav.getByRole("button", { name: "Finance" });
+  const academics = nav.getByRole("button", { name: "Academics" });
   await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(finance).toHaveAttribute("aria-expanded", "false");
   await expect(nav.getByRole("link", { name: "Fees" })).toHaveCount(0);
 
-  // By keyboard, the focus goes on from the row that undoes the last step.
+  // The menu stays as it is, and the keyboard keeps its place; a second press folds the section away.
   await finance.focus();
   await page.keyboard.press("Enter");
-  await expect(back).toBeFocused();
-  await expect(nav.getByRole("link", { name: "Home" })).toHaveCount(0);
-  await page.keyboard.press("Enter");
+  await expect(nav.getByRole("link", { name: "Fees" })).toBeVisible();
   await expect(finance).toBeFocused();
+  await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(nav.getByRole("link", { name: "Fees" })).toHaveCount(0);
 
-  // On a page of a section the sidebar is in it, also after a reload; the full menu marks which one it is.
+  // On a page of a section the section is open, also after a reload.
   await finance.click();
   await nav.getByRole("link", { name: "Fees" }).click();
   await expect(page).toHaveURL(/\/fees/);
   await page.reload();
   await expect(nav.getByRole("link", { name: "Fees" })).toHaveAttribute("aria-current", "page");
-  await back.click();
+
+  // Opening another closes it, and its row then marks where the page is.
+  await academics.click();
+  await expect(academics).toHaveAttribute("aria-expanded", "true");
+  await expect(nav.getByRole("link", { name: "Fees" })).toHaveCount(0);
   await expect(finance).toHaveAttribute("aria-current", "true");
+
+  // Reached another way, the page still opens its section.
   await nav.getByRole("link", { name: "Home" }).click();
   await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
-
-  // Reached another way, the page still brings its section.
+  await expect(academics).toHaveAttribute("aria-expanded", "false");
   await page.goBack();
   await expect(nav.getByRole("link", { name: "Fees" })).toHaveAttribute("aria-current", "page");
 });
@@ -114,18 +121,22 @@ test("the search bar stays as it was left, shown or hidden", async ({ page }) =>
   await expect(bar).toHaveCount(0);
 });
 
-test("the sidebar narrows to icons and stays narrow", async ({ page }) => {
+test("the sidebar narrows to icons, whose sections open in a menu", async ({ page }) => {
   await page.goto(`${SCHOOL.path}/fees`);
+  const nav = page.getByRole("navigation", { name: "School" });
   await page.getByRole("button", { name: "Narrow the sidebar" }).click();
-  const fees = page.getByRole("navigation", { name: "School" }).getByRole("link", { name: "Fees" });
-  await expect(fees).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Show the full sidebar" })).toBeVisible();
-  // Narrowed, a link shows its icon only; its name stays for assistive technology.
-  await expect(fees).toHaveAccessibleName("Fees");
-  await expect(fees).not.toContainText("Fees");
+  // Narrowed, a row shows its icon only; its name stays for assistive technology.
+  const home = nav.getByRole("link", { name: "Home" });
+  await expect(home).toBeVisible();
+  await expect(home).not.toContainText("Home");
+  await nav.getByRole("button", { name: "Finance" }).click();
+  await expect(page.getByRole("menuitem", { name: "Fees" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("menuitem", { name: "Finances" }).click();
+  await expect(page).toHaveURL(/\/finance/);
   await page.getByRole("button", { name: "Show the full sidebar" }).click();
-  await expect(fees).toContainText("Fees");
+  await expect(nav.getByRole("link", { name: "Finances" })).toHaveAttribute("aria-current", "page");
 });
 
 test("the theme is chosen beside the person and kept on this device", async ({ page }) => {

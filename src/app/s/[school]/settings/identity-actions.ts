@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db/client";
-import { removeSchoolLogo, saveBrandColor, setSchoolLogo } from "@/server/tenancy/branding";
+import { removeSchoolLogo, saveBrandColor, saveNameLead, setSchoolLogo } from "@/server/tenancy/branding";
 import { saveAdmissionFormat } from "@/server/tenancy/preferences";
 import { schoolPath } from "@/lib/routes";
 import { requireTenant } from "@/web/auth";
@@ -29,6 +29,16 @@ export async function saveBrandColorAction(slug: string, _prev: FormState, formD
     slug,
     () => saveBrandColor(db(), ctx, { brandColor: formData.get("brandColor") ?? "" }),
     "Colour saved.",
+    formData,
+  );
+}
+
+export async function saveNameLeadAction(slug: string, _prev: FormState, formData: FormData) {
+  const { ctx } = await requireTenant(slug);
+  return run(
+    slug,
+    () => saveNameLead(db(), ctx, { nameLead: formData.get("nameLead") }),
+    "Name saved.",
     formData,
   );
 }

@@ -22,10 +22,7 @@ export default async function TransportSettingsPage({ params }: { params: Promis
 
   return (
     <SettingRows>
-      <SettingRow
-        title="Fees"
-        description="Billed as an optional fee item, only to students on a route, at their stop's fare."
-      >
+      <SettingRow title="Fees" description="Billed only to students on a route, at their stop's fare.">
         {allowed(ctx, "fees.manage") ? (
           settings.optionalItems.length === 0 ? (
             <p className="text-base text-ink-3">

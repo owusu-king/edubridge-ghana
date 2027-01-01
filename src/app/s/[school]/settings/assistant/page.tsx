@@ -24,10 +24,7 @@ export default async function AssistantSettingsPage({ params }: { params: Promis
   ]);
   return (
     <SettingRows>
-      <SettingRow
-        title="School assistant (AI)"
-        description="Answers questions about the school for leaders and the Accountant. Read-only; every question is recorded."
-      >
+      <SettingRow title="School assistant (AI)" description="Read-only. Every question is recorded.">
         {!status.platform && (
           <p className="text-sm text-ink-3">
             EduBridge has not switched the assistant on yet. Your choice applies once it does.

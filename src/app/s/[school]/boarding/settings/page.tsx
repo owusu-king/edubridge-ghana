@@ -18,10 +18,7 @@ export default async function BoardingSettingsPage({ params }: { params: Promise
   const settings = await getBoardingFeeSettings(db(), ctx);
   return (
     <SettingRows>
-      <SettingRow
-        title="Fees"
-        description="Billed as an optional fee item, only to students with a bed that term. Set amounts under Fees."
-      >
+      <SettingRow title="Fees" description="Billed only to students with a bed that term.">
         {settings.optionalItems.length === 0 ? (
           <p className="text-base text-ink-3">
             Add an optional fee item called Boarding under Fees, Items first.

@@ -114,7 +114,7 @@ export default async function ParentHome() {
         </section>
       )}
       {schools.length === 0 ? (
-        <div className="rounded-lg border border-line bg-surface px-5 py-6">
+        <div className="rounded-lg border border-line bg-surface px-5 py-6 shadow-card">
           <h2 className="text-md font-semibold text-ink">No children found</h2>
           <p className="mt-2 text-base text-ink-2">
             Your child&apos;s school must have {formatPhone(phone)} on file for you. Ask the school office to
@@ -155,7 +155,7 @@ export default async function ParentHome() {
                 </Link>
               </div>
             </div>
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-raised">
+            <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
               {school.children.map((child) => (
                 <li key={child.studentId}>
                   <Link

@@ -261,10 +261,7 @@ export default async function FeeReportsPage({
       )}
 
       {view === "billed" && (
-        <Section
-          title="Billed by category"
-          description="Without reversed charges. Set categories under Fee items."
-        >
+        <Section title="Billed by category" description="Without reversed charges.">
           {categories.length === 0 ? (
             <p className="text-base text-ink-2">Nothing billed yet.</p>
           ) : (

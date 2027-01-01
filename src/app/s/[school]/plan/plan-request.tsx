@@ -74,7 +74,7 @@ export function PlanRequestForm({
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-ink">Plan</legend>
           {errors.presetId && <p className="text-sm text-critical">{errors.presetId}</p>}
-          <div className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <div className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
             {plans.map((p) => (
               <label key={p.id} className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-subtle">
                 <input

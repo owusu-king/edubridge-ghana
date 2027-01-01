@@ -46,7 +46,8 @@ export async function SchoolShell({
   ) : ctx.demoVisitor ? (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>
-        <strong className="font-semibold">Demo school.</strong> All data is made up and changes are off.
+        <strong className="font-semibold">Demo school.</strong> All data is made up. Registers you save stay
+        on this device; other changes are off.
       </span>
       <span className="flex items-center gap-4">
         <form action={leaveDemo.bind(null, true)}>
@@ -89,6 +90,7 @@ export async function SchoolShell({
             slug: ctx.tenant.slug,
             name: ctx.tenant.name,
             logoUrl: schoolLogoUrl(ctx.tenant.slug, branding.logoFileId),
+            nameLead: branding.nameLead,
           },
           schools: schools.map(({ slug, name }) => ({ slug, name })),
           roles: ctx.roles,
@@ -100,6 +102,7 @@ export async function SchoolShell({
         isPlatformAdmin={platformAdmin}
         signOut={signOut}
         notice={notice}
+        quietNotice={!ctx.support && !supportGrant && (ctx.demoVisitor || ctx.tenant.isDemo)}
       >
         {children}
       </AppShell>
